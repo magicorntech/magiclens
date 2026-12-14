@@ -2,11 +2,13 @@ import type {
   V1ClusterRole,
   V1ClusterRoleBinding,
   V1Container,
+  V1Ingress,
   V1NetworkPolicy,
   V1Pod,
   V1Service
 } from '@kubernetes/client-node'
 import type {
+  SecurityCheckArea,
   SecurityEntryPoint,
   SecurityFlag,
   SecurityNamespaceCount,
@@ -16,6 +18,7 @@ import type {
   SecurityScanRequest,
   SecurityScanSeverityLive,
   SecuritySeverity,
+  SecuritySkippedCheck,
   SecuritySource,
   SecurityTypeCount,
   SecuritySeverityCount,
@@ -90,14 +93,40 @@ function ageIso(ts?: Date | string | null): string | null {
   return Number.isFinite(d.getTime()) ? d.toISOString() : null
 }
 
+/** Namespaces run by Kubernetes or the provider: findings there are listed but not scored. */
+const SYSTEM_NAMESPACES = new Set(['kube-system', 'kube-public', 'kube-node-lease'])
+
+export function isSystemNamespace(ns: string): boolean {
+  return SYSTEM_NAMESPACES.has(ns)
+}
+
+/**
+ * True when the image is pinned to a digest or to a tag other than "latest".
+ * A port in the registry host (registry:5000/app) is not a tag.
+ */
+export function imageIsPinned(image: string): boolean {
+  if (!image) return false
+  if (image.includes('@')) return true
+  const last = image.slice(image.lastIndexOf('/') + 1)
+  const colon = last.lastIndexOf(':')
+  if (colon < 0) return false
+  const tag = last.slice(colon + 1)
+  return tag !== '' && tag.toLowerCase() !== 'latest'
+}
+
+/**
+ * The workload a pod belongs to. Pods of a Deployment are owned by a ReplicaSet named
+ * `<deployment>-<pod-template-hash>`; report the Deployment so every rollout counts once.
+ */
 function workloadMeta(pod: V1Pod): { ns: string; owner: string; kind: string } {
   const ns = pod.metadata?.namespace || 'default'
-  const owner =
-    pod.metadata?.ownerReferences?.find((o) => o.controller)?.name ||
-    pod.metadata?.name ||
-    'unknown'
-  const kind = pod.metadata?.ownerReferences?.find((o) => o.controller)?.kind || 'Pod'
-  return { ns, owner, kind }
+  const controller = pod.metadata?.ownerReferences?.find((o) => o.controller)
+  if (!controller) return { ns, owner: pod.metadata?.name || 'unknown', kind: 'Pod' }
+  const hash = pod.metadata?.labels?.['pod-template-hash']
+  if (controller.kind === 'ReplicaSet' && hash && controller.name.endsWith(`-${hash}`)) {
+    return { ns, owner: controller.name.slice(0, -(hash.length + 1)), kind: 'Deployment' }
+  }
+  return { ns, owner: controller.name, kind: controller.kind }
 }
 
 function pushFinding(
@@ -132,7 +161,8 @@ function pushFinding(
     policy: base.policy,
     description: base.description,
     recommendation: base.recommendation,
-    exploitation: base.exploitation
+    exploitation: base.exploitation,
+    ...(SYSTEM_NAMESPACES.has(base.ns) ? { system: true } : {})
   })
 }
 
@@ -273,6 +303,7 @@ function containerFindings(pod: V1Pod, container: V1Container): SecurityVulnerab
       )
     }
   }
+  // The container's own profile wins over the pod's.
   const seccomp = sc.seccompProfile?.type || pod.spec?.securityContext?.seccompProfile?.type
   if (!seccomp) {
     add(
@@ -285,9 +316,33 @@ function containerFindings(pod: V1Pod, container: V1Container): SecurityVulnerab
       'Set seccompProfile.type: RuntimeDefault',
       'Missing seccomp leaves unused syscalls available'
     )
+  } else if (seccomp === 'Unconfined') {
+    add(
+      'High',
+      'Seccomp is disabled (Unconfined)',
+      'SEC-SC-015',
+      'securityContext',
+      'Baseline',
+      `Container '${cname}' runs with seccompProfile.type: Unconfined.`,
+      'Set seccompProfile.type: RuntimeDefault, or a Localhost profile if the workload needs extra syscalls',
+      'Every syscall, including ones used in kernel exploits, stays available to the container'
+    )
+  }
+  const apparmor = sc.appArmorProfile?.type || pod.spec?.securityContext?.appArmorProfile?.type
+  if (apparmor === 'Unconfined') {
+    add(
+      'High',
+      'AppArmor profile is unconfined',
+      'SEC-SC-013',
+      'securityContext',
+      'Baseline',
+      `Container '${cname}' sets appArmorProfile.type: Unconfined.`,
+      'Use the RuntimeDefault AppArmor profile instead of Unconfined',
+      'Unconfined AppArmor removes LSM confinement for the workload'
+    )
   }
   const image = container.image || ''
-  if (/:latest$/i.test(image) || (!image.includes(':') && !image.includes('@'))) {
+  if (!imageIsPinned(image)) {
     add(
       'Low',
       'Mutable / latest image tag',
@@ -412,11 +467,12 @@ function podFindings(pod: V1Pod): SecurityVulnerability[] {
     })
   }
 
+  // Legacy form: one annotation per container, container.apparmor.security.beta.kubernetes.io/<name>.
   const annotations = pod.metadata?.annotations ?? {}
-  const apparmor =
-    annotations['container.apparmor.security.beta.kubernetes.io'] ||
-    Object.entries(annotations).find(([k]) => k.startsWith('container.apparmor.security'))?.[1]
-  if (typeof apparmor === 'string' && /unconfined/i.test(apparmor)) {
+  const apparmor = Object.entries(annotations).find(
+    ([k, v]) => k.startsWith('container.apparmor.security.beta.kubernetes.io/') && /unconfined/i.test(v)
+  )?.[1]
+  if (apparmor) {
     pushFinding(out, {
       ns,
       owner,
@@ -586,7 +642,7 @@ function networkFindings(
     policies.map((p) => p.metadata?.namespace).filter((n): n is string => !!n)
   )
   const podNamespaces = new Set(
-    pods.map((p) => p.metadata?.namespace || 'default').filter((n) => n !== 'kube-system' && n !== 'kube-public')
+    pods.map((p) => p.metadata?.namespace || 'default').filter((n) => !SYSTEM_NAMESPACES.has(n))
   )
   for (const ns of podNamespaces) {
     if (coveredNs.has(ns)) continue
@@ -608,20 +664,66 @@ function networkFindings(
   return out
 }
 
-function roleIsWildcard(role: V1ClusterRole): boolean {
-  for (const rule of role.rules ?? []) {
-    const verbs = (rule.verbs ?? []).map((v) => v.toLowerCase())
-    const resources = (rule.resources ?? []).map((r) => r.toLowerCase())
-    const apiGroups = (rule.apiGroups ?? []).map((g) => g.toLowerCase())
-    if (verbs.includes('*') || resources.includes('*') || apiGroups.includes('*')) return true
-  }
-  return false
+type RoleRule = NonNullable<V1ClusterRole['rules']>[number]
+const lower = (list?: string[]): string[] => (list ?? []).map((v) => v.toLowerCase())
+
+/** Built-in or provider-managed roles: not reported as definitions (bindings to them still are). */
+function roleIsPlatform(role: V1ClusterRole): boolean {
+  const name = role.metadata?.name || ''
+  return (
+    name.startsWith('system:') ||
+    name.startsWith('eks:') ||
+    name === 'cluster-admin' ||
+    role.metadata?.labels?.['kubernetes.io/bootstrapping'] === 'rbac-defaults'
+  )
 }
 
-function roleIsClusterAdmin(role: V1ClusterRole): boolean {
-  const name = role.metadata?.name || ''
-  if (name === 'cluster-admin') return true
-  return roleIsWildcard(role)
+/** A rule with `*` for API groups, resources and verbs at once: full control of the API. */
+function ruleIsFullWildcard(rule: RoleRule): boolean {
+  return (
+    lower(rule.apiGroups).includes('*') && lower(rule.resources).includes('*') && lower(rule.verbs).includes('*')
+  )
+}
+
+function ruleHasWildcard(rule: RoleRule): boolean {
+  return [rule.apiGroups, rule.resources, rule.verbs].some((list) => lower(list).includes('*'))
+}
+
+export function roleIsClusterAdmin(role: V1ClusterRole): boolean {
+  if (role.metadata?.name === 'cluster-admin') return true
+  return (role.rules ?? []).some(ruleIsFullWildcard)
+}
+
+/** Can read Secret contents: get/list/watch on core secrets, not limited to named objects. */
+export function roleCanReadSecrets(role: V1ClusterRole): boolean {
+  return (role.rules ?? []).some((rule) => {
+    const groups = lower(rule.apiGroups)
+    const resources = lower(rule.resources)
+    const verbs = lower(rule.verbs)
+    return (
+      (groups.includes('') || groups.includes('*')) &&
+      (resources.includes('secrets') || resources.includes('*')) &&
+      verbs.some((v) => v === '*' || v === 'get' || v === 'list' || v === 'watch') &&
+      (rule.resourceNames ?? []).length === 0
+    )
+  })
+}
+
+/**
+ * Only reads public, non-resource endpoints such as /healthz and /version.
+ * Kubernetes binds system:public-info-viewer like this to unauthenticated users by default.
+ */
+function roleIsPublicInfoOnly(role: V1ClusterRole): boolean {
+  const rules = role.rules ?? []
+  return (
+    rules.length > 0 &&
+    rules.every(
+      (rule) =>
+        (rule.resources ?? []).length === 0 &&
+        (rule.nonResourceURLs ?? []).length > 0 &&
+        lower(rule.verbs).every((v) => v === 'get' || v === 'head')
+    )
+  )
 }
 
 function rbacFindings(
@@ -632,34 +734,56 @@ function rbacFindings(
   const roleByName = new Map(roles.map((r) => [r.metadata?.name || '', r]))
 
   for (const role of roles) {
+    if (roleIsPlatform(role)) continue
     const name = role.metadata?.name || 'unknown'
-    if (name.startsWith('system:')) continue
-    if (!roleIsWildcard(role)) continue
-    pushFinding(out, {
-      ns: 'cluster-scope',
-      owner: name,
-      kind: 'ClusterRole',
-      severity: 'High',
-      title: 'ClusterRole uses wildcard permissions',
-      rule: 'SEC-RBAC-014',
-      source: 'rbac',
-      policy: 'Restricted',
-      description: `ClusterRole '${name}' grants wildcard apiGroups/resources/verbs.`,
-      recommendation: 'Replace wildcards with least-privilege verbs and resources',
-      exploitation: 'Wildcard RBAC is a lateral-movement shortcut'
-    })
+    const rules = role.rules ?? []
+    if (rules.some(ruleIsFullWildcard)) {
+      pushFinding(out, {
+        ns: 'cluster-scope',
+        owner: name,
+        kind: 'ClusterRole',
+        severity: 'High',
+        title: 'ClusterRole grants full wildcard access',
+        rule: 'SEC-RBAC-014',
+        source: 'rbac',
+        policy: 'Restricted',
+        description: `ClusterRole '${name}' allows every verb on every resource in every API group.`,
+        recommendation: 'Replace the wildcards with the verbs and resources the subject needs',
+        exploitation: 'Whoever is bound to it controls the whole cluster'
+      })
+      continue
+    }
+    const wild = rules.filter(ruleHasWildcard)
+    if (wild.length > 0) {
+      const scope = wild
+        .map((r) => `${(r.apiGroups ?? []).map((g) => g || 'core').join(',')}: ${(r.resources ?? []).join(',')} [${(r.verbs ?? []).join(',')}]`)
+        .join('; ')
+      pushFinding(out, {
+        ns: 'cluster-scope',
+        owner: name,
+        kind: 'ClusterRole',
+        severity: 'Low',
+        title: 'ClusterRole uses scoped wildcards',
+        rule: 'SEC-RBAC-018',
+        source: 'rbac',
+        policy: 'Restricted',
+        description: `ClusterRole '${name}' uses wildcards within: ${scope}.`,
+        recommendation: 'List the exact verbs and resources so new ones are not granted automatically',
+        exploitation: 'New resources or verbs in those groups become available without review'
+      })
+    }
   }
 
   for (const binding of bindings) {
     const bName = binding.metadata?.name || 'unknown'
     const roleRef = binding.roleRef?.name || ''
     const role = roleByName.get(roleRef)
-    const subjects = binding.subjects ?? []
-    for (const sub of subjects) {
+    for (const sub of binding.subjects ?? []) {
       const subName = sub.name || 'unknown'
       if (
         (sub.kind === 'User' || sub.kind === 'Group') &&
-        (subName === 'system:anonymous' || subName === 'system:unauthenticated')
+        (subName === 'system:anonymous' || subName === 'system:unauthenticated') &&
+        !(role && roleIsPublicInfoOnly(role))
       ) {
         pushFinding(out, {
           ns: 'cluster-scope',
@@ -675,13 +799,9 @@ function rbacFindings(
           exploitation: 'Unauthenticated callers may reach cluster APIs'
         })
       }
-      if (
-        sub.kind === 'ServiceAccount' &&
-        role &&
-        roleIsClusterAdmin(role) &&
-        !roleRef.startsWith('system:')
-      ) {
-        const ns = sub.namespace || 'default'
+      if (sub.kind !== 'ServiceAccount' || !role || roleRef.startsWith('system:')) continue
+      const ns = sub.namespace || 'default'
+      if (roleIsClusterAdmin(role)) {
         pushFinding(out, {
           ns,
           owner: subName,
@@ -694,6 +814,20 @@ function rbacFindings(
           description: `ServiceAccount '${ns}/${subName}' is bound to ClusterRole '${roleRef}' via '${bName}'.`,
           recommendation: 'Scope the SA to a Role with least privilege; avoid cluster-admin',
           exploitation: 'Stolen SA token enables full cluster takeover'
+        })
+      } else if (roleCanReadSecrets(role)) {
+        pushFinding(out, {
+          ns,
+          owner: subName,
+          kind: 'ServiceAccount',
+          severity: 'High',
+          title: 'ServiceAccount can read Secrets in every namespace',
+          rule: 'SEC-RBAC-017',
+          source: 'rbac',
+          policy: 'Restricted',
+          description: `ServiceAccount '${ns}/${subName}' can read Secrets cluster-wide through ClusterRole '${roleRef}' ('${bName}').`,
+          recommendation: 'Grant Secret access with a namespaced Role, limited by resourceNames where possible',
+          exploitation: 'A stolen token reveals every credential stored in the cluster'
         })
       }
     }
@@ -720,11 +854,7 @@ function buildVectors(pods: V1Pod[], services: V1Service[]): SecurityVector[] {
 
   for (const pod of pods) {
     if (vectors.length >= 80) break
-    const ns = pod.metadata?.namespace || 'default'
-    const from =
-      pod.metadata?.ownerReferences?.find((o) => o.controller)?.name ||
-      pod.metadata?.name ||
-      'pod'
+    const { ns, owner: from } = workloadMeta(pod)
     const fromDetail = pod.metadata?.name || from
     const envBlob = [...(pod.spec?.containers ?? []), ...(pod.spec?.initContainers ?? [])]
       .flatMap((c) => c.env ?? [])
@@ -763,7 +893,36 @@ function buildVectors(pods: V1Pod[], services: V1Service[]): SecurityVector[] {
   return vectors
 }
 
-export function summarizeSecurityFindings(vulns: SecurityVulnerability[]): {
+const SCORE_WEIGHT: Record<SecuritySeverity, number> = { Critical: 25, High: 8, Medium: 2, Low: 1 }
+const WORKLOAD_KINDS = new Set(['Pod', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob'])
+
+/**
+ * Risk score, 0–100, higher is riskier. Findings in platform namespaces are not scored.
+ * - Hygiene: severity-weighted findings per workload, on a curve that approaches 100 but never
+ *   sticks there, so hardening workloads always lowers it.
+ * - Exposure: any Critical finding holds the score at 50 or more, rising with their number.
+ * The score is the larger of the two.
+ */
+export function securityScore(
+  vulns: SecurityVulnerability[],
+  workloadCount?: number
+): number {
+  const scored = vulns.filter((v) => !v.system)
+  if (scored.length === 0) return 0
+  const workloads =
+    workloadCount ??
+    new Set(scored.filter((v) => WORKLOAD_KINDS.has(v.kind)).map((v) => `${v.namespace}|${v.workload}`)).size
+  const weight = scored.reduce((sum, v) => sum + SCORE_WEIGHT[v.severity], 0)
+  const hygiene = 100 * (1 - Math.exp(-weight / Math.max(1, workloads) / 25))
+  const criticals = scored.filter((v) => v.severity === 'Critical').length
+  const exposure = criticals > 0 ? 50 + 50 * (1 - Math.exp(-criticals / 10)) : 0
+  return Math.max(1, Math.min(100, Math.round(Math.max(hygiene, exposure))))
+}
+
+export function summarizeSecurityFindings(
+  vulns: SecurityVulnerability[],
+  opts?: { workloadCount?: number }
+): {
   score: number
   riskLabel: SecurityReport['riskLabel']
   flags: SecurityFlag[]
@@ -777,12 +936,7 @@ export function summarizeSecurityFindings(vulns: SecurityVulnerability[]): {
     { level: 'High', count: vulns.filter((v) => v.severity === 'High').length },
     { level: 'Critical', count: vulns.filter((v) => v.severity === 'Critical').length }
   ]
-  const weight =
-    severityCounts[3].count * 25 +
-    severityCounts[2].count * 8 +
-    severityCounts[1].count * 2 +
-    severityCounts[0].count
-  const score = Math.min(100, weight)
+  const score = securityScore(vulns, opts?.workloadCount)
   const riskLabel: SecurityReport['riskLabel'] =
     score >= 80
       ? 'Critical Risk'
@@ -826,24 +980,92 @@ export function summarizeSecurityFindings(vulns: SecurityVulnerability[]): {
     (a, b) => b.critical + b.high + b.medium - (a.critical + a.high + a.medium)
   )
 
-  const flagDefs: Array<{ id: string; label: string; test: (v: SecurityVulnerability) => boolean }> =
-    [
-      { id: 'escape-host', label: 'escape-host', test: (v) => v.rule === 'SEC-SC-001' || v.rule === 'SEC-VOL-001' },
-      { id: 'host-network', label: 'host-network', test: (v) => v.rule === 'SEC-SC-008' },
-      { id: 'host-pid', label: 'host-pid', test: (v) => v.rule === 'SEC-SC-010' },
-      { id: 'token-leak', label: 'token-leak', test: (v) => v.rule === 'SEC-RBAC-011' },
-      { id: 'read-secrets', label: 'read-secrets', test: (v) => v.source === 'rbac' && v.severity === 'High' },
-      { id: 'cluster-admin', label: 'cluster-admin', test: (v) => v.rule === 'SEC-RBAC-016' },
-      { id: 'anon-access', label: 'anon-access', test: (v) => v.rule === 'SEC-RBAC-015' },
-      { id: 'cluster-escalation', label: 'cluster-escalation', test: (v) => v.rule === 'SEC-SC-002' },
-      { id: 'dangerous-caps', label: 'dangerous-caps', test: (v) => v.rule === 'SEC-SC-006' },
-      { id: 'cloud-access', label: 'cloud-access', test: (v) => v.source === 'service' },
-      { id: 'no-network-policy', label: 'no-network-policy', test: (v) => v.rule === 'SEC-NET-001' },
-      { id: 'data-theft', label: 'data-theft', test: (v) => v.rule === 'SEC-VOL-002' || v.rule === 'SEC-VOL-003' }
-    ]
-  const flags = flagDefs.filter((f) => vulns.some(f.test)).map(({ id, label }) => ({ id, label }))
+  // Attack paths come from scored findings only, like the score.
+  const flagDefs: Array<{ id: string; test: (v: SecurityVulnerability) => boolean }> = [
+    { id: 'escape-host', test: (v) => v.rule === 'SEC-SC-001' || v.rule === 'SEC-VOL-001' },
+    { id: 'host-network', test: (v) => v.rule === 'SEC-SC-008' },
+    { id: 'host-pid', test: (v) => v.rule === 'SEC-SC-010' },
+    { id: 'token-leak', test: (v) => v.rule === 'SEC-RBAC-011' },
+    { id: 'read-secrets', test: (v) => v.rule === 'SEC-RBAC-017' || v.rule === 'SEC-RBAC-016' },
+    { id: 'cluster-admin', test: (v) => v.rule === 'SEC-RBAC-016' },
+    { id: 'anon-access', test: (v) => v.rule === 'SEC-RBAC-015' },
+    { id: 'privilege-escalation', test: (v) => v.rule === 'SEC-SC-002' },
+    { id: 'dangerous-caps', test: (v) => v.rule === 'SEC-SC-006' },
+    { id: 'external-exposure', test: (v) => v.source === 'service' },
+    { id: 'no-network-policy', test: (v) => v.rule === 'SEC-NET-001' },
+    { id: 'host-files', test: (v) => v.rule === 'SEC-VOL-002' || v.rule === 'SEC-VOL-003' }
+  ]
+  const scored = vulns.filter((v) => !v.system)
+  const flags = flagDefs.filter((f) => scored.some(f.test)).map(({ id }) => ({ id, label: id }))
 
   return { score, riskLabel, flags, typeCounts, severityCounts, namespaceCounts }
+}
+
+/**
+ * Load balancer annotations that serve HTTPS without a spec.tls section: AWS ALB, GKE and
+ * Azure Application Gateway terminate TLS with a certificate held by the cloud.
+ */
+const LB_TLS_ANNOTATIONS = [
+  'alb.ingress.kubernetes.io/certificate-arn',
+  'ingress.gcp.kubernetes.io/pre-shared-cert',
+  'networking.gke.io/pre-shared-cert',
+  'networking.gke.io/managed-certificates',
+  'appgw.ingress.kubernetes.io/appgw-ssl-certificate'
+]
+
+/** HTTPS is configured in the Ingress itself or on its cloud load balancer. */
+export function ingressServesTls(ing: V1Ingress): boolean {
+  if ((ing.spec?.tls ?? []).length > 0) return true
+  const annotations = ing.metadata?.annotations ?? {}
+  if (LB_TLS_ANNOTATIONS.some((key) => (annotations[key] ?? '').trim() !== '')) return true
+  // ALB listeners such as [{"HTTPS":443}] find their certificate by host name.
+  return /https/i.test(annotations['alb.ingress.kubernetes.io/listen-ports'] ?? '')
+}
+
+function ingressFindings(ing: V1Ingress): SecurityVulnerability[] {
+  const out: SecurityVulnerability[] = []
+  if (ingressServesTls(ing)) return out
+  const name = ing.metadata?.name || 'unknown'
+  pushFinding(out, {
+    ns: ing.metadata?.namespace || 'default',
+    owner: name,
+    kind: 'Ingress',
+    severity: 'Medium',
+    title: 'Ingress serves plain HTTP (no TLS)',
+    rule: 'SEC-ING-001',
+    source: 'service',
+    policy: 'Baseline',
+    description: `Ingress '${name}' has no spec.tls section and no load balancer certificate annotation.`,
+    recommendation: 'Add a tls section with a certificate (for example from cert-manager) and redirect HTTP to HTTPS',
+    exploitation: 'Credentials and session cookies cross the network unencrypted'
+  })
+  return out
+}
+
+function ingressEntryPoint(ing: V1Ingress): SecurityEntryPoint {
+  const tlsHosts = new Set((ing.spec?.tls ?? []).flatMap((t) => t.hosts ?? []))
+  const lbTls = (ing.spec?.tls ?? []).length === 0 && ingressServesTls(ing)
+  const routes = (ing.spec?.rules ?? []).flatMap((rule) => {
+    const host = rule.host || '*'
+    const scheme = lbTls || tlsHosts.has(host) ? 'https' : 'http'
+    return (rule.http?.paths ?? []).map((p) => {
+      const svc = p.backend?.service
+      const port = svc?.port?.number ?? svc?.port?.name ?? ''
+      return `${scheme}://${host}${p.path || '/'} → ${svc?.name ?? 'backend'}${port !== '' ? `:${port}` : ''}`
+    })
+  })
+  const fallback = ing.spec?.defaultBackend?.service?.name
+  if (fallback) routes.push(`default → ${fallback}`)
+  const lb = ing.status?.loadBalancer?.ingress ?? []
+  return {
+    name: ing.metadata?.name || 'unknown',
+    namespace: ing.metadata?.namespace || 'default',
+    type: 'Ingress',
+    ports: routes.join(', ') || '—',
+    age: ageIso(ing.metadata?.creationTimestamp as Date | undefined),
+    status: lb.length > 0 ? 'Active' : 'Pending',
+    externalIPs: lb.map((i) => i.ip || i.hostname).filter(Boolean).join(', ') || undefined
+  }
 }
 
 /** Deduplicate by rule+workload+namespace (one finding per workload rule). */
@@ -867,15 +1089,27 @@ export async function buildSecurityReport(
     policies: V1NetworkPolicy[]
     roles: V1ClusterRole[]
     bindings: V1ClusterRoleBinding[]
+    ingresses?: V1Ingress[]
+    /** Checks whose objects could not be listed: they are skipped, not reported as clean or missing. */
+    skipped?: SecuritySkippedCheck[]
   },
   onProgress?: SecurityProgressFn,
   opts?: { resourcesReady?: boolean }
 ): Promise<SecurityReport> {
   const { pods, services, policies, roles, bindings } = input
+  const ingresses = input.ingresses ?? []
+  const skipped = input.skipped ?? []
+  const isSkipped = (area: SecurityCheckArea): boolean => skipped.some((s) => s.area === area)
   const vulns: SecurityVulnerability[] = []
-  const ready = opts?.resourcesReady === true
+  // Demo inventories are built instantly, so their phases are paced for the progress view.
+  // A real scan is paced by the API calls themselves and only yields between steps.
+  const paced = opts?.resourcesReady !== true
+  const pace = async (startedAt: number, minMs: number): Promise<void> => {
+    if (paced) await hold(startedAt, minMs)
+    else await tick(0)
+  }
 
-  if (!ready) {
+  if (paced) {
     let t0 = Date.now()
     emit(onProgress, 'starting', 2, vulns)
     await hold(t0, 500)
@@ -907,14 +1141,11 @@ export async function buildSecurityReport(
       resourceCount: roles.length + bindings.length
     })
     await hold(t0, 600)
-  } else {
-    await tick(400)
   }
 
   emit(onProgress, 'analyze-pods', 48, vulns, { resourceCount: pods.length })
   const batches = Math.min(14, Math.max(8, Math.ceil(Math.max(pods.length, 1) / 2)))
   const batch = Math.max(1, Math.ceil(Math.max(pods.length, 1) / batches))
-  if (pods.length === 0) await tick(450)
   for (let i = 0; i < pods.length; i += batch) {
     const slice = pods.slice(i, i + batch)
     vulns.push(...slice.flatMap(podFindings))
@@ -923,50 +1154,60 @@ export async function buildSecurityReport(
       detail: `${Math.min(i + slice.length, pods.length)} / ${pods.length} pods`,
       resourceCount: pods.length
     })
-    await tick(320)
+    await (paced ? tick(320) : tick(0))
   }
 
   let t0 = Date.now()
-  emit(onProgress, 'analyze-services', 72, vulns, { resourceCount: services.length })
+  emit(onProgress, 'analyze-services', 72, vulns, { resourceCount: services.length + ingresses.length })
   vulns.push(...services.flatMap(serviceFindings))
+  if (!isSkipped('ingresses')) vulns.push(...ingresses.flatMap(ingressFindings))
   emit(onProgress, 'analyze-services', 78, vulns, {
-    detail: `${services.length} services`,
-    resourceCount: services.length
+    detail: `${services.length} services · ${ingresses.length} ingresses`,
+    resourceCount: services.length + ingresses.length
   })
-  await hold(t0, 650)
+  await pace(t0, 650)
 
   t0 = Date.now()
   emit(onProgress, 'analyze-network', 82, vulns)
-  vulns.push(...networkFindings(pods, policies))
+  if (!isSkipped('networkPolicies')) vulns.push(...networkFindings(pods, policies))
   emit(onProgress, 'analyze-network', 86, vulns, {
     detail: `${policies.length} policies`,
     resourceCount: policies.length
   })
-  await hold(t0, 600)
+  await pace(t0, 600)
 
   t0 = Date.now()
   emit(onProgress, 'analyze-rbac', 88, vulns)
-  vulns.push(...rbacFindings(roles, bindings))
+  if (!isSkipped('rbac')) vulns.push(...rbacFindings(roles, bindings))
   emit(onProgress, 'analyze-rbac', 92, vulns, {
     detail: `${roles.length + bindings.length} RBAC objects`,
     resourceCount: roles.length + bindings.length
   })
-  await hold(t0, 650)
+  await pace(t0, 650)
 
   const deduped = dedupe(vulns)
   t0 = Date.now()
   emit(onProgress, 'analyze-vectors', 94, deduped)
-  const entryPoints = services.map(serviceEntryPoint).filter((e): e is SecurityEntryPoint => !!e)
+  const entryPoints = [
+    ...services.map(serviceEntryPoint).filter((e): e is SecurityEntryPoint => !!e),
+    ...ingresses.map(ingressEntryPoint)
+  ]
   const vectors = buildVectors(pods, services)
   emit(onProgress, 'analyze-vectors', 96, deduped, {
     detail: `${entryPoints.length} entry points · ${vectors.length} vectors`
   })
-  await hold(t0, 600)
+  await pace(t0, 600)
 
   t0 = Date.now()
   emit(onProgress, 'summarize', 98, deduped)
-  const finalSummary = summarizeSecurityFindings(deduped)
-  await hold(t0, 500)
+  const workloads = new Set(
+    pods
+      .map(workloadMeta)
+      .filter((w) => !SYSTEM_NAMESPACES.has(w.ns))
+      .map((w) => `${w.ns}|${w.owner}`)
+  ).size
+  const finalSummary = summarizeSecurityFindings(deduped, { workloadCount: workloads })
+  await pace(t0, 500)
   emit(onProgress, 'done', 100, deduped)
 
   return {
@@ -975,8 +1216,18 @@ export async function buildSecurityReport(
     ...finalSummary,
     vulnerabilities: deduped,
     entryPoints,
-    vectors
+    vectors,
+    coverage: { workloads, skipped }
   }
+}
+
+/** Short cause for a failed list call: the HTTP status when there is one. */
+function listFailureReason(err: unknown): string {
+  const code = (err as { code?: unknown; statusCode?: unknown } | null)?.code ??
+    (err as { statusCode?: unknown } | null)?.statusCode
+  if (typeof code === 'number' && code >= 100) return `HTTP ${code}`
+  const message = err instanceof Error ? err.message : String(err)
+  return message.length > 120 ? `${message.slice(0, 117)}…` : message
 }
 
 export async function scanSecurity(
@@ -985,60 +1236,55 @@ export async function scanSecurity(
 ): Promise<SecurityReport> {
   const clients = clusterManager.require(req.clusterId)
   const empty: SecurityVulnerability[] = []
+  const skipped: SecuritySkippedCheck[] = []
+  const optional = async <T>(area: SecurityCheckArea, list: () => Promise<{ items?: T[] }>): Promise<T[]> => {
+    try {
+      return (await list()).items ?? []
+    } catch (err) {
+      if (!skipped.some((s) => s.area === area)) skipped.push({ area, reason: listFailureReason(err) })
+      return []
+    }
+  }
 
-  let t0 = Date.now()
   emit(onProgress, 'starting', 2, empty)
-  await hold(t0, 450)
 
-  t0 = Date.now()
   emit(onProgress, 'fetch-pods', 6, empty)
-  const podsRes = await clients.core.listPodForAllNamespaces()
-  const pods = podsRes.items ?? []
+  const pods = (await clients.core.listPodForAllNamespaces()).items ?? []
   emit(onProgress, 'fetch-pods', 14, empty, {
     detail: `${pods.length} pods`,
     resourceCount: pods.length
   })
-  await hold(t0, 550)
 
-  t0 = Date.now()
   emit(onProgress, 'fetch-services', 16, empty)
-  const servicesRes = await clients.core.listServiceForAllNamespaces()
-  const services = servicesRes.items ?? []
+  const services = (await clients.core.listServiceForAllNamespaces()).items ?? []
   emit(onProgress, 'fetch-services', 24, empty, {
     detail: `${services.length} services`,
     resourceCount: services.length
   })
-  await hold(t0, 500)
 
-  t0 = Date.now()
   emit(onProgress, 'fetch-network', 26, empty)
-  const npRes = await clients.networking
-    .listNetworkPolicyForAllNamespaces()
-    .catch(() => ({ items: [] as V1NetworkPolicy[] }))
-  const policies = npRes.items ?? []
-  emit(onProgress, 'fetch-network', 34, empty, {
-    detail: `${policies.length} network policies`,
-    resourceCount: policies.length
-  })
-  await hold(t0, 500)
-
-  t0 = Date.now()
-  emit(onProgress, 'fetch-rbac', 36, empty)
-  const [rolesRes, bindingsRes] = await Promise.all([
-    clients.rbac.listClusterRole().catch(() => ({ items: [] as V1ClusterRole[] })),
-    clients.rbac.listClusterRoleBinding().catch(() => ({ items: [] as V1ClusterRoleBinding[] }))
+  const [policies, ingresses] = await Promise.all([
+    optional('networkPolicies', () => clients.networking.listNetworkPolicyForAllNamespaces()),
+    optional('ingresses', () => clients.networking.listIngressForAllNamespaces())
   ])
-  const roles = rolesRes.items ?? []
-  const bindings = bindingsRes.items ?? []
+  emit(onProgress, 'fetch-network', 34, empty, {
+    detail: `${policies.length} network policies · ${ingresses.length} ingresses`,
+    resourceCount: policies.length + ingresses.length
+  })
+
+  emit(onProgress, 'fetch-rbac', 36, empty)
+  const [roles, bindings] = await Promise.all([
+    optional('rbac', () => clients.rbac.listClusterRole()),
+    optional('rbac', () => clients.rbac.listClusterRoleBinding())
+  ])
   emit(onProgress, 'fetch-rbac', 44, empty, {
     detail: `${roles.length} roles · ${bindings.length} bindings`,
     resourceCount: roles.length + bindings.length
   })
-  await hold(t0, 500)
 
   return buildSecurityReport(
     req.clusterId,
-    { pods, services, policies, roles, bindings },
+    { pods, services, policies, roles, bindings, ingresses, skipped },
     onProgress,
     { resourcesReady: true }
   )

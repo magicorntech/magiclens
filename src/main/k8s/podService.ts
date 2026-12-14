@@ -376,49 +376,97 @@ function toNamespacePodMetricItems(
 }
 
 /** Per-pod usage for one namespace, or the whole cluster in a single call when namespace is 'ALL'. */
+/**
+ * Which way of reading cluster-wide pod usage worked last time, per cluster. Without this every
+ * table poll re-ran the whole cascade — a forbidden cluster-scope call, then one request per
+ * namespace, then Prometheus — even when the cluster has no metrics at all.
+ */
+type PodMetricsStrategy = 'cluster' | 'namespaces' | 'prometheus' | 'none'
+const podMetricsStrategy = new Map<string, { strategy: PodMetricsStrategy; at: number }>()
+const STRATEGY_TTL_MS = 5 * 60_000
+/** Re-probe sooner when nothing worked: metrics-server may be coming up. */
+const NONE_TTL_MS = 60_000
+
+function cachedStrategy(clusterId: string): PodMetricsStrategy | null {
+  const hit = podMetricsStrategy.get(clusterId)
+  if (!hit) return null
+  const ttl = hit.strategy === 'none' ? NONE_TTL_MS : STRATEGY_TTL_MS
+  if (Date.now() - hit.at > ttl) {
+    podMetricsStrategy.delete(clusterId)
+    return null
+  }
+  return hit.strategy
+}
+
+function rememberStrategy(clusterId: string, strategy: PodMetricsStrategy): void {
+  podMetricsStrategy.set(clusterId, { strategy, at: Date.now() })
+}
+
+async function podMetricsPerNamespace(
+  clients: ClusterClients
+): Promise<NamespacePodMetricsResponse['pods'] | null> {
+  const nsList = await clients.core.listNamespace()
+  const names = nsList.items.map((ns) => ns.metadata?.name).filter((name): name is string => !!name)
+  const results = await Promise.allSettled(names.map((ns) => clients.metrics.getPodMetrics(ns)))
+  const pods: NamespacePodMetricsResponse['pods'] = []
+  let anySucceeded = false
+  for (let i = 0; i < results.length; i++) {
+    const result = results[i]
+    if (result?.status !== 'fulfilled') continue
+    anySucceeded = true
+    pods.push(...toNamespacePodMetricItems(result.value.items, names[i] ?? ''))
+  }
+  return anySucceeded ? pods : null
+}
+
 export async function getNamespacePodMetrics(
   clients: ClusterClients,
   clusterId: string,
   namespace: string
 ): Promise<NamespacePodMetricsResponse> {
-  const allNamespaces = namespace === 'ALL'
-  try {
-    const podMetrics = allNamespaces
-      ? await clients.metrics.getPodMetrics()
-      : await clients.metrics.getPodMetrics(namespace)
-    return {
-      metricsAvailable: true,
-      pods: toNamespacePodMetricItems(podMetrics.items, allNamespaces ? '' : namespace)
+  if (namespace !== 'ALL') {
+    try {
+      const podMetrics = await clients.metrics.getPodMetrics(namespace)
+      return { metricsAvailable: true, pods: toNamespacePodMetricItems(podMetrics.items, namespace) }
+    } catch {
+      const fromProm = await namespacePodUsageFromPrometheus(clusterId, namespace)
+      if (fromProm) return { metricsAvailable: true, pods: fromProm }
+      return { metricsAvailable: false, pods: [] }
     }
-  } catch {
-    // fall through
   }
 
-  if (allNamespaces) {
-    // Cluster-scope pod metrics can be forbidden by RBAC even when per-namespace
-    // reads are allowed — aggregate namespace by namespace as a fallback.
+  const known = cachedStrategy(clusterId)
+  if (known === 'none') return { metricsAvailable: false, pods: [] }
+
+  if (known === null || known === 'cluster') {
     try {
-      const nsList = await clients.core.listNamespace()
-      const names = nsList.items
-        .map((ns) => ns.metadata?.name)
-        .filter((name): name is string => !!name)
-      const results = await Promise.allSettled(names.map((ns) => clients.metrics.getPodMetrics(ns)))
-      const pods: NamespacePodMetricsResponse['pods'] = []
-      let anySucceeded = false
-      for (let i = 0; i < results.length; i++) {
-        const result = results[i]
-        if (result?.status !== 'fulfilled') continue
-        anySucceeded = true
-        pods.push(...toNamespacePodMetricItems(result.value.items, names[i] ?? ''))
+      const podMetrics = await clients.metrics.getPodMetrics()
+      rememberStrategy(clusterId, 'cluster')
+      return { metricsAvailable: true, pods: toNamespacePodMetricItems(podMetrics.items, '') }
+    } catch {
+      // Cluster-scope pod metrics can be forbidden by RBAC even when per-namespace reads are
+      // allowed — fall through to aggregating namespace by namespace.
+    }
+  }
+
+  if (known === null || known === 'cluster' || known === 'namespaces') {
+    try {
+      const pods = await podMetricsPerNamespace(clients)
+      if (pods) {
+        rememberStrategy(clusterId, 'namespaces')
+        return { metricsAvailable: true, pods }
       }
-      if (anySucceeded) return { metricsAvailable: true, pods }
     } catch {
       // fall through to Prometheus
     }
   }
 
   const fromProm = await namespacePodUsageFromPrometheus(clusterId, namespace)
-  if (fromProm) return { metricsAvailable: true, pods: fromProm }
+  if (fromProm) {
+    rememberStrategy(clusterId, 'prometheus')
+    return { metricsAvailable: true, pods: fromProm }
+  }
+  rememberStrategy(clusterId, 'none')
   return { metricsAvailable: false, pods: [] }
 }
 

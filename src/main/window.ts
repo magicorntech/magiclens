@@ -1,9 +1,23 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { createAppWebPreferences } from './chromiumPerf'
 import { installWindowDiagnostics } from './diagnostics/installHangCrashDiagnostics'
 
+/** Height of the renderer's cluster-tab strip (incl. its 1px bottom border), which doubles as the
+ * window title bar. The Windows/Linux overlay stops 1px short so the strip border runs under it. */
+export const TITLE_BAR_HEIGHT = 52
+/** Centers the 12px macOS traffic lights on the tab strip. */
+const TRAFFIC_LIGHT_Y = Math.round((TITLE_BAR_HEIGHT - 12) / 2)
+
+/** First-paint chrome colors, before the renderer reports its real theme surface. */
+function initialChromeColors(): { color: string; symbolColor: string } {
+  return nativeTheme.shouldUseDarkColors
+    ? { color: '#0A1020', symbolColor: '#E7EBF3' } // Midnight background / text
+    : { color: '#F7F8FA', symbolColor: '#0F172A' } // Cloud background / text
+}
+
 export function createMainWindow(): BrowserWindow {
+  const initialChrome = initialChromeColors()
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -14,12 +28,23 @@ export function createMainWindow(): BrowserWindow {
     // Only affects the Windows/Linux window and taskbar icon — macOS reads the dock icon
     // from app.dock.setIcon (dev) or the packaged .app bundle's Info.plist (prod) instead.
     icon: join(__dirname, '../../resources/icon.png'),
-    // Merge the native window chrome into our own left sidebar instead of a separate OS
-    // title bar strip sitting on top of the app. macOS only — Windows/Linux keep the
-    // standard frame since replacing it there means building custom min/max/close buttons.
+    // Merge the native window chrome into the app's own 52px tab strip on every platform:
+    // macOS keeps its traffic lights inset over the left rail, Windows/Linux get a native
+    // window-controls overlay (min/max/close) that the renderer recolors to the theme.
     ...(process.platform === 'darwin'
-      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 20 } }
-      : {}),
+      ? {
+          titleBarStyle: 'hiddenInset' as const,
+          trafficLightPosition: { x: 16, y: TRAFFIC_LIGHT_Y }
+        }
+      : {
+          titleBarStyle: 'hidden' as const,
+          titleBarOverlay: {
+            color: initialChrome.color,
+            symbolColor: initialChrome.symbolColor,
+            height: TITLE_BAR_HEIGHT - 1
+          }
+        }),
+    backgroundColor: initialChrome.color,
     webPreferences: createAppWebPreferences()
   })
 

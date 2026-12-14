@@ -9,8 +9,6 @@ type Member = {
   user: { id: string; name: string; email: string; status: string; mustChangePassword?: boolean }
 }
 
-type VpnRow = { id: string; name: string; provider?: string; serverHost?: string }
-
 type AccessMode = 'full' | 'readonly' | 'custom'
 
 export function AdminUsersSection(): React.JSX.Element {
@@ -19,8 +17,6 @@ export function AdminUsersSection(): React.JSX.Element {
   const [roleModal, setRoleModal] = useState<Member | null>(null)
   const [role, setRole] = useState('MEMBER')
   const [createOpen, setCreateOpen] = useState(false)
-  const [assignVpnUser, setAssignVpnUser] = useState<Member | null>(null)
-  const [vpnOptions, setVpnOptions] = useState<VpnRow[]>([])
   const [accessUser, setAccessUser] = useState<Member | null>(null)
   const [accessMode, setAccessMode] = useState<AccessMode>('full')
   const [writeAccess, setWriteAccess] = useState(true)
@@ -100,15 +96,6 @@ export function AdminUsersSection(): React.JSX.Element {
                 </Button>
                 <Button size="small" onClick={() => void openAccess(row)}>
                   Magiclens access
-                </Button>
-                <Button
-                  size="small"
-                  onClick={async () => {
-                    setAssignVpnUser(row)
-                    setVpnOptions(await enterpriseApi<VpnRow[]>('/vpn-profiles'))
-                  }}
-                >
-                  Assign VPN
                 </Button>
                 <Button
                   size="small"
@@ -284,40 +271,6 @@ export function AdminUsersSection(): React.JSX.Element {
           </Form.Item>
           <Button type="primary" htmlType="submit" block>
             Create & email password
-          </Button>
-        </Form>
-      </Modal>
-
-      <Modal
-        title={`Assign VPN · ${assignVpnUser?.user.email ?? ''}`}
-        open={!!assignVpnUser}
-        onCancel={() => setAssignVpnUser(null)}
-        footer={null}
-      >
-        <Form
-          layout="vertical"
-          onFinish={async (values) => {
-            if (!assignVpnUser) return
-            await enterpriseApi(`/vpn-profiles/${values.vpnProfileId}/users`, {
-              method: 'POST',
-              body: JSON.stringify({ userId: assignVpnUser.user.id })
-            })
-            message.success('VPN assigned')
-            setAssignVpnUser(null)
-          }}
-        >
-          <Form.Item name="vpnProfileId" label="VPN profile" rules={[{ required: true }]}>
-            <Select
-              showSearch
-              optionFilterProp="label"
-              options={vpnOptions.map((v) => ({
-                value: v.id,
-                label: `${v.name}${v.serverHost ? ` · ${v.serverHost}` : ''}`
-              }))}
-            />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" block>
-            Assign
           </Button>
         </Form>
       </Modal>

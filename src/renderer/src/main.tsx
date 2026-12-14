@@ -29,6 +29,22 @@ import '@fontsource/jetbrains-mono/500.css'
 import './styles/global.css'
 import './styles/devtools-refine.css'
 import './styles/sidebar-workspaces.css'
+import './styles/motion-budget.css'
+import './styles/window-chrome.css'
+import './styles/motion-ui.css'
+import './styles/search-fields.css'
+import { installPointerEffects } from './components/ui/motion/pointerEffects'
+
+// Pause ambient CSS animations while the window is in the background (see motion-budget.css).
+function syncAppActivity(): void {
+  const inactive = document.hidden || !document.hasFocus()
+  document.documentElement.classList.toggle('ml-app-inactive', inactive)
+}
+window.addEventListener('focus', syncAppActivity)
+window.addEventListener('blur', syncAppActivity)
+document.addEventListener('visibilitychange', syncAppActivity)
+syncAppActivity()
+installPointerEffects()
 
 function Root(): React.JSX.Element {
   const { i18n } = useTranslation()

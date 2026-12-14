@@ -48,10 +48,8 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps): React.JSX.El
               await switchWorkspace(resolveUserScope(auth.me, false), { reconnect: false })
               try {
                 const synced = await syncOrgAssignments()
-                if (synced.kubeconfigs > 0 || synced.vpn > 0) {
-                  message.success(
-                    t('auth.syncedToast', { kubeconfigs: synced.kubeconfigs, vpn: synced.vpn })
-                  )
+                if (synced.kubeconfigs > 0) {
+                  message.success(t('auth.syncedToast', { kubeconfigs: synced.kubeconfigs }))
                 }
               } catch (err) {
                 message.warning(
@@ -63,7 +61,7 @@ export function LoginScreen({ onAuthenticated }: LoginScreenProps): React.JSX.El
               if (auth.mustChangePassword) setActiveView('profile')
               else setActiveView(auth.isAdmin() ? 'admin' : 'profile')
               onAuthenticated()
-              // Reconnect in background — private clusters time out without VPN and must not block UI.
+              // Reconnect in background — unreachable private clusters must not block the UI.
               void reconnectOpenedTabs()
             } catch {
               // login() already set error

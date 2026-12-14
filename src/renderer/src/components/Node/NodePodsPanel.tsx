@@ -14,6 +14,8 @@ import { UsageRequestCell } from '../Metrics/UsageRequestCell'
 import { useBottomPanelOptional } from '../Layout/BottomPanelContext'
 import { readPaginationChange, useTablePagination } from '../../utils/tablePagination'
 import { compareAgeTimestamps, compareColumnValues, compareUsageRatio, statusSorter } from '../../utils/tableSort'
+import { podMetricBasisValue, podMetricTotals } from '../../utils/podMetricBasis'
+import { formatCpuCores } from '@shared/quantity'
 
 interface NodePodsPanelProps {
   clusterId: string
@@ -123,17 +125,17 @@ export function NodePodsPanel({
       sorter: (a, b, order) =>
         compareUsageRatio(
           a.cpuUsageCores,
-          Number(a.columns.cpuRequest) || 0,
+          podMetricBasisValue(a.columns, 'cpu'),
           b.cpuUsageCores,
-          Number(b.columns.cpuRequest) || 0,
+          podMetricBasisValue(b.columns, 'cpu'),
           order
         ),
       render: (_, row) => (
         <UsageRequestCell
           usage={row.cpuUsageCores}
-          request={Number(row.columns.cpuRequest) || 0}
-          formatUsage={(n) => n.toFixed(2)}
-          formatRequest={(n) => n.toFixed(2)}
+          {...podMetricTotals(row.columns, 'cpu')}
+          formatUsage={formatCpuCores}
+          formatRequest={formatCpuCores}
           clusterId={clusterId}
           namespace={row.namespace}
           podName={row.name}
@@ -150,15 +152,15 @@ export function NodePodsPanel({
       sorter: (a, b, order) =>
         compareUsageRatio(
           a.memoryUsageBytes,
-          Number(a.columns.memoryRequest) || 0,
+          podMetricBasisValue(a.columns, 'memory'),
           b.memoryUsageBytes,
-          Number(b.columns.memoryRequest) || 0,
+          podMetricBasisValue(b.columns, 'memory'),
           order
         ),
       render: (_, row) => (
         <UsageRequestCell
           usage={row.memoryUsageBytes}
-          request={Number(row.columns.memoryRequest) || 0}
+          {...podMetricTotals(row.columns, 'memory')}
           formatUsage={formatBytes}
           formatRequest={formatBytes}
           clusterId={clusterId}

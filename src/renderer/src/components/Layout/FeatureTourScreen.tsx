@@ -10,7 +10,6 @@ import {
   Columns2,
   Globe,
   Layers,
-  Network,
   Palette,
   Search,
   ShieldCheck,
@@ -23,9 +22,7 @@ import { Icon } from '../ui/Icon'
 import logo from '../../assets/logo.png'
 import { APP_LOCALES, APP_LOCALE_LABELS, type AppLocale } from '@shared/types/locale'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
-import { useThemeStore } from '../../stores/themeStore'
-import { useResolvedDarkMode } from '../../stores/useResolvedDarkMode'
-import { COLOR_SCHEME_DEFINITIONS, type ColorSchemeId } from '../../theme/schemes'
+import { ThemePresetGallery } from './ThemePresetGallery'
 import { ThemeToggle } from './ThemeToggle'
 
 interface FeatureTourScreenProps {
@@ -42,7 +39,6 @@ type SlideMeta = {
     | 'search'
     | 'resources'
     | 'topology'
-    | 'vpn'
     | 'sparks'
     | 'ai'
     | 'security'
@@ -59,7 +55,6 @@ const SLIDES: SlideMeta[] = [
   { id: 'search', icon: Search, accent: '#38bdf8' },
   { id: 'resources', icon: Box, accent: '#0ea5e9' },
   { id: 'topology', icon: Waypoints, accent: '#06b6d4' },
-  { id: 'vpn', icon: Network, accent: '#22c55e' },
   { id: 'sparks', icon: Sparkles, accent: '#a78bfa' },
   { id: 'ai', icon: Bot, accent: '#f97316' },
   { id: 'security', icon: ShieldCheck, accent: '#10b981' },
@@ -74,10 +69,6 @@ export function FeatureTourScreen({ onFinish }: FeatureTourScreenProps): React.J
   const { t } = useTranslation()
   const locale = useDisplaySettingsStore((s) => s.locale)
   const setLocale = useDisplaySettingsStore((s) => s.setLocale)
-  const isDark = useResolvedDarkMode()
-  const scheme = useThemeStore((s) => (isDark ? s.darkScheme : s.lightScheme))
-  const setLightScheme = useThemeStore((s) => s.setLightScheme)
-  const setDarkScheme = useThemeStore((s) => s.setDarkScheme)
   const [phase, setPhase] = useState<TourPhase>('language')
   const [draftLocale, setDraftLocale] = useState<AppLocale>(locale)
   const [index, setIndex] = useState(0)
@@ -133,11 +124,6 @@ export function FeatureTourScreen({ onFinish }: FeatureTourScreenProps): React.J
       await setLocale(draftLocale)
     }
     setPhase('theme')
-  }
-
-  function pickScheme(id: ColorSchemeId): void {
-    setLightScheme(id)
-    setDarkScheme(id)
   }
 
   async function goToSlides(): Promise<void> {
@@ -239,27 +225,8 @@ export function FeatureTourScreen({ onFinish }: FeatureTourScreenProps): React.J
                 <div className="ml-feature-tour__mode">
                   <ThemeToggle labeled />
                 </div>
-                <div className="ml-feature-tour__themes" role="listbox" aria-label={t('tour.chooseTheme')}>
-                  {COLOR_SCHEME_DEFINITIONS.map((item) => {
-                    const selected = scheme === item.id
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="option"
-                        aria-selected={selected}
-                        className={`ml-feature-tour__theme${selected ? ' ml-feature-tour__theme--selected' : ''}`}
-                        onClick={() => pickScheme(item.id)}
-                      >
-                        <span className="ml-feature-tour__theme-dots" aria-hidden>
-                          {item.swatches.map((color) => (
-                            <span key={color} style={{ background: color }} />
-                          ))}
-                        </span>
-                        <span className="ml-feature-tour__theme-name">{item.name}</span>
-                      </button>
-                    )
-                  })}
+                <div className="ml-feature-tour__themes">
+                  <ThemePresetGallery />
                 </div>
               </motion.article>
             ) : (

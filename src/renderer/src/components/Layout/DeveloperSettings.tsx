@@ -330,7 +330,7 @@ export function DeveloperSettings(): React.JSX.Element {
             </div>
           }
         />
-        <div className="ml-vpn-ext-actions">
+        <div className="ml-settings-actions">
           <Button loading={clearing} onClick={() => void handleClearCache()}>
             {t('settings.developer.clearCache')}
           </Button>
@@ -341,7 +341,7 @@ export function DeveloperSettings(): React.JSX.Element {
         title={t('settings.developer.diagnosticsTitle')}
         description={t('settings.developer.diagnosticsHint')}
       >
-        <div className="ml-vpn-ext-actions">
+        <div className="ml-settings-actions">
           <Button type="primary" loading={savingDiagnostics} onClick={() => void handleSaveDiagnostics()}>
             {t('settings.developer.saveDiagnostics')}
           </Button>

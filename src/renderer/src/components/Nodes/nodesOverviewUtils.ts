@@ -1,7 +1,7 @@
 import type { ClusterMetricsSummary } from '@shared/types/metrics'
 import type { NodeMetricEntry } from '@shared/types/metrics'
 import type { ResourceListItem } from '@shared/types/resource'
-import { nodeResourcePercent } from '../../format'
+import { nodeResourcePercent, formatCores } from '../../format'
 
 export interface NodePodStats {
   podCount: number
@@ -21,6 +21,8 @@ export interface TopConsumerEntry {
   name: string
   value: string
   percent?: number
+  /** Raw count for lists without a capacity (pods, restarts); bars scale to the list's largest. */
+  amount?: number
   /** Node to open on click (same as name for node metrics). */
   targetNode?: string
 }
@@ -71,7 +73,7 @@ export function topCpuNodes(nodes: NodeMetricEntry[], limit = 3): TopConsumerEnt
     .slice(0, limit)
     .map((n) => ({
       name: n.name,
-      value: `${(n.cpuUsageCores ?? 0).toFixed(1)} cores`,
+      value: formatCores(n.cpuUsageCores ?? 0),
       percent: nodeResourcePercent(n.cpuUsageCores, n.cpuAllocatableCores, n.cpuCapacityCores),
       targetNode: n.name
     }))
@@ -97,7 +99,7 @@ export function topPodNodes(
   return [...podStats.entries()]
     .sort((a, b) => b[1].podCount - a[1].podCount)
     .slice(0, limit)
-    .map(([name, stats]) => ({ name, value: `${stats.podCount} pods`, targetNode: name }))
+    .map(([name, stats]) => ({ name, value: `${stats.podCount} pods`, amount: stats.podCount, targetNode: name }))
 }
 
 export function topRestartNodes(
@@ -108,7 +110,7 @@ export function topRestartNodes(
     .filter(([, s]) => s.restartCount > 0)
     .sort((a, b) => b[1].restartCount - a[1].restartCount)
     .slice(0, limit)
-    .map(([name, stats]) => ({ name, value: `${stats.restartCount} restarts`, targetNode: name }))
+    .map(([name, stats]) => ({ name, value: `${stats.restartCount} restarts`, amount: stats.restartCount, targetNode: name }))
 }
 
 export function buildQuickInsights(

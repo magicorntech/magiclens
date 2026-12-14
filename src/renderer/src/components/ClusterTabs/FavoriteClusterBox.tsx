@@ -9,7 +9,6 @@ import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { disconnectCluster } from '../../clusterConnect'
 import { Icon } from '../ui/Icon'
 import { ClusterAvatar } from './ClusterAvatar'
-import { ClusterVpnBadge } from './ClusterVpnBadge'
 import { ConnectionStatusBadge } from '../ResourceTable/ConnectionStatusBadge'
 
 interface FavoriteClusterBoxProps {
@@ -155,7 +154,7 @@ export function FavoriteClusterBox({
                   cloudIcon={false}
                 />
               ) : (
-                <Icon icon={Box} variant="action" strokeWidth={1.5} />
+                <Icon icon={Box} variant="action" />
               )}
               <span className="ml-nav-item__status-dot" aria-hidden />
             </span>
@@ -198,7 +197,7 @@ export function FavoriteClusterBox({
               cloudIcon={false}
             />
           ) : (
-            <Icon icon={Box} size={nested ? 14 : 16} strokeWidth={1.5} />
+            <Icon icon={Box} size={nested ? 14 : 16} />
           )}
           <span className="ml-nav-item__status-dot" aria-hidden />
         </span>
@@ -206,7 +205,6 @@ export function FavoriteClusterBox({
           <span className="ml-nav-item__title">{cluster.customName}</span>
           <span className="ml-nav-item__meta">
             <ConnectionStatusBadge status={cluster.status} errorMessage={cluster.errorMessage} compact />
-            <ClusterVpnBadge clusterId={cluster.id} compact />
             {ns ? <span className="ml-nav-item__chip">{ns}</span> : null}
           </span>
         </div>

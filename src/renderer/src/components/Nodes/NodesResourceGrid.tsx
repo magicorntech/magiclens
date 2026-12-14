@@ -1,12 +1,8 @@
-import { useState } from 'react'
-import { Alert, Popover } from 'antd'
+import { Alert } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { Box, Cpu, MemoryStick } from 'lucide-react'
-import { DEFAULT_METRICS_TIME_RANGE, type MetricsTimeRange } from '@shared/metricsTimeRange'
 import type { ClusterMetricsSummary } from '@shared/types/metrics'
-import { useClusterMetricsRange } from '../../queries/useMetricsRange'
 import { formatBytes, formatCores, percentOf } from '../../format'
-import { MetricsHistoryPopoverContent } from '../Metrics/MetricsHistoryPopoverContent'
 import { ResourceUsageCard } from '../ui/ResourceUsageCard'
 import { MotionDiv, slideUp } from '../ui/Motion'
 
@@ -16,49 +12,16 @@ interface NodesResourceGridProps {
   isActive: boolean
 }
 
-export function NodesResourceGrid({ clusterId, data, isActive }: NodesResourceGridProps): React.JSX.Element {
+/**
+ * Cluster CPU, memory and pod-slot usage. History lives in the "over time" charts right
+ * below, so these cards no longer open a hover chart on top of them.
+ */
+export function NodesResourceGrid({ data }: NodesResourceGridProps): React.JSX.Element {
   const { t } = useTranslation()
-  const [timeRange, setTimeRange] = useState<MetricsTimeRange>(DEFAULT_METRICS_TIME_RANGE)
-  const [hoverMetric, setHoverMetric] = useState<'cpu' | 'memory' | null>(null)
-  const { data: rangeData, isLoading: rangeLoading } = useClusterMetricsRange(
-    clusterId,
-    timeRange,
-    isActive && hoverMetric !== null
-  )
-
   const cpuPercent = percentOf(data.cpuUsageCores, data.cpuAllocatableCores)
   const memoryPercent = percentOf(data.memoryUsageBytes, data.memoryAllocatableBytes)
   const totalPods = data.runningPods + data.pendingPods + data.failedPods
   const podsPercent = percentOf(totalPods, data.podCapacity)
-
-  function wrapMetric(
-    metric: 'cpu' | 'memory',
-    title: string,
-    formatValue: (v: number) => string,
-    card: React.ReactNode
-  ): React.ReactNode {
-    return (
-      <Popover
-        trigger="hover"
-        mouseEnterDelay={0.35}
-        placement="bottom"
-        onOpenChange={(open) => setHoverMetric(open ? metric : null)}
-        content={
-          <MetricsHistoryPopoverContent
-            title={title}
-            metric={metric}
-            rangeData={rangeData}
-            isLoading={rangeLoading}
-            timeRange={timeRange}
-            onTimeRangeChange={setTimeRange}
-            formatValue={formatValue}
-          />
-        }
-      >
-        <div className="ml-nodes-resource-grid__cell">{card}</div>
-      </Popover>
-    )
-  }
 
   return (
     <MotionDiv className="ml-nodes-resource-grid-wrap" {...slideUp}>
@@ -71,41 +34,28 @@ export function NodesResourceGrid({ clusterId, data, isActive }: NodesResourceGr
         />
       )}
       <div className="ml-nodes-resource-grid">
-        {wrapMetric(
-          'cpu',
-          'Cluster CPU over time',
-          formatCores,
-          <ResourceUsageCard
-            icon={Cpu}
-            label="CPU"
-            percent={cpuPercent}
-            usage={data.cpuUsageCores !== undefined ? formatCores(data.cpuUsageCores) : '—'}
-            capacity={formatCores(data.cpuAllocatableCores)}
-            accent="var(--ml-primary)"
-            unavailable={data.cpuUsageCores === undefined}
-          />
-        )}
-        {wrapMetric(
-          'memory',
-          'Cluster memory over time',
-          formatBytes,
-          <ResourceUsageCard
-            icon={MemoryStick}
-            label="Memory"
-            percent={memoryPercent}
-            usage={data.memoryUsageBytes !== undefined ? formatBytes(data.memoryUsageBytes) : '—'}
-            capacity={formatBytes(data.memoryAllocatableBytes)}
-            accent="#6366f1"
-            unavailable={data.memoryUsageBytes === undefined}
-          />
-        )}
+        <ResourceUsageCard
+          icon={Cpu}
+          label={t('nodesOverview.usage.cpu')}
+          percent={cpuPercent}
+          usage={data.cpuUsageCores !== undefined ? formatCores(data.cpuUsageCores) : '—'}
+          capacity={formatCores(data.cpuAllocatableCores)}
+          unavailable={data.cpuUsageCores === undefined}
+        />
+        <ResourceUsageCard
+          icon={MemoryStick}
+          label={t('nodesOverview.usage.memory')}
+          percent={memoryPercent}
+          usage={data.memoryUsageBytes !== undefined ? formatBytes(data.memoryUsageBytes) : '—'}
+          capacity={formatBytes(data.memoryAllocatableBytes)}
+          unavailable={data.memoryUsageBytes === undefined}
+        />
         <ResourceUsageCard
           icon={Box}
-          label="Pods Capacity"
+          label={t('nodesOverview.usage.pods')}
           percent={podsPercent}
           usage={String(totalPods)}
           capacity={String(data.podCapacity)}
-          accent="#38bdf8"
         />
       </div>
     </MotionDiv>

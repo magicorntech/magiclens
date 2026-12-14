@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 
 import type { ColorSchemeId } from '../theme/schemes'
 import { normalizeColorScheme } from '../theme/schemes'
+import { migrateLegacyScheme } from '../theme/presets'
 import {
   hydrateCustomPalette,
   normalizeHex,
@@ -98,8 +99,8 @@ export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
       mode: 'system',
-      lightScheme: 'white',
-      darkScheme: 'black',
+      lightScheme: 'cloud',
+      darkScheme: 'midnight',
       customAccentLight: '#e11d48',
       customAccentDark: '#ff5f6d',
       customPaletteLight: hydrateCustomPalette('#e11d48', undefined, false),
@@ -111,12 +112,12 @@ export const useThemeStore = create<ThemeState>()(
       setMode: (mode) => set({ mode }),
       setLightScheme: (lightScheme) =>
         set({
-          lightScheme: normalizeColorScheme(lightScheme),
+          lightScheme: normalizeColorScheme(lightScheme, 'light'),
           activeCustomThemeIdLight: lightScheme === 'custom' ? get().activeCustomThemeIdLight : null
         }),
       setDarkScheme: (darkScheme) =>
         set({
-          darkScheme: normalizeColorScheme(darkScheme),
+          darkScheme: normalizeColorScheme(darkScheme, 'dark'),
           activeCustomThemeIdDark: darkScheme === 'custom' ? get().activeCustomThemeIdDark : null
         }),
       beginCustomDraft: (family) =>
@@ -246,6 +247,18 @@ export const useThemeStore = create<ThemeState>()(
     }),
     {
       name: 'magiclens-theme',
+      // v1: the 22 color schemes became six presets. Older stored values are mapped once here;
+      // `slate` and `ocean` exist in both catalogs, so only pre-v1 state goes through the map.
+      version: 1,
+      migrate: (persisted, version) => {
+        const p = { ...((persisted ?? {}) as LegacyPersistedTheme) }
+        if (version < 1) {
+          p.lightScheme = migrateLegacyScheme(p.lightScheme ?? p.colorScheme, 'light')
+          p.darkScheme = migrateLegacyScheme(p.darkScheme ?? p.colorScheme, 'dark')
+          delete p.colorScheme
+        }
+        return p as unknown as ThemeState
+      },
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as LegacyPersistedTheme
         const legacyAccent = p.customAccentColor ? normalizeHex(p.customAccentColor) : '#FF5F6D'
@@ -257,8 +270,8 @@ export const useThemeStore = create<ThemeState>()(
         return {
           ...current,
           mode: p.mode ?? current.mode,
-          lightScheme: rawLight ? normalizeColorScheme(rawLight) : current.lightScheme,
-          darkScheme: rawDark ? normalizeColorScheme(rawDark) : current.darkScheme,
+          lightScheme: rawLight ? normalizeColorScheme(rawLight, 'light') : current.lightScheme,
+          darkScheme: rawDark ? normalizeColorScheme(rawDark, 'dark') : current.darkScheme,
           customAccentLight: paletteLight.accent,
           customAccentDark: paletteDark.accent,
           customPaletteLight: paletteLight,

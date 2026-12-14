@@ -5,7 +5,7 @@ let wired = false
 
 /**
  * Notify the renderer after sleep / lid-open / screen unlock so it can rebuild
- * cluster sockets and VPN state. Independent of the auto-updater.
+ * cluster sockets. Independent of the auto-updater.
  */
 export function installPowerResumeNotifier(getWindow: () => BrowserWindow | null): void {
   if (wired) return

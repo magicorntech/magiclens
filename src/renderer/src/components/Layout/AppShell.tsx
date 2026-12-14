@@ -79,6 +79,27 @@ function useCompactToolbar(ref: RefObject<HTMLElement | null>): boolean {
 
 const { Sider, Content } = Layout
 
+/**
+ * Drag frames resize the sider and the width variables in place. Committing the width to
+ * React on every frame re-rendered the whole shell (tabs, tables, panels) and froze the drag.
+ */
+function applyResourceSiderLiveWidth(handle: HTMLElement, px: number): boolean {
+  const sider = handle.closest<HTMLElement>('.ant-layout-sider')
+  if (!sider) return false
+  const w = `${px}px`
+  sider.style.width = w
+  sider.style.minWidth = w
+  sider.style.maxWidth = w
+  sider.style.flex = `0 0 ${w}`
+  const root = document.documentElement.style
+  root.setProperty('--ml-cluster-tab-width', w)
+  root.setProperty('--ml-resource-sider-width', w)
+  if (document.documentElement.classList.contains('ml-resource-nav-raised')) {
+    root.setProperty('--ml-resource-tab-inset', w)
+  }
+  return true
+}
+
 interface AppShellProps {
   cluster: ClusterEntry
   splitPane?: 'left' | 'right'
@@ -127,7 +148,8 @@ function AppShellInner({
       minWidth: RESOURCE_SIDER_MIN_WIDTH,
       maxWidth: RESOURCE_SIDER_MAX_WIDTH,
       maxRatio: 0.4,
-      edge: 'left'
+      edge: 'left',
+      applyLiveWidth: applyResourceSiderLiveWidth
     })
 
   // Cluster tabs always match expanded resource menu width (not the collapsed rail).

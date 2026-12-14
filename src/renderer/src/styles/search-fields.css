@@ -1,0 +1,188 @@
+/*
+ * One look for every search field: the Ctrl+K control in the title bar, the resource menu filter,
+ * the resource list search, the sidebar workspace search, and antd Input.Search on other pages.
+ *
+ * 32px tall (30px in the title-bar strip), 8px corners, a 4% ink wash with a hairline border,
+ * magnifier on the left in tertiary ink, 13px text. Hover darkens the border; focus gets the
+ * primary border plus a soft ring. Loaded last (main.tsx) so it wins over the older per-area
+ * rules, several of which use !important, hence the !important here.
+ */
+:root {
+  --ml-search-h: 32px;
+  --ml-search-radius: 8px;
+  --ml-search-bg: color-mix(in srgb, var(--ml-text) 4%, transparent);
+  --ml-search-bg-focus: var(--ml-bg-container);
+  --ml-search-border: var(--ml-border-secondary);
+  --ml-search-border-hover: var(--ml-border);
+  --ml-search-border-focus: color-mix(in srgb, var(--ml-primary) 55%, var(--ml-border-secondary));
+  --ml-search-ring: 0 0 0 3px color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  --ml-search-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* —— Shared box —— */
+.app-top-bar-search.ml-search-field,
+.ml-chrome-actions--strip .app-top-bar-search--strip.ml-search-field,
+.ml-resource-nav .ml-resource-nav-search,
+.ml-resource-search.ml-search-field.ant-input-affix-wrapper,
+.ml-sidebar-search .ml-sidebar-search__input.ant-input-affix-wrapper {
+  height: var(--ml-search-h) !important;
+  min-height: var(--ml-search-h) !important;
+  border: 1px solid var(--ml-search-border) !important;
+  border-radius: var(--ml-search-radius) !important;
+  background: var(--ml-search-bg) !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
+  transition:
+    border-color 150ms var(--ml-search-ease),
+    background-color 150ms var(--ml-search-ease),
+    box-shadow 150ms var(--ml-search-ease) !important;
+}
+
+.app-top-bar-search.ml-search-field:hover,
+.ml-resource-nav .ml-resource-nav-search:hover,
+.ml-resource-search.ml-search-field.ant-input-affix-wrapper:hover,
+.ml-sidebar-search .ml-sidebar-search__input.ant-input-affix-wrapper:hover {
+  border-color: var(--ml-search-border-hover) !important;
+}
+
+.app-top-bar-search.ml-search-field:focus-visible,
+.ml-resource-nav .ml-resource-nav-search:focus-within,
+.ml-resource-search.ml-search-field.ant-input-affix-wrapper-focused,
+.ml-resource-search.ml-search-field.ant-input-affix-wrapper:focus-within,
+.ml-sidebar-search .ml-sidebar-search__input.ant-input-affix-wrapper-focused,
+.ml-sidebar-search .ml-sidebar-search__input.ant-input-affix-wrapper:focus-within {
+  border-color: var(--ml-search-border-focus) !important;
+  background: var(--ml-search-bg-focus) !important;
+  box-shadow: var(--ml-search-ring) !important;
+  outline: none !important;
+}
+
+/* —— Inner text and icon —— */
+.ml-resource-search.ml-search-field .ant-input,
+.ml-sidebar-search .ml-sidebar-search__input .ant-input,
+.ml-resource-nav .ml-resource-nav-search-input input {
+  font-size: 13px !important;
+  background: transparent !important;
+}
+
+.ml-resource-search.ml-search-field .ant-input::placeholder,
+.ml-sidebar-search .ml-sidebar-search__input .ant-input::placeholder,
+.ml-resource-nav .ml-resource-nav-search-input input::placeholder {
+  color: var(--ml-text-tertiary);
+}
+
+.ml-resource-search.ml-search-field.ant-input-affix-wrapper,
+.ml-sidebar-search .ml-sidebar-search__input.ant-input-affix-wrapper {
+  padding: 0 10px !important;
+}
+
+.ml-resource-search.ml-search-field .ant-input-prefix,
+.ml-sidebar-search .ml-sidebar-search__input .ant-input-prefix {
+  margin-inline-end: 8px !important;
+}
+
+.ml-search-field__icon,
+.ml-sidebar-search__icon,
+.ml-resource-nav-search-icon {
+  color: var(--ml-text-tertiary) !important;
+  opacity: 1 !important;
+  flex-shrink: 0;
+}
+
+/* —— Ctrl+K control (a button that opens the palette) —— */
+.app-top-bar-search.ml-search-field {
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  padding: 0 5px 0 10px !important;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ml-chrome-actions--strip .app-top-bar-search--strip.ml-search-field {
+  --ml-search-h: 30px;
+}
+
+.app-top-bar-search.ml-search-field .app-top-bar-search-icon {
+  width: auto !important;
+  height: auto !important;
+}
+
+.app-top-bar-search.ml-search-field .app-top-bar-search-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ml-text-tertiary);
+}
+
+.app-top-bar-search.ml-search-field:hover .app-top-bar-search-text {
+  color: var(--ml-text-secondary);
+}
+
+.app-top-bar-search.ml-search-field .app-top-bar-kbd {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--ml-border-secondary);
+  background: var(--ml-bg-container);
+  box-shadow: none;
+  color: var(--ml-text-tertiary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* —— antd Input.Search elsewhere (Argo CD, Helm, Topology…): the attached button becomes a
+   quiet icon inside the same rounded field. —— */
+.ant-input-search .ant-input-wrapper.ant-input-group {
+  border-radius: var(--ml-search-radius);
+}
+
+.ant-input-search .ant-input-affix-wrapper,
+.ant-input-search .ant-input-group > .ant-input:first-child {
+  height: var(--ml-search-h);
+  border-color: var(--ml-search-border);
+  border-start-start-radius: var(--ml-search-radius) !important;
+  border-end-start-radius: var(--ml-search-radius) !important;
+  border-inline-end: 0;
+  background: var(--ml-search-bg);
+  font-size: 13px;
+}
+
+.ant-input-search .ant-input-group-addon {
+  background: transparent;
+}
+
+.ant-input-search .ant-input-group-addon > .ant-input-search-btn {
+  height: var(--ml-search-h);
+  border-color: var(--ml-search-border);
+  border-inline-start: 0;
+  border-start-end-radius: var(--ml-search-radius) !important;
+  border-end-end-radius: var(--ml-search-radius) !important;
+  background: var(--ml-search-bg);
+  color: var(--ml-text-tertiary);
+  box-shadow: none;
+}
+
+.ant-input-search .ant-input-group-addon > .ant-input-search-btn:hover {
+  color: var(--ml-text);
+}
+
+.ant-input-search:focus-within .ant-input-affix-wrapper,
+.ant-input-search:focus-within .ant-input-group-addon > .ant-input-search-btn {
+  border-color: var(--ml-search-border-focus);
+  background: var(--ml-search-bg-focus);
+}
+
+.ant-input-search:focus-within .ant-input-wrapper.ant-input-group {
+  box-shadow: var(--ml-search-ring);
+}
+
+/* The sidebar is tinted, so the light hairline disappears into it: use the stronger border. */
+.ml-sidebar-search .ml-sidebar-search__input.ant-input-affix-wrapper {
+  --ml-search-border: var(--ml-border);
+  --ml-search-border-hover: color-mix(in srgb, var(--ml-text) 22%, transparent);
+}

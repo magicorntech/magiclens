@@ -1,22 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button, Drawer, Empty, Input, Modal, Progress, Select, Tabs, Tag, Tooltip, message } from 'antd'
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table'
+import { BarRows } from '../ui/chart/BarRows'
+import { EChart } from '../ui/chart/EChart'
+import type { ChartOption } from '../ui/chart/echarts'
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
-  ResponsiveContainer,
-  Tooltip as RechartsTooltip,
-  XAxis,
-  YAxis
-} from 'recharts'
-import { BookOpen, Bot, Download, History, Pencil, RefreshCw, Search, ShieldAlert, Trash2, X } from 'lucide-react'
+  categoryAxis,
+  legendBase,
+  tooltipBase,
+  tooltipRow,
+  tooltipTitle,
+  useChartTheme,
+  valueAxis,
+  type ChartTheme
+} from '../ui/chart/chartTheme'
+import {
+  AlertTriangle,
+  BookOpen,
+  Bot,
+  Download,
+  History,
+  Pencil,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Trash2,
+  X
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type {
   SecurityEntryPoint,
@@ -38,7 +48,6 @@ import { Icon } from '../ui/Icon'
 import { AgeCell } from '../ResourceTable/AgeCell'
 import { ResizableTable } from '../../utils/ResizableTable'
 import { compareAgeTimestamps, compareText } from '../../utils/tableSort'
-import { useResolvedDarkMode } from '../../stores/useResolvedDarkMode'
 import { useClusterStore } from '../../stores/clusterStore'
 import { useAiAgentStore } from '../../stores/aiAgentStore'
 import { useMollyStore } from '../../stores/mollyStore'
@@ -81,11 +90,8 @@ const SCAN_PHASES: SecurityScanPhase[] = [
   'done'
 ]
 
-const SEVERITY_COLOR: Record<SecuritySeverity, string> = {
-  Critical: '#d94c4c',
-  High: '#e07a3a',
-  Medium: '#e3b341',
-  Low: '#94a3b8'
+function severityColor(theme: ChartTheme, level: SecuritySeverity): string {
+  return theme.severity[level.toLowerCase() as keyof ChartTheme['severity']]
 }
 
 const ALL_SEVERITIES: SecuritySeverity[] = ['Critical', 'High', 'Medium', 'Low']
@@ -204,7 +210,6 @@ function SecurityScanLoader({
 
 export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Element {
   const { t, i18n } = useTranslation()
-  const isDark = useResolvedDarkMode()
   const setReportInStore = useSecurityStore((s) => s.setReport)
   const focusFindingId = useSecurityStore((s) => s.focusFindingId)
   const focusRuleId = useSecurityStore((s) => s.focusRuleId)
@@ -239,20 +244,6 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
     current: 1,
     pageSize: defaultPageSize
   })
-
-  const chartInk = isDark ? 'rgba(148,163,184,0.55)' : 'rgba(100,116,139,0.45)'
-  const chartTick = isDark ? '#94a3b8' : '#64748b'
-  const tooltipStyle = useMemo(
-    () => ({
-      background: 'var(--ml-bg-elevated)',
-      border: '1px solid var(--ml-border)',
-      borderRadius: 0,
-      color: 'var(--ml-text)',
-      fontSize: 12,
-      boxShadow: 'var(--ml-shadow-lg)'
-    }),
-    []
-  )
 
   const refreshHistory = useCallback(async () => {
     setHistoryLoading(true)
@@ -534,6 +525,7 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
     })
   }, [search, severityFilter, sourceFilter])
 
+  const chartTheme = useChartTheme()
   const typeData = useMemo(
     () => (report?.typeCounts ?? []).map((row) => ({ axis: row.axis, count: row.count })),
     [report]
@@ -544,9 +536,9 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
       (report?.severityCounts ?? []).map((row) => ({
         level: row.level,
         count: row.count,
-        fill: SEVERITY_COLOR[row.level]
+        fill: severityColor(chartTheme, row.level)
       })),
-    [report]
+    [report, chartTheme]
   )
 
   const nsData = useMemo(
@@ -620,9 +612,19 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
         title: t('security.colNamespace'),
         dataIndex: 'namespace',
         key: 'namespace',
-        width: 110,
+        width: 150,
         ellipsis: true,
-        sorter: (a, b) => a.namespace.localeCompare(b.namespace)
+        sorter: (a, b) => a.namespace.localeCompare(b.namespace),
+        render: (namespace: string, row) => (
+          <span className="ml-security-ns">
+            <span className="ml-security-ns__name">{namespace}</span>
+            {row.system ? (
+              <Tooltip title={t('security.systemTagHint')}>
+                <span className="ml-security-ns__tag">{t('security.systemTag')}</span>
+              </Tooltip>
+            ) : null}
+          </span>
+        )
       },
       {
         title: t('security.colRule'),
@@ -882,7 +884,7 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
       return
     }
     const safeName = (row.name || 'scan')
-      .replace(/[^\w\-]+/g, '-')
+      .replace(/[^\w-]+/g, '-')
       .replace(/-+/g, '-')
       .slice(0, 48)
     const blob = new Blob([JSON.stringify(res.report, null, 2)], { type: 'application/json' })
@@ -996,6 +998,7 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
         <li>{t('security.introItemVolumes')}</li>
         <li>{t('security.introItemServices')}</li>
       </ul>
+      <p className="ml-security-intro__body">{t('security.introScope')}</p>
       <p className="ml-security-intro__note">{t('security.introNote')}</p>
     </Modal>
   )
@@ -1129,88 +1132,89 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
         </div>
       ) : null}
 
+      {report.coverage?.skipped.length ? (
+        <div className="ml-security-coverage" role="status">
+          <Icon icon={AlertTriangle} variant="detail" />
+          <div className="ml-security-coverage__text">
+            <strong>{t('security.coverageTitle')}</strong> {t('security.coverageBody')}
+            <ul>
+              {report.coverage.skipped.map((s) => (
+                <li key={s.area}>
+                  {t(`security.coverageArea.${s.area}`)} <code>{s.reason}</code>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : null}
+
       <div className="ml-security__cards">
-        <section className={`ml-security-card ml-security-card--score is-${tone}`}>
-          <h2 className="ml-security-card__title">{t('security.score')}</h2>
-          <div className="ml-security-score">
-            <i className="ml-security-score__dot" />
-            <span className="ml-security-score__label">
-              {t(`security.risk.${tone}`, { defaultValue: report.riskLabel })}
-            </span>
-            <span className="ml-security-score__value">{report.score}</span>
+        <section className={`ml-security-card ml-security-summary is-${tone}`}>
+          <div className="ml-security-summary__top">
+            <RiskGauge score={report.score} label={t('security.score')} />
+            <div className="ml-security-summary__copy">
+              <h2 className="ml-security-card__title">{t('security.score')}</h2>
+              <span className="ml-security-summary__label">
+                {t(`security.risk.${tone}`, { defaultValue: report.riskLabel })}
+              </span>
+              <span className="ml-security-summary__hint">{t('security.scoreHint')}</span>
+            </div>
           </div>
-          <div className="ml-security-flags">
-            {report.flags.length === 0 ? (
-              <span className="ml-security-flags__empty">{t('security.noFlags')}</span>
-            ) : (
-              report.flags.map((flag) => (
-                <span key={flag.id} className="ml-security-flag">
-                  {flag.label}
-                </span>
-              ))
-            )}
+          <div className="ml-security-sevtiles" role="group" aria-label={t('security.filterSeverity')}>
+            {ALL_SEVERITIES.map((level) => {
+              const count = severityData.find((row) => row.level === level)?.count ?? 0
+              const active = severityFilter.length === 1 && severityFilter[0] === level
+              return (
+                <Tooltip key={level} title={t('security.severityTileHint', { level })}>
+                  <button
+                    type="button"
+                    className={`ml-security-sevtile is-${level.toLowerCase()}${active ? ' is-active' : ''}${count === 0 ? ' is-zero' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setTab('vulnerabilities')
+                      setSeverityFilter(active ? [] : [level])
+                    }}
+                  >
+                    <span className="ml-security-sevtile__count">{count}</span>
+                    <span className="ml-security-sevtile__label">
+                      <i aria-hidden />
+                      {level}
+                    </span>
+                  </button>
+                </Tooltip>
+              )
+            })}
           </div>
+          {report.flags.length > 0 ? (
+            <div className="ml-security-flags" aria-label={t('security.flagsTitle')}>
+              <span className="ml-security-flags__title">{t('security.flagsTitle')}</span>
+              {report.flags.map((flag) => (
+                <Tooltip key={flag.id} title={t(`security.flagHints.${flag.id}`, { defaultValue: '' }) || undefined}>
+                  <span className="ml-security-flag">{flag.label}</span>
+                </Tooltip>
+              ))}
+            </div>
+          ) : (
+            <span className="ml-security-flags__empty">{t('security.noFlags')}</span>
+          )}
         </section>
 
         <section className="ml-security-card">
           <h2 className="ml-security-card__title">{t('security.typeChart')}</h2>
           <div className="ml-security-chart">
-            <ResponsiveContainer width="100%" height={120}>
-              <RadarChart data={typeData} cx="50%" cy="50%" outerRadius="68%">
-                <PolarGrid stroke={chartInk} />
-                <PolarAngleAxis dataKey="axis" tick={{ fill: chartTick, fontSize: 11 }} />
-                <PolarRadiusAxis tick={false} axisLine={false} />
-                <Radar
-                  dataKey="count"
-                  stroke="var(--ml-warning)"
-                  fill="var(--ml-warning)"
-                  fillOpacity={0.28}
-                />
-                <RechartsTooltip contentStyle={tooltipStyle} />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        <section className="ml-security-card">
-          <h2 className="ml-security-card__title">{t('security.severityChart')}</h2>
-          <div className="ml-security-chart">
-            <ResponsiveContainer width="100%" height={120}>
-              <BarChart data={severityData} layout="vertical" margin={{ left: 4, right: 8, top: 2, bottom: 2 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartInk} />
-                <XAxis type="number" allowDecimals={false} tick={{ fill: chartTick, fontSize: 10 }} />
-                <YAxis type="category" dataKey="level" width={56} tick={{ fill: chartTick, fontSize: 10 }} />
-                <RechartsTooltip contentStyle={tooltipStyle} />
-                <Bar dataKey="count" radius={[0, 0, 0, 0]}>
-                  {severityData.map((row) => (
-                    <Cell key={row.level} fill={row.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <BarRows
+              rows={[...typeData].sort((a, b) => b.count - a.count).map((row) => ({ label: row.axis, value: row.count }))}
+              seriesName={t('security.typeChart')}
+              ariaLabel={t('security.typeChart')}
+              height={120}
+            />
           </div>
         </section>
 
         <section className="ml-security-card">
           <h2 className="ml-security-card__title">{t('security.namespaceChart')}</h2>
           <div className="ml-security-chart">
-            <ResponsiveContainer width="100%" height={120}>
-              <BarChart data={nsData} layout="vertical" margin={{ left: 4, right: 8, top: 2, bottom: 2 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartInk} />
-                <XAxis type="number" allowDecimals={false} tick={{ fill: chartTick, fontSize: 10 }} />
-                <YAxis type="category" dataKey="ns" width={72} tick={{ fill: chartTick, fontSize: 10 }} />
-                <RechartsTooltip
-                  contentStyle={tooltipStyle}
-                  labelFormatter={(_, payload) => {
-                    const row = payload?.[0]?.payload as { full?: string } | undefined
-                    return row?.full ?? ''
-                  }}
-                />
-                <Bar dataKey="medium" stackId="a" fill={SEVERITY_COLOR.Medium} />
-                <Bar dataKey="high" stackId="a" fill={SEVERITY_COLOR.High} />
-                <Bar dataKey="critical" stackId="a" fill={SEVERITY_COLOR.Critical} />
-              </BarChart>
-            </ResponsiveContainer>
+            <NamespaceSeverityChart rows={nsData} theme={chartTheme} label={t('security.namespaceChart')} />
           </div>
         </section>
       </div>
@@ -1728,4 +1732,79 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
       </Drawer>
     </div>
   )
+}
+/** Findings per namespace, stacked by severity (critical at the bar's start). */
+/** 0–100 risk ring: the scanner's weighted finding score, where higher is riskier. */
+function RiskGauge({ score, label }: { score: number; label: string }): React.JSX.Element {
+  const value = Math.max(0, Math.min(100, Math.round(score)))
+  const r = 27
+  const c = 2 * Math.PI * r
+  return (
+    <div className="ml-security-gauge" role="img" aria-label={`${label}: ${value} / 100`}>
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden>
+        <circle className="ml-security-gauge__track" cx="32" cy="32" r={r} />
+        <circle
+          className="ml-security-gauge__value"
+          cx="32"
+          cy="32"
+          r={r}
+          strokeDasharray={`${(value / 100) * c} ${c}`}
+          transform="rotate(-90 32 32)"
+        />
+      </svg>
+      <span className="ml-security-gauge__num">{value}</span>
+    </div>
+  )
+}
+
+function NamespaceSeverityChart({
+  rows,
+  theme,
+  label
+}: {
+  rows: Array<{ ns: string; full: string; medium: number; high: number; critical: number }>
+  theme: ChartTheme
+  label: string
+}): React.JSX.Element {
+  const option = useMemo<ChartOption>(() => {
+    const ordered = [...rows].reverse()
+    const levels = [
+      { key: 'critical', name: 'Critical', color: theme.severity.critical },
+      { key: 'high', name: 'High', color: theme.severity.high },
+      { key: 'medium', name: 'Medium', color: theme.severity.medium }
+    ] as const
+    return {
+      aria: { enabled: true },
+      grid: { left: 4, right: 12, top: 26, bottom: 4, containLabel: true },
+      legend: { ...legendBase(theme), data: levels.map((l) => l.name) },
+      tooltip: {
+        ...tooltipBase(theme),
+        trigger: 'axis',
+        axisPointer: { type: 'shadow', shadowStyle: { color: theme.grid, opacity: 0.45 } },
+        formatter: (params: unknown) => {
+          const p = (Array.isArray(params) ? params[0] : params) as { dataIndex: number } | undefined
+          const row = p ? ordered[p.dataIndex] : undefined
+          if (!row) return ''
+          return tooltipTitle(row.full) + levels.map((l) => tooltipRow(l.color, l.name, String(row[l.key]))).join('')
+        }
+      },
+      xAxis: { ...valueAxis(theme), minInterval: 1 },
+      yAxis: { ...categoryAxis(theme), data: ordered.map((r) => r.ns), axisLabel: { ...categoryAxis(theme).axisLabel, color: theme.text } },
+      series: levels.map((l, i) => ({
+        type: 'bar' as const,
+        name: l.name,
+        stack: 'severity',
+        barMaxWidth: 12,
+        color: l.color,
+        data: ordered.map((r) => r[l.key] || null),
+        // 2px surface gap between stacked segments; round only the outer end.
+        itemStyle: {
+          borderColor: theme.surface,
+          borderWidth: 1,
+          borderRadius: (i === levels.length - 1 ? [0, 4, 4, 0] : 0) as number | [number, number, number, number]
+        }
+      }))
+    }
+  }, [rows, theme])
+  return <EChart option={option} height={120} ariaLabel={label} />
 }

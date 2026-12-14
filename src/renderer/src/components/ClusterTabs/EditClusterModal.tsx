@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Drawer, Input, Select, Space, Tag, Typography, message, Modal } from 'antd'
+import { Button, Drawer, Input, Space, Tag, Typography, message, Modal } from 'antd'
 import {
   Boxes,
   Bug,
   Clipboard,
-  Database,
   Eye,
   Gauge,
   HardDrive,
@@ -29,8 +28,6 @@ import type { ClusterSettings, ClusterSettingsSectionId } from '@shared/types/cl
 import { CLUSTER_SETTINGS_SECTIONS, mergeClusterSettings } from '@shared/types/clusterSettings'
 import type { ClusterEntry } from '../../stores/clusterStore'
 import { useClusterStore } from '../../stores/clusterStore'
-import { useClusterVpnStore } from '../../stores/clusterVpnStore'
-import { useVpnStore } from '../../stores/vpnStore'
 import { ClusterAvatar } from './ClusterAvatar'
 import { ClusterBackgroundPicker } from './ClusterBackgroundPicker'
 import { LogoCropModal } from './LogoCropModal'
@@ -113,14 +110,10 @@ export function EditClusterModal({ cluster, initialSection, onClose }: EditClust
   const [kubeconfigYaml, setKubeconfigYaml] = useState('')
   const [kubeconfigDraft, setKubeconfigDraft] = useState('')
   const [kubeconfigEditable, setKubeconfigEditable] = useState(false)
-  const [linkedVpnProfileId, setLinkedVpnProfileId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const updateClusterMeta = useClusterStore((s) => s.updateClusterMeta)
   const updateClusterSource = useClusterStore((s) => s.updateClusterSource)
-  const vpnProfiles = useVpnStore((s) => s.profiles)
-  const getVpnLink = useClusterVpnStore((s) => s.getLink)
-  const setVpnLink = useClusterVpnStore((s) => s.setLink)
   const isDark = useResolvedDarkMode()
 
   setupMonaco()
@@ -137,21 +130,10 @@ export function EditClusterModal({ cluster, initialSection, onClose }: EditClust
     setPrometheusUrl(cluster.prometheusUrl ?? cluster.settings?.metrics.endpointUrl ?? '')
     setSettings(mergeClusterSettings(cluster.settings))
     setPrometheusStatus(null)
-    setLinkedVpnProfileId(getVpnLink(cluster.id) ?? null)
     if (cluster.status === 'connected') {
       void window.api.prometheus.getStatus({ clusterId: cluster.id }).then(setPrometheusStatus)
     }
-  }, [cluster, getVpnLink, initialSection])
-
-  const vpnProfileOptions = useMemo(
-    () => [
-      { value: '', label: t('vpn.clusterLink.none') },
-      ...vpnProfiles
-        .filter((p) => p.hasConfig)
-        .map((p) => ({ value: p.id, label: p.name }))
-    ],
-    [t, vpnProfiles]
-  )
+  }, [cluster, initialSection])
 
   const navItems: { id: NavId; label: string }[] = useMemo(
     () => [
@@ -256,7 +238,6 @@ export function EditClusterModal({ cluster, initialSection, onClose }: EditClust
         manualUrl: trimmedPrometheus || undefined
       })
     }
-    await setVpnLink(cluster.id, linkedVpnProfileId)
     onClose()
   }
 
@@ -406,28 +387,6 @@ export function EditClusterModal({ cluster, initialSection, onClose }: EditClust
             onDiscover={() => void handleDiscover()}
             discovering={discovering}
           />
-          <section className="ml-settings-section">
-            <header className="ml-settings-section__head">
-              <div className="ml-settings-section__copy">
-                <Typography.Text strong>{t('vpn.clusterLink.title')}</Typography.Text>
-                <Typography.Text type="secondary" className="ml-settings-section__desc">
-                  {t('vpn.clusterLink.hint')}
-                </Typography.Text>
-              </div>
-            </header>
-            <div className="ml-settings-section__body">
-              <div className="ml-settings-row ml-settings-row--stacked">
-                <Select
-                  allowClear
-                  placeholder={t('vpn.clusterLink.placeholder')}
-                  style={{ width: '100%' }}
-                  value={linkedVpnProfileId ?? ''}
-                  options={vpnProfileOptions}
-                  onChange={(value) => setLinkedVpnProfileId(value ? value : null)}
-                />
-              </div>
-            </div>
-          </section>
         </div>
       )
     }

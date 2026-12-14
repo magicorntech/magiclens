@@ -6,7 +6,6 @@ import {
   KeyRound,
   LayoutDashboard,
   Mail,
-  Network,
   Shield,
   Users,
   UsersRound
@@ -19,7 +18,6 @@ import { AdminUsersSection } from './admin/sections/AdminUsersSection'
 import { AdminInvitationsSection } from './admin/sections/AdminInvitationsSection'
 import { AdminTeamsSection } from './admin/sections/AdminTeamsSection'
 import { AdminKubeconfigsSection } from './admin/sections/AdminKubeconfigsSection'
-import { AdminVpnSection } from './admin/sections/AdminVpnSection'
 import { AdminPermissionsSection } from './admin/sections/AdminPermissionsSection'
 import { AdminAuditSection } from './admin/sections/AdminAuditSection'
 
@@ -29,7 +27,6 @@ type AdminSection =
   | 'invitations'
   | 'teams'
   | 'kubeconfigs'
-  | 'vpn'
   | 'permissions'
   | 'audit'
 
@@ -39,7 +36,6 @@ const MENU_ITEMS: MenuProps['items'] = [
   { key: 'invitations', icon: <Icon icon={Mail} variant="detail" />, label: 'Invitations' },
   { key: 'teams', icon: <Icon icon={UsersRound} variant="detail" />, label: 'Teams' },
   { key: 'kubeconfigs', icon: <Icon icon={KeyRound} variant="detail" />, label: 'Kubeconfigs' },
-  { key: 'vpn', icon: <Icon icon={Network} variant="detail" />, label: 'VPN profiles' },
   { key: 'permissions', icon: <Icon icon={Shield} variant="detail" />, label: 'Permissions' },
   { key: 'audit', icon: <Icon icon={ClipboardList} variant="detail" />, label: 'Audit logs' }
 ]
@@ -137,8 +133,6 @@ function AdminSectionBody({ section }: { section: AdminSection }): React.JSX.Ele
       return <AdminTeamsSection />
     case 'kubeconfigs':
       return <AdminKubeconfigsSection />
-    case 'vpn':
-      return <AdminVpnSection />
     case 'permissions':
       return <AdminPermissionsSection />
     case 'audit':

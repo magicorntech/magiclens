@@ -1,0 +1,51 @@
+/*
+ * Motion budget.
+ *
+ * A trace of an idle MagicLens window showed it rendering ~120 frames per second forever:
+ * eight infinite CSS animations (the connected-tab dot, a scrolling search placeholder, the
+ * Molly button pulse with a blurred glow, Molly's sleeping rings). Several animate box-shadow,
+ * filter or blur, so every frame repaints and re-composites the whole window — steady CPU/GPU
+ * load, fans, battery drain, and less headroom when a table actually needs to render.
+ *
+ * Rules: ambient motion plays a few times and stops; only states that mean "something is
+ * happening right now" (connecting, Molly listening/processing) may loop; nothing animates
+ * while the window is in the background.
+ */
+
+/* A connected cluster is the steady state — a static dot says it. Pulsing stays for "connecting". */
+.ml-browser-tab__status--connected {
+  animation: none !important;
+}
+
+/* The search hint scrolled forever; an ellipsis communicates the same thing without motion. */
+.app-top-bar-search-text.is-overflow .app-top-bar-search-text__track {
+  animation: none !important;
+}
+
+.app-top-bar-search-text.is-overflow {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+/* Asleep means still. */
+.ml-molly-hud--sleeping .ml-molly-presence__ring,
+.ml-molly-hud--sleeping .ml-molly-presence__core,
+.ml-molly-hud--sleeping .ml-molly-hud__dot {
+  animation: none !important;
+}
+
+/* Background window (blurred or hidden): pause everything. Set by main.tsx. */
+html.ml-app-inactive *,
+html.ml-app-inactive *::before,
+html.ml-app-inactive *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

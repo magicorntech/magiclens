@@ -17,7 +17,6 @@ import {
 } from 'antd'
 import {
   KeyRound,
-  Network,
   RefreshCw,
   Shield,
   Bell,
@@ -122,9 +121,7 @@ export function ProfilePage(): React.JSX.Element {
                 const { syncOrgAssignments } = await import('../enterprise/sync')
                 const synced = await syncOrgAssignments()
                 await refresh()
-                message.success(
-                  `Synced ${synced.kubeconfigs} cluster(s) · ${synced.vpn} VPN profile(s)`
-                )
+                message.success(`Synced ${synced.kubeconfigs} cluster(s)`)
               } catch (err) {
                 message.error(err instanceof Error ? err.message : String(err))
               } finally {
@@ -208,40 +205,6 @@ export function ProfilePage(): React.JSX.Element {
                     return <Tag color="warning">Pending</Tag>
                   }
                 }
-              ]}
-            />
-          </Card>
-
-          <Card
-            className="ml-profile-card"
-            style={{ marginTop: 16 }}
-            title={
-              <Space>
-                <Icon icon={Network} variant="detail" />
-                Assigned VPN profiles
-              </Space>
-            }
-            extra={
-              <Button type="link" size="small" onClick={() => setActiveView('vpn')}>
-                VPN manager →
-              </Button>
-            }
-          >
-            <Table
-              size="small"
-              rowKey="id"
-              pagination={false}
-              dataSource={me.vpnProfiles ?? []}
-              locale={{ emptyText: 'No VPN profiles assigned' }}
-              columns={[
-                { title: 'Name', dataIndex: 'name' },
-                {
-                  title: 'Provider',
-                  dataIndex: 'provider',
-                  render: (v: string) => <Tag>{v}</Tag>
-                },
-                { title: 'Server', dataIndex: 'serverHost' },
-                { title: 'Protocol', dataIndex: 'protocol', width: 100 }
               ]}
             />
           </Card>

@@ -65,7 +65,7 @@ export function MollyHudOverlayApp(): React.JSX.Element {
               void window.api.molly.focusMain()
             }}
           >
-            <Icon icon={ExternalLink} size={14} strokeWidth={1.75} />
+            <Icon icon={ExternalLink} size={14} />
           </button>
           <button
             type="button"
@@ -76,7 +76,7 @@ export function MollyHudOverlayApp(): React.JSX.Element {
               void window.api.molly.closeHud()
             }}
           >
-            <Icon icon={X} size={14} strokeWidth={1.75} />
+            <Icon icon={X} size={14} />
           </button>
         </div>
       </div>

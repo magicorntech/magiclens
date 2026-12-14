@@ -1,0 +1,329 @@
+/* Settings → About. Tokens only; card language shared with the Updates screen (updates.css). */
+.ml-about {
+  --ml-about-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+
+/* —— Hero —— */
+.ml-about-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--ml-primary) 12%, transparent), transparent 60%),
+    var(--ml-bg-container);
+}
+
+.ml-about-hero__logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px var(--ml-border-secondary), var(--ml-shadow-md);
+  -webkit-user-drag: none;
+}
+
+.ml-about-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ml-about-hero__name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ml-text);
+}
+
+.ml-about-hero__tagline {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-about-hero__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ml-about-hero__chips .ml-update-version.is-new {
+  --tone-solid: var(--ml-primary);
+}
+
+.ml-about-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 999px;
+  background: var(--ml-bg-container);
+  color: var(--ml-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Update status shortcut: a small card that opens Settings → Updates. */
+.ml-about-hero__status {
+  --tone-solid: var(--ml-text-tertiary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 10px;
+  background: var(--ml-bg-container);
+  color: var(--ml-text-tertiary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms var(--ml-about-ease),
+    background-color 150ms var(--ml-about-ease);
+}
+
+.ml-about-hero__status:hover {
+  border-color: var(--ml-border);
+  background: color-mix(in srgb, var(--ml-text) 3%, var(--ml-bg-container));
+}
+
+.ml-about-hero__status:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 2px;
+}
+
+.ml-about-hero__status.is-info {
+  --tone-solid: var(--ml-primary);
+}
+
+.ml-about-hero__status.is-success {
+  --tone-solid: var(--ml-status-success-solid);
+}
+
+.ml-about-hero__status.is-warning {
+  --tone-solid: var(--ml-status-warning-solid);
+}
+
+.ml-about-hero__status.is-danger {
+  --tone-solid: var(--ml-status-danger-solid);
+}
+
+.ml-about-hero__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--tone-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-solid) 20%, transparent);
+}
+
+.ml-about-hero__status-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ml-about-hero__status-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ml-text);
+  white-space: nowrap;
+}
+
+.ml-about-hero__status-hint {
+  font-size: 11.5px;
+  color: var(--ml-text-tertiary);
+  white-space: nowrap;
+}
+
+/* —— Details card —— */
+.ml-about-card {
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 12px;
+  background: var(--ml-bg-container);
+  overflow: hidden;
+}
+
+.ml-about-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid var(--ml-border-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ml-text);
+}
+
+.ml-about-card__head .ant-btn {
+  color: var(--ml-text-secondary);
+}
+
+.ml-about-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.ml-about-details__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ml-border-secondary) 70%, transparent);
+}
+
+.ml-about-details__row:nth-child(odd) {
+  border-right: 1px solid color-mix(in srgb, var(--ml-border-secondary) 70%, transparent);
+}
+
+.ml-about-details__row:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
+.ml-about-details dt {
+  font-size: 12.5px;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-about-details dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ml-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text);
+  user-select: text;
+}
+
+/* —— Links —— */
+.ml-about-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ml-about-link,
+.ml-about-maker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 12px;
+  background: var(--ml-bg-container);
+  color: var(--ml-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms var(--ml-about-ease),
+    background-color 150ms var(--ml-about-ease);
+}
+
+.ml-about-link > svg:first-child {
+  color: var(--ml-primary);
+  flex-shrink: 0;
+}
+
+.ml-about-link:hover,
+.ml-about-maker:hover {
+  border-color: color-mix(in srgb, var(--ml-primary) 40%, var(--ml-border-secondary));
+  background: color-mix(in srgb, var(--ml-primary) 4%, var(--ml-bg-container));
+}
+
+.ml-about-link:focus-visible,
+.ml-about-maker:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 2px;
+}
+
+.ml-about-link__copy,
+.ml-about-maker__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ml-about-link__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ml-about-link__hint {
+  font-size: 12px;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-about-link__out {
+  color: var(--ml-text-tertiary);
+  flex-shrink: 0;
+}
+
+/* —— Maker —— */
+.ml-about-maker__logo {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  /* The Magicorn mark is light-on-dark artwork, so it always sits on a dark tile. */
+  background: color-mix(in srgb, var(--ml-text) 92%, var(--ml-bg-layout));
+  flex-shrink: 0;
+}
+
+/* In dark themes the page is already dark: a slightly deeper layout tone is enough. */
+:root[data-theme='dark'] .ml-about-maker__logo {
+  background: var(--ml-bg-layout);
+  box-shadow: inset 0 0 0 1px var(--ml-border-secondary);
+}
+
+.ml-about-maker__logo img {
+  height: 20px;
+  width: auto;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+.ml-about-maker__label {
+  font-size: 11.5px;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-about-maker__name {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+@media (max-width: 640px) {
+  .ml-about-hero,
+  .ml-about-links,
+  .ml-about-details {
+    grid-template-columns: 1fr;
+  }
+
+  .ml-about-details__row:nth-child(odd) {
+    border-right: 0;
+  }
+}

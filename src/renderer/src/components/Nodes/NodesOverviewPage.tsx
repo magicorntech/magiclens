@@ -115,10 +115,10 @@ function useResizableHeight(config: ResizableHeightConfig) {
   const [isCustomized, setIsCustomized] = useState(() => readCustomized(config.autoUntilCustomizedKey))
 
   const updateHeight = useCallback(
-    (next: number, options?: { markCustomized?: boolean }) => {
+    (next: number, options?: { markCustomized?: boolean; persist?: boolean }) => {
       const clamped = clampHeight(next, config.min, config.max)
       setHeight(clamped)
-      persistHeight(config.storageKey, clamped)
+      if (options?.persist !== false) persistHeight(config.storageKey, clamped)
       const markCustomized = options?.markCustomized !== false
       if (markCustomized && config.autoUntilCustomizedKey) {
         try {
@@ -138,10 +138,21 @@ function useResizableHeight(config: ResizableHeightConfig) {
       e.stopPropagation()
       const startY = e.clientY
       const startHeight = currentHeight
+      // One layout per frame while dragging; storage is written once, on release. Each mousemove
+      // used to re-render the whole page and write localStorage synchronously.
+      let pending: number | null = null
+      let frame = 0
       const onMove = (ev: MouseEvent): void => {
-        updateHeight(startHeight + (ev.clientY - startY))
+        pending = startHeight + (ev.clientY - startY)
+        if (frame) return
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          if (pending !== null) updateHeight(pending, { persist: false })
+        })
       }
       const onUp = (): void => {
+        if (frame) cancelAnimationFrame(frame)
+        if (pending !== null) updateHeight(pending)
         document.removeEventListener('mousemove', onMove)
         document.removeEventListener('mouseup', onUp)
         document.body.style.cursor = ''

@@ -14,7 +14,7 @@
   --ml-action-group-gap: 12px;
   --ml-row-h: 36px;
   --ml-table-row-h: 42px;
-  --ml-radius-control: 0;
+  --ml-radius-control: 6px;
   --ml-left-sidebar-width: 236px;
 }
 
@@ -72,7 +72,7 @@
 .ml-sidebar-hub-btn-icon {
   width: 16px !important;
   height: 16px !important;
-  border-radius: 0 !important;
+  border-radius: var(--ml-radius-control) !important;
   background: transparent !important;
   color: var(--ml-sidebar-muted) !important;
   opacity: 0.65;
@@ -376,114 +376,6 @@
   overflow: hidden !important;
 }
 
-.ml-browser-tabs {
-  display: flex !important;
-  align-items: stretch !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  overflow: hidden !important;
-}
-
-.ml-browser-tabs__list {
-  align-items: flex-end !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  gap: 5px !important;
-  padding: 6px 8px 0 0 !important;
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-}
-
-/* Match expanded resource menu width — do not shrink when sider collapses. */
-.ml-browser-tabs__list > *,
-.ml-browser-tabs__list .ml-browser-tab {
-  flex: 0 0 var(--ml-cluster-tab-width, 220px) !important;
-  width: var(--ml-cluster-tab-width, 220px) !important;
-  min-width: var(--ml-cluster-tab-width, 220px) !important;
-  max-width: var(--ml-cluster-tab-width, 220px) !important;
-  box-sizing: border-box !important;
-}
-
-.ml-browser-tabs__list > * {
-  display: flex !important;
-}
-
-.ml-browser-tab {
-  box-sizing: border-box !important;
-  height: 40px !important;
-  gap: 8px !important;
-  padding: 0 10px 0 12px !important;
-  border: 1px solid transparent !important;
-  border-bottom: none !important;
-  border-radius: 10px 10px 0 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  font-size: 13.5px !important;
-  font-weight: 500 !important;
-  overflow: hidden !important;
-}
-
-/* Inactive tabs sit back into the strip but keep a full outline, so each one still reads as a
-   discrete tab rather than a run of text. */
-.ml-browser-tab:not(.is-active) {
-  background: color-mix(in srgb, var(--ml-bg-container) 55%, transparent) !important;
-  color: var(--ml-text-secondary) !important;
-  border-color: var(--ml-border-secondary) !important;
-  border-bottom: none !important;
-}
-
-.ml-browser-tab:not(.is-active):hover {
-  background: color-mix(in srgb, var(--ml-bg-container) 80%, transparent) !important;
-  color: var(--ml-text) !important;
-}
-
-/*
- * The active tab is the page's colour and bridges the strip's bottom border (the -1px margin
- * plus matching padding), which is what makes it look attached to the content below while the
- * strip's own `--ml-bg-layout` keeps it visibly raised.
- */
-.ml-browser-tab.is-active {
-  background: var(--ml-bg-container) !important;
-  border-color: var(--ml-border-secondary) !important;
-  border-bottom: none !important;
-  color: var(--ml-text) !important;
-  font-weight: 550 !important;
-  box-shadow: none !important;
-  z-index: 2 !important;
-  margin-bottom: -1px !important;
-  padding-bottom: 1px !important;
-}
-
-.ml-browser-tab.is-active::after {
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  height: 2px !important;
-  border-radius: 0 !important;
-  background: var(--ml-primary) !important;
-}
-
-.ml-browser-tab__logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  border-radius: 0;
-  overflow: hidden;
-}
-
-.ml-browser-tab__label {
-  font-weight: inherit !important;
-  letter-spacing: -0.005em;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-
 .ml-browser-tabs__actions {
   position: relative;
   z-index: 10;
@@ -554,7 +446,7 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border-radius: 0 !important;
+  border-radius: var(--ml-radius-control) !important;
   box-sizing: border-box !important;
 }
 
@@ -567,7 +459,7 @@
   align-items: center !important;
   gap: 6px !important;
   padding-inline: 10px !important;
-  border-radius: 0 !important;
+  border-radius: var(--ml-radius-control) !important;
   box-sizing: border-box !important;
 }
 
@@ -758,7 +650,6 @@
 .ml-resource-toolbar .ant-btn {
   height: var(--ml-control-h) !important;
   min-height: var(--ml-control-h) !important;
-  border-radius: 0 !important;
   box-sizing: border-box !important;
 }
 
@@ -836,9 +727,7 @@
 /* —— Metrics: secondary, flat —— */
 .ml-metric-stat-chip,
 .ml-nodes-dashboard-resource,
-.ml-resource-usage-card,
-.ml-nodes-insight,
-.ml-overview-stat {
+.ml-nodes-insight {
   padding: 8px 10px !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -852,44 +741,16 @@
   flex: 1 1 120px !important;
 }
 
-.ml-metric-stat-chip-value,
-.ml-overview-stat__value {
+.ml-metric-stat-chip-value {
   font-size: 16px !important;
   font-weight: 600 !important;
 }
 
-.ml-metric-stat-chip-label,
-.ml-overview-stat__label {
+.ml-metric-stat-chip-label {
   font-size: 10px !important;
   opacity: 0.8;
 }
 
-.ml-resource-usage-card-icon {
-  width: 22px !important;
-  height: 22px !important;
-  border-radius: 0 !important;
-  opacity: 0.75;
-}
-
-.ml-resource-usage-card-pct {
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  color: var(--ml-text-tertiary) !important;
-}
-
-.ml-progress-bar-track {
-  height: 3px !important;
-  border-radius: 0 !important;
-  opacity: 0.7;
-}
-
-.ml-progress-bar--sm .ml-progress-bar-track {
-  height: 3px !important;
-}
-
-.ml-progress-bar-fill {
-  opacity: 0.85;
-}
 
 .ml-nodes-page {
   gap: 8px !important;
@@ -975,13 +836,8 @@
   -webkit-backdrop-filter: blur(4px) !important;
 }
 
-.ml-icon-btn {
-  border-radius: 0 !important;
-}
-
-.ml-btn {
+.ml-btn:not(.ml-btn--sm) {
   height: var(--ml-control-h) !important;
-  border-radius: 0 !important;
 }
 
 @media (max-width: 1100px) {
@@ -1022,17 +878,6 @@
   padding-left: var(--ml-left-sidebar-width, 236px) !important;
 }
 
-.ml-cluster-tab-strip--browser .ml-browser-tabs {
-  padding: 0 !important;
-}
-
-.ml-cluster-tab-strip--browser .ml-browser-tabs__list {
-  padding: 6px 8px 0 0 !important;
-}
-
-html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__list {
-  padding-left: 8px !important;
-}
 
 /* —— Theme toggle: same footprint as other chrome icons —— */
 .ml-chrome-actions--strip .ml-theme-toggle-compact.ant-segmented,
@@ -1109,7 +954,7 @@ html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__lis
   height: 16px !important;
 }
 
-/* —— Logo + Clusters/VPN hub (Cursor-like calm) —— */
+/* —— Logo + Clusters hub (Cursor-like calm) —— */
 .ml-sidebar-brand {
   justify-content: flex-start !important;
   height: 48px !important;
@@ -1220,14 +1065,6 @@ html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__lis
   font-weight: 500 !important;
 }
 
-.ml-sidebar-hub .ml-sidebar-hub-btn--vpn-connected {
-  background: transparent !important;
-}
-
-.ml-sidebar-hub .ml-sidebar-hub-btn--vpn-connected.ml-sidebar-hub-btn--active {
-  background: color-mix(in srgb, var(--ml-sidebar-text) 9%, transparent) !important;
-}
-
 .ml-sidebar--collapsed .ml-sidebar-actions {
   padding: 4px 8px 10px !important;
 }
@@ -1243,122 +1080,211 @@ html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__lis
   background: color-mix(in srgb, var(--ml-sidebar-text) 9%, transparent) !important;
 }
 
-/* —— Resource kind menu (cluster resources) —— */
+/* —— Resource kind menu (cluster resources) ——
+   Same row system as the left sidebar's workspace list: 30px rows, 8px corners, Inter 13px,
+   hover = a 6% ink wash. Sections (Workloads, Config…) are 500 weight in full ink; their items
+   are secondary ink until hovered. Selection = primary tint + primary text, with a 2px accent on
+   the tree rail for items and on the left edge for sections that contain the open page. */
 .ml-resource-nav {
-  padding: 8px 0 !important;
+  --ml-nav-row-h: 30px;
+  --ml-nav-child-h: 28px;
+  --ml-nav-radius: 8px;
+  --ml-nav-hover: color-mix(in srgb, var(--ml-text) 6%, transparent);
+  --ml-nav-selected: color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  padding: 8px 0 0 !important;
+}
+
+.ml-resource-nav button {
+  font-family: inherit;
 }
 
 .ml-resource-nav-search {
-  height: 30px !important;
+  height: 32px !important;
   margin: 0 10px 10px !important;
-  padding: 0 8px !important;
-  border-radius: 0 !important;
+  padding: 0 10px !important;
+  border-radius: var(--ml-nav-radius) !important;
   background: color-mix(in srgb, var(--ml-text) 4%, transparent) !important;
   border: 1px solid var(--ml-border-secondary);
-  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-resource-nav-search:hover {
+  border-color: var(--ml-border);
 }
 
 .ml-resource-nav-search:focus-within {
-  border-color: color-mix(in srgb, var(--ml-primary) 45%, var(--ml-border-secondary));
+  border-color: color-mix(in srgb, var(--ml-primary) 55%, var(--ml-border-secondary));
   background: var(--ml-bg-container) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-primary) 8%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-primary) 12%, transparent);
 }
 
 .ml-resource-nav-search-icon {
-  opacity: 0.55;
+  color: var(--ml-text-tertiary);
 }
 
 .ml-resource-nav-search-input,
 .ml-resource-nav-search-input input {
-  font-size: 12px !important;
+  font-size: 13px !important;
+}
+
+.ml-resource-nav-search-input input::placeholder {
+  color: var(--ml-text-tertiary);
 }
 
 .ml-resource-nav-scroll {
-  padding: 0 6px !important;
+  padding: 0 6px 4px !important;
+  /* Fade the edge that has more items behind it, so a cut-off row reads as "scroll for more".
+     The scroll timeline is inactive when nothing overflows, which leaves both fades at 0. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ml-nav-fade-top), #000 calc(100% - var(--ml-nav-fade-bottom)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ml-nav-fade-top), #000 calc(100% - var(--ml-nav-fade-bottom)), transparent 100%);
+  animation: ml-nav-scroll-fade linear both;
+  animation-timeline: scroll(self);
+}
+
+@property --ml-nav-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --ml-nav-fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes ml-nav-scroll-fade {
+  0% { --ml-nav-fade-top: 0px; --ml-nav-fade-bottom: 28px; }
+  6% { --ml-nav-fade-top: 20px; }
+  94% { --ml-nav-fade-bottom: 28px; }
+  100% { --ml-nav-fade-top: 20px; --ml-nav-fade-bottom: 0px; }
+}
+
+.ml-resource-nav-scroll {
+  padding: 0 8px 8px !important;
 }
 
 .ml-resource-nav-group,
 .ml-resource-nav-standalone {
-  margin-bottom: 6px !important;
+  margin-bottom: 1px !important;
 }
 
-.ml-resource-nav-group-head {
-  min-height: 30px !important;
-  padding: 4px 8px !important;
-  gap: 8px !important;
-  border-radius: 0 !important;
-  font-size: 12px !important;
+/* Section rows (Workloads, Config…) and top-level items (Nodes, Topology…) share one look. */
+.ml-resource-nav-group-head,
+.ml-resource-nav-item--parent {
+  position: relative;
+  min-height: var(--ml-nav-row-h) !important;
+  padding: 0 8px !important;
+  gap: 10px !important;
+  border-radius: var(--ml-nav-radius) !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.005em;
   color: var(--ml-text) !important;
-}
-
-.ml-resource-nav-group-head:hover:not(.is-active) {
-  color: var(--ml-text) !important;
-}
-
-.ml-resource-nav-group-head.is-active {
-  background: color-mix(in srgb, var(--ml-primary) 8%, transparent) !important;
-  color: var(--ml-text) !important;
-}
-
-.ml-resource-nav-group-head.is-active::before {
-  top: 7px !important;
-  bottom: 7px !important;
-  width: 2px !important;
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-resource-nav-group-title {
-  font-size: 12px !important;
-  font-weight: 500 !important;
+  font-size: 13px !important;
+  font-weight: inherit !important;
 }
 
-/* Children indented under the group icon with a subtle tree rail. */
-.ml-resource-nav-group-children-inner {
-  gap: 1px !important;
-  margin-left: 15px !important;
-  padding: 3px 0 5px 7px !important;
-  border-left: 1px solid color-mix(in srgb, var(--ml-border-secondary) 80%, transparent);
+.ml-resource-nav-group-head:hover,
+.ml-resource-nav-item--parent:hover:not(.is-active) {
+  background: var(--ml-nav-hover) !important;
 }
 
-.ml-resource-nav-item {
-  min-height: 28px !important;
-  padding: 3px 8px 3px 8px !important;
-  gap: 8px !important;
-  border-radius: 0 !important;
-  font-size: 12.5px !important;
-  font-weight: 400 !important;
-  color: var(--ml-text) !important;
+/* A section holding the open page: bold title + accent on its left edge, no fill (the item
+   inside carries the fill, so the selection isn't drawn twice). */
+.ml-resource-nav-group-head.is-active {
+  background: transparent !important;
+  font-weight: 600 !important;
 }
 
-.ml-resource-nav-item--parent {
-  padding-left: 8px !important;
-  min-height: 30px !important;
-  font-size: 12.5px !important;
-  font-weight: 450 !important;
-  color: var(--ml-text) !important;
+.ml-resource-nav-group-head.is-active:hover {
+  background: var(--ml-nav-hover) !important;
+}
+
+.ml-resource-nav-group-head.is-active::before {
+  left: -8px !important;
+  top: 8px !important;
+  bottom: 8px !important;
+  width: 3px !important;
+  border-radius: 0 3px 3px 0 !important;
 }
 
 .ml-resource-nav-item--parent.is-active {
-  background: color-mix(in srgb, var(--ml-primary) 8%, transparent) !important;
+  background: var(--ml-nav-selected) !important;
+  color: var(--ml-primary) !important;
+  font-weight: 600 !important;
 }
 
+/* Items under a section: indented on a tree rail. */
+.ml-resource-nav-group-children-inner {
+  gap: 1px !important;
+  margin-left: 16px !important;
+  padding: 2px 0 4px 8px !important;
+  border-left: 1px solid var(--ml-border);
+}
+
+.ml-resource-nav-item {
+  position: relative;
+  min-height: var(--ml-nav-child-h) !important;
+  padding: 0 8px !important;
+  gap: 9px !important;
+  border-radius: 6px !important;
+  font-size: 13px !important;
+  font-weight: 450 !important;
+  color: var(--ml-text-secondary) !important;
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-resource-nav-item--child:hover:not(.is-active) {
+  background: var(--ml-nav-hover) !important;
+  color: var(--ml-text) !important;
+}
+
+.ml-resource-nav-item.is-active.ml-resource-nav-item--child {
+  background: var(--ml-nav-selected) !important;
+  color: var(--ml-primary) !important;
+  font-weight: 550 !important;
+}
+
+/* The selected item lights its stretch of the tree rail. */
+.ml-resource-nav-item.is-active.ml-resource-nav-item--child::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ml-primary);
+}
+
+/* Icons: secondary ink at rest, full ink on hover, primary when selected. */
 .ml-resource-nav-item-icon {
   width: 16px !important;
   min-width: 16px !important;
   height: 16px !important;
-  opacity: var(--ml-nav-icon-opacity, 1);
-  color: var(--ml-text) !important;
+  opacity: 1;
+  color: var(--ml-text-secondary) !important;
+  transition: color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-resource-nav-item-icon svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+.ml-resource-nav-item--child .ml-resource-nav-item-icon svg {
   width: 14px !important;
   height: 14px !important;
 }
 
 .ml-resource-nav-item-icon--brand,
 .ml-resource-nav-flyout-item-icon.ml-resource-nav-item-icon--brand {
-  opacity: var(--ml-nav-icon-opacity, 1) !important;
+  opacity: 1 !important;
   color: unset !important;
 }
 
@@ -1377,11 +1303,13 @@ html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__lis
 }
 
 .ml-resource-nav-item:hover .ml-resource-nav-item-icon,
+.ml-resource-nav-group-head:hover .ml-resource-nav-item-icon {
+  color: var(--ml-text) !important;
+}
+
 .ml-resource-nav-item.is-active .ml-resource-nav-item-icon,
 .ml-resource-nav-item--parent.is-active .ml-resource-nav-item-icon,
-.ml-resource-nav-group-head:hover .ml-resource-nav-item-icon,
 .ml-resource-nav-group-head.is-active .ml-resource-nav-item-icon {
-  opacity: 1;
   color: var(--ml-primary) !important;
 }
 
@@ -1390,7 +1318,6 @@ html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__lis
 .ml-resource-nav-group-head:hover .ml-resource-nav-item-icon--brand,
 .ml-resource-nav-group-head.is-active .ml-resource-nav-item-icon--brand {
   color: unset !important;
-  opacity: 1 !important;
 }
 
 .ml-resource-nav-rail-item .ml-brand-img,
@@ -1399,52 +1326,39 @@ html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__lis
   height: 16px;
 }
 
-.ml-resource-nav-rail-item svg,
-.ml-resource-nav-rail-item .ml-brand-img {
-  opacity: var(--ml-nav-icon-opacity, 1);
-}
-
-.ml-resource-nav-rail-item:hover svg,
-.ml-resource-nav-rail-item.is-active svg,
-.ml-resource-nav-rail-item:hover .ml-brand-img,
-.ml-resource-nav-rail-item.is-active .ml-brand-img {
-  opacity: 1;
-}
-
-.ml-resource-nav-item.is-active.ml-resource-nav-item--child {
-  color: var(--ml-primary) !important;
-  font-weight: 450 !important;
-  background: color-mix(in srgb, var(--ml-primary) 9%, transparent) !important;
-}
-
+/* Keyboard focus is visible (it used to be switched off entirely). */
 .ml-resource-nav-item:focus,
-.ml-resource-nav-item:focus-visible,
-.ml-resource-nav-item.is-focused,
-.ml-resource-nav-group-head:focus,
-.ml-resource-nav-group-head:focus-visible {
+.ml-resource-nav-group-head:focus {
   outline: none !important;
+}
+
+/* .is-focused is the arrow-key cursor; a mouse click sets it too, so only ring it while the
+   search box (which drives the arrows) has focus. */
+.ml-resource-nav-item:focus-visible,
+.ml-resource-nav:has(.ml-resource-nav-search:focus-within) .ml-resource-nav-item.is-focused,
+.ml-resource-nav-group-head:focus-visible {
+  outline: 2px solid var(--ml-focus-ring) !important;
+  outline-offset: -2px !important;
   box-shadow: none !important;
 }
 
-.ml-resource-nav-item--child:hover:not(.is-active) {
-  background: color-mix(in srgb, var(--ml-text) 5%, transparent) !important;
-  color: var(--ml-text) !important;
-}
-
 .ml-resource-nav-chevron {
-  opacity: 0.3;
   width: 14px !important;
   height: 14px !important;
+  color: var(--ml-text-tertiary);
+  opacity: 1;
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-resource-nav-group-head:hover .ml-resource-nav-chevron,
 .ml-resource-nav-group-head.is-open .ml-resource-nav-chevron {
-  opacity: 0.6;
+  color: var(--ml-text-secondary);
 }
 
 .ml-resource-nav-favorites-empty {
   padding: 4px 8px !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
+  color: var(--ml-text-tertiary);
 }
 
 .ml-resource-nav--collapsed .ml-resource-nav-item,
@@ -1639,7 +1553,7 @@ html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__lis
   opacity: 0.88 !important;
 }
 
-/* —— Hub (Clusters / VPN / Sparks) —— */
+/* —— Hub (Clusters / Sparks) —— */
 .ml-sidebar-actions {
   padding: 2px var(--ml-sb-pad-x) 2px !important;
   gap: 1px !important;
@@ -1690,7 +1604,7 @@ html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__lis
   width: var(--ml-sb-icon) !important;
   height: var(--ml-sb-icon) !important;
   min-width: var(--ml-sb-icon) !important;
-  border-radius: 0 !important;
+  border-radius: var(--ml-radius-control) !important;
   background: transparent !important;
   opacity: 0.55 !important;
   color: inherit !important;
@@ -1718,27 +1632,6 @@ html.ml-resource-nav-raised .ml-cluster-tab-strip--browser .ml-browser-tabs__lis
 .ml-sidebar-hub .ml-sidebar-hub-btn--active,
 .ml-sidebar-hub-btn--active {
   color: var(--ml-sb-text-strong) !important;
-}
-
-.ml-sidebar-hub-btn-icon--vpn-connected {
-  color: var(--ml-success, #22c55e) !important;
-  opacity: 1 !important;
-  background: transparent !important;
-}
-
-.ml-sidebar-hub .ml-sidebar-hub-btn--vpn-connected,
-.ml-sidebar-hub-btn--vpn-connected {
-  background: transparent !important;
-  color: var(--ml-sidebar-text) !important;
-}
-
-.ml-sidebar-hub .ml-sidebar-hub-btn--vpn-connected.ml-sidebar-hub-btn--active,
-.ml-sidebar-hub-btn--vpn-connected.ml-sidebar-hub-btn--active {
-  background: var(--ml-sb-active) !important;
-}
-
-.ml-sidebar-hub-btn--vpn-connected .ml-sidebar-hub-btn-title {
-  color: var(--ml-sidebar-text) !important;
 }
 
 /* Collapsed hub rail */

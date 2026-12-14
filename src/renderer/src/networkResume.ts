@@ -1,6 +1,5 @@
 import { queryClient } from './queries/queryClient'
 import { reconnectOpenedTabs } from './workspace'
-import { useVpnStore } from './stores/vpnStore'
 import { useClusterStore } from './stores/clusterStore'
 
 const SETTLE_MS = 2_500
@@ -11,9 +10,9 @@ let inFlight: Promise<void> | null = null
 let pendingReason: string | null = null
 
 /**
- * After lid-close / sleep / brief offline, cluster API sockets and VPN tunnels are usually
+ * After lid-close / sleep / brief offline, cluster API sockets are usually
  * dead even though the UI still says "connected". Wait for the network stack to settle, then
- * force-reconnect opened tabs and refresh VPN status — without spamming error toasts.
+ * force-reconnect opened tabs — without spamming error toasts.
  */
 export function scheduleNetworkResumeRecovery(reason: string): void {
   pendingReason = reason
@@ -49,14 +48,8 @@ async function runRecovery(reason: string): Promise<void> {
 
   inFlight = (async () => {
     console.log(`[magiclens] network resume recovery (${reason}, force=${force})`)
-    // Give Wi-Fi / VPN a moment after unlock/lid-open before hammering the API.
+    // Give Wi-Fi a moment after unlock/lid-open before hammering the API.
     await sleep(SETTLE_MS)
-
-    try {
-      await useVpnStore.getState().refresh()
-    } catch {
-      // best-effort
-    }
 
     try {
       await reconnectOpenedTabs({ force })

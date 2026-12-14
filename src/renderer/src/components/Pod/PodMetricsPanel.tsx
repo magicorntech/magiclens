@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Progress, Typography } from 'antd'
+import { Alert } from 'antd'
+import { Cpu, MemoryStick } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import type { PodContainerMetric } from '@shared/types/pod'
@@ -8,7 +10,14 @@ import { usePodMetrics } from '../../queries/usePodMetrics'
 import { usePodMetricsRange } from '../../queries/useMetricsRange'
 import { isPodDetailData } from '@shared/types/pod'
 import { usePodDetail } from '../../queries/usePodDetail'
-import { parseCpuQuantity, parseMemoryQuantity, usagePercent } from '@shared/quantity'
+import {
+  metricBasis,
+  parseCpuQuantity,
+  parseMemoryQuantity,
+  podResourceTotals,
+  type MetricBasis,
+  type PodSpecLike
+} from '@shared/quantity'
 import { formatBytes, formatCores } from '../../format'
 import { usePodMetricsHistoryStore } from '../../stores/podMetricsHistoryStore'
 import { seriesToChartPoints } from '../../utils/metricsChart'
@@ -17,6 +26,11 @@ import { ResizableTable } from '../../utils/ResizableTable'
 import { MetricsTimeRangeSelect } from '../Metrics/MetricsTimeRangeSelect'
 import { ExtendedMetricsCharts } from '../Metrics/ExtendedMetricsCharts'
 import { PodMetricsChart } from './PodMetricsChart'
+import { ResourceUsageCard } from '../ui/ResourceUsageCard'
+import './podMetrics.css'
+
+const quantity = (raw: string | undefined, parse: (v: string) => number): number | null =>
+  raw == null || raw === '' ? null : parse(raw)
 
 interface PodMetricsPanelProps {
   clusterId: string
@@ -35,6 +49,7 @@ export function PodMetricsPanel({
   ageTimestamp,
   isActive
 }: PodMetricsPanelProps): React.JSX.Element {
+  const { t } = useTranslation()
   const [timeRange, setTimeRange] = useState<MetricsTimeRange>(DEFAULT_METRICS_TIME_RANGE)
   const { data: metrics, isLoading: metricsLoading, dataUpdatedAt } = usePodMetrics(
     clusterId,
@@ -96,17 +111,38 @@ export function PodMetricsPanel({
   const cpuChart = useHistorical ? historicalCpu : { points: sessionCpuPoints, seriesNames: containerNames }
   const memoryChart = useHistorical ? historicalMemory : { points: sessionMemoryPoints, seriesNames: containerNames }
 
-  const requestByName = useMemo(() => {
-    const map = new Map<string, { cpu: number; memory: number }>()
-    if (!isPodDetailData(detail)) return map
+  // Per-container request and limit (unset = null), and pod totals that are null unless every
+  // container sets them: a partial sum against total usage produced readings like "1534%".
+  const resources = useMemo(() => {
+    const byName = new Map<string, { cpu: { request: number | null; limit: number | null }; memory: { request: number | null; limit: number | null } }>()
+    if (!isPodDetailData(detail)) return { byName, totals: podResourceTotals(null) }
     for (const c of detail.containers) {
-      map.set(c.name, {
-        cpu: parseCpuQuantity(c.requests?.cpu),
-        memory: parseMemoryQuantity(c.requests?.memory)
+      const cpuLimit = quantity(c.limits?.cpu, parseCpuQuantity)
+      const memLimit = quantity(c.limits?.memory, parseMemoryQuantity)
+      byName.set(c.name, {
+        // Kubernetes defaults an unset request to the limit.
+        cpu: { request: quantity(c.requests?.cpu, parseCpuQuantity) ?? cpuLimit, limit: cpuLimit },
+        memory: { request: quantity(c.requests?.memory, parseMemoryQuantity) ?? memLimit, limit: memLimit }
       })
     }
-    return map
+    const spec: PodSpecLike = {
+      containers: detail.containers.map((c) => ({
+        resources: {
+          requests: c.requests as Record<string, string | undefined> | undefined,
+          limits: c.limits as Record<string, string | undefined> | undefined
+        }
+      }))
+    }
+    return { byName, totals: podResourceTotals(spec) }
   }, [detail])
+
+  const basisText = (basis: MetricBasis, format: (v: number) => string): string =>
+    basis.kind === 'none' || basis.basis == null || basis.percent == null
+      ? ''
+      : t(basis.kind === 'limit' ? 'podDetail.metrics.ofLimit' : 'podDetail.metrics.ofRequest', {
+          percent: Math.round(basis.percent),
+          basis: format(basis.basis)
+        })
 
   if (metricsLoading || detailLoading || rangeLoading) return <LoadingState />
 
@@ -115,50 +151,46 @@ export function PodMetricsPanel({
       <Alert
         type="info"
         showIcon
-        message="Metrics unavailable"
-        description="Neither metrics-server nor Prometheus returned usage data for this pod yet."
+        message={t('podDetail.metrics.unavailableTitle')}
+        description={t('podDetail.metrics.unavailableBody')}
       />
     )
   }
 
-  const totalRequestCpu = [...requestByName.values()].reduce((s, r) => s + r.cpu, 0)
-  const totalRequestMemory = [...requestByName.values()].reduce((s, r) => s + r.memory, 0)
-  const cpuPct = metrics ? usagePercent(metrics.totalCpuUsageCores, totalRequestCpu) : null
-  const memPct = metrics ? usagePercent(metrics.totalMemoryUsageBytes, totalRequestMemory) : null
+  const cpuBasis = metrics
+    ? metricBasis(metrics.totalCpuUsageCores, { request: resources.totals.cpuRequest, limit: resources.totals.cpuLimit })
+    : null
+  const memBasis = metrics
+    ? metricBasis(metrics.totalMemoryUsageBytes, { request: resources.totals.memoryRequest, limit: resources.totals.memoryLimit })
+    : null
+
+  const usageCell = (usage: number, basis: MetricBasis, format: (v: number) => string): React.JSX.Element => (
+    <span className="ml-pod-metrics-cell">
+      <strong>{format(usage)}</strong>
+      {basis.kind !== 'none' ? <span>{basisText(basis, format)}</span> : null}
+    </span>
+  )
 
   const columns: ColumnsType<PodContainerMetric> = [
-    { title: 'Container', dataIndex: 'name', key: 'name', sorter: (a, b) => a.name.localeCompare(b.name) },
     {
-      title: 'CPU usage',
-      key: 'cpu',
-      sorter: (a, b) => a.cpuUsageCores - b.cpuUsageCores,
-      render: (_, c) => {
-        const req = requestByName.get(c.name)?.cpu ?? 0
-        const pct = usagePercent(c.cpuUsageCores, req)
-        return (
-          <Typography.Text>
-            {formatCores(c.cpuUsageCores)}
-            {req > 0 ? ` / ${formatCores(req)}` : ''}
-            {pct != null ? ` (${Math.round(pct)}%)` : ''}
-          </Typography.Text>
-        )
-      }
+      title: t('podDetail.metrics.container'),
+      dataIndex: 'name',
+      key: 'name',
+      sorter: (a, b) => a.name.localeCompare(b.name),
+      render: (name: string) => <span className="ml-pod-metrics-cell__name">{name}</span>
     },
     {
-      title: 'Memory usage',
+      title: t('podDetail.metrics.cpu'),
+      key: 'cpu',
+      sorter: (a, b) => a.cpuUsageCores - b.cpuUsageCores,
+      render: (_, c) => usageCell(c.cpuUsageCores, metricBasis(c.cpuUsageCores, resources.byName.get(c.name)?.cpu ?? { request: null, limit: null }), formatCores)
+    },
+    {
+      title: t('podDetail.metrics.memory'),
       key: 'memory',
       sorter: (a, b) => a.memoryUsageBytes - b.memoryUsageBytes,
-      render: (_, c) => {
-        const req = requestByName.get(c.name)?.memory ?? 0
-        const pct = usagePercent(c.memoryUsageBytes, req)
-        return (
-          <Typography.Text>
-            {formatBytes(c.memoryUsageBytes)}
-            {req > 0 ? ` / ${formatBytes(req)}` : ''}
-            {pct != null ? ` (${Math.round(pct)}%)` : ''}
-          </Typography.Text>
-        )
-      }
+      render: (_, c) =>
+        usageCell(c.memoryUsageBytes, metricBasis(c.memoryUsageBytes, resources.byName.get(c.name)?.memory ?? { request: null, limit: null }), formatBytes)
     }
   ]
 
@@ -166,38 +198,39 @@ export function PodMetricsPanel({
   const recordingSincePodStart = firstSampleAt && ageTimestamp && firstSampleAt - new Date(ageTimestamp).getTime() < 5000
   const hasInstant = metrics?.metricsAvailable === true
 
+  const summaryCard = (
+    icon: typeof Cpu,
+    label: string,
+    usage: number,
+    basis: MetricBasis,
+    format: (v: number) => string
+  ): React.JSX.Element => (
+    <ResourceUsageCard
+      icon={icon}
+      label={label}
+      percent={basis.percent ?? undefined}
+      usage={format(usage)}
+      capacity=""
+      valueText={format(usage)}
+      tone={basis.kind === 'limit' ? 'auto' : 'neutral'}
+      foot={basis.kind === 'none' ? t('podDetail.metrics.noBasis') : basisText(basis, format)}
+    />
+  )
+
   return (
-    <div>
+    <div className="ml-pod-metrics">
       <MetricsTimeRangeSelect value={timeRange} onChange={setTimeRange} />
 
-      {!useHistorical && (
-        <Alert type="warning" showIcon message={HISTORICAL_METRICS_WARNING} style={{ marginBottom: 12 }} />
-      )}
+      {!useHistorical && <Alert type="warning" showIcon message={HISTORICAL_METRICS_WARNING} />}
       {rangeData?.error ? (
-        <Alert type="error" showIcon message="Prometheus query failed" description={rangeData.error} style={{ marginBottom: 12 }} />
+        <Alert type="error" showIcon message={t('podDetail.metrics.prometheusFailed')} description={rangeData.error} />
       ) : null}
 
-      {hasInstant ? (
+      {hasInstant && cpuBasis && memBasis ? (
         <>
-          <div style={{ display: 'flex', gap: 24, marginBottom: 16 }}>
-            <div style={{ flex: 1 }}>
-              <Typography.Text type="secondary">Total CPU</Typography.Text>
-              <Progress percent={Math.min(100, cpuPct ?? 0)} size="small" showInfo={false} />
-              <Typography.Text strong>
-                {formatCores(metrics.totalCpuUsageCores)}
-                {totalRequestCpu > 0 ? ` / ${formatCores(totalRequestCpu)}` : ''}
-                {cpuPct != null ? ` (${Math.round(cpuPct)}%)` : ''}
-              </Typography.Text>
-            </div>
-            <div style={{ flex: 1 }}>
-              <Typography.Text type="secondary">Total Memory</Typography.Text>
-              <Progress percent={Math.min(100, memPct ?? 0)} size="small" showInfo={false} />
-              <Typography.Text strong>
-                {formatBytes(metrics.totalMemoryUsageBytes)}
-                {totalRequestMemory > 0 ? ` / ${formatBytes(totalRequestMemory)}` : ''}
-                {memPct != null ? ` (${Math.round(memPct)}%)` : ''}
-              </Typography.Text>
-            </div>
+          <div className="ml-pod-metrics__summary">
+            {summaryCard(Cpu, t('podDetail.metrics.cpu'), metrics.totalCpuUsageCores, cpuBasis, formatCores)}
+            {summaryCard(MemoryStick, t('podDetail.metrics.memory'), metrics.totalMemoryUsageBytes, memBasis, formatBytes)}
           </div>
 
           <ResizableTable
@@ -211,35 +244,45 @@ export function PodMetricsPanel({
         </>
       ) : null}
 
-      <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="ml-pod-metrics__charts">
         <PodMetricsChart
-          title="CPU usage over time"
+          title={t('podDetail.metrics.cpuOverTime')}
           points={cpuChart.points}
           seriesNames={cpuChart.seriesNames.length > 0 ? cpuChart.seriesNames : containerNames}
           formatValue={formatCores}
+          minInterval={0.001}
         />
         <PodMetricsChart
-          title="Memory usage over time"
+          title={t('podDetail.metrics.memoryOverTime')}
           points={memoryChart.points}
           seriesNames={memoryChart.seriesNames.length > 0 ? memoryChart.seriesNames : containerNames}
           formatValue={formatBytes}
         />
         {!useHistorical && firstSampleAt && (
-          <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+          <p className="ml-pod-metrics__note">
             {recordingSincePodStart
-              ? `Showing the full pod lifetime, recorded since it started at ${dayjs(firstSampleAt).format('HH:mm:ss')}.`
-              : `Recording since ${dayjs(firstSampleAt).format('HH:mm:ss')} — this pod started earlier, but Kubernetes' metrics API has no historical data from before MagicLens began observing it.`}
-          </Typography.Text>
+              ? t('podDetail.metrics.recordingFull', { time: dayjs(firstSampleAt).format('HH:mm:ss') })
+              : t('podDetail.metrics.recordingSince', { time: dayjs(firstSampleAt).format('HH:mm:ss') })}
+          </p>
         )}
         <ExtendedMetricsCharts rangeData={rangeData} showPodVolumes />
       </div>
 
       {isPodDetailData(detail) && (
-        <div style={{ marginTop: 16 }}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Node: {detail.nodeName} · Pod IP: {detail.podIP} · QoS: {detail.qosClass}
-          </Typography.Text>
-        </div>
+        <dl className="ml-pod-metrics__facts">
+          <div>
+            <dt>{t('podDetail.metrics.node')}</dt>
+            <dd>{detail.nodeName || '—'}</dd>
+          </div>
+          <div>
+            <dt>{t('podDetail.metrics.podIp')}</dt>
+            <dd>{detail.podIP || '—'}</dd>
+          </div>
+          <div>
+            <dt>{t('podDetail.metrics.qos')}</dt>
+            <dd>{detail.qosClass || '—'}</dd>
+          </div>
+        </dl>
       )}
     </div>
   )

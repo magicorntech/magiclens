@@ -7,6 +7,7 @@ import {
   getUpdateSettingsSnapshot,
   getUpdateState,
   installUpdate,
+  moveToApplicationsFolder,
   openReleasePage,
   remindLater,
   skipVersion,
@@ -51,4 +52,8 @@ export function registerUpdateHandlers(): void {
     openReleasePage()
     return { ok: true }
   })
+
+  ipcMain.handle(IPC.UPDATE_MOVE_TO_APPLICATIONS, async (): Promise<{ ok: boolean }> => ({
+    ok: await moveToApplicationsFolder()
+  }))
 }

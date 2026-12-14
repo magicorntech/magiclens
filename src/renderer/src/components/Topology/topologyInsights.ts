@@ -73,8 +73,13 @@ export function buildTopologyInsights(graph: TopologyGraphResponse): TopologyIns
 }
 
 export function topologyNodeAge(node: TopologyNode): string {
-  if (!node.ageTimestamp) return '—'
-  const ms = Date.now() - new Date(node.ageTimestamp).getTime()
+  return topologyAge(node.ageTimestamp)
+}
+
+/** Short age ("40m", "5h", "34d") from a creation timestamp; "—" when there is none. */
+export function topologyAge(timestamp: string | null | undefined): string {
+  if (!timestamp) return '—'
+  const ms = Date.now() - new Date(timestamp).getTime()
   if (!Number.isFinite(ms) || ms < 0) return '—'
   const m = Math.floor(ms / 60_000)
   if (m < 60) return `${m}m`

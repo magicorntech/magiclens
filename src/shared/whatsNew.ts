@@ -15,6 +15,21 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: Record<string, WhatsNewEntry> = {
+  '0.1.37': {
+    title: 'Steadier connections, reliable updates, and a refreshed look',
+    items: [
+      'Cluster requests reuse their connections and follow HTTPS_PROXY and NO_PROXY, so behind a VPN or proxy you see fewer network errors.',
+      'Clusters reconnect after your computer wakes from sleep.',
+      'On Windows, an update closes MagicLens’ helper processes first, so the app no longer goes missing after updating. On macOS the update is prepared in the background, and a failed install offers a manual download.',
+      'Tables refresh only the pods whose CPU or memory changed.',
+      'Choose from 18 themes in a gallery. Buttons, scrollbars, and search fields share one look, and cluster tabs behave like browser tabs.',
+      'The security scan scores system namespaces separately, recognises TLS set on the load balancer, adds RBAC and seccomp checks, and tells you when it could not read something.',
+      'Topology hides old ReplicaSets, highlights everything connected to the card you point at, and zooms and fits with its own controls.',
+      'Application cards show replicas, ports, and failing resources. Open one to see only that app on the map.',
+      'The Updates and About screens are redesigned.',
+      'The VPN page has been removed.'
+    ]
+  },
   '0.1.36': {
     title: 'Confirmed changes, events, and certificates',
     items: [
@@ -58,7 +73,7 @@ export const WHATS_NEW: Record<string, WhatsNewEntry> = {
       'Search has its own preferences: which sources to include, how many results, every connected cluster, and recent queries.',
       'AI Agent settings match the rest of Settings and open without freezing.',
       'Remove a cluster from a workspace or drag to reorder it. A cluster with no default namespace opens on All namespaces.',
-      'In fullscreen, Clusters, VPN, Sparks, and Molly line up with the tabs.',
+      'In fullscreen, Clusters, Sparks, and Molly line up with the tabs.',
       'Resource tab shortcuts: press a 2- or 3-key sequence to open that Kubernetes resource. Create a template or edit your own in Settings → Keyboard.'
     ]
   },

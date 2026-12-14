@@ -1,6 +1,9 @@
 import { BrowserWindow, app, ipcMain, screen, shell } from 'electron'
 import { cpus, freemem, hostname, release, totalmem, type as osType } from 'node:os'
 import { IPC } from '@shared/ipc-contract'
+import { TITLE_BAR_HEIGHT } from '../window'
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
 import type {
   AppHostInfoResponse,
   AppInfoResponse,
@@ -193,6 +196,26 @@ export function registerAppHandlers(): void {
     const win = windowFromEvent(event)
     return { fullscreen: win?.isFullScreen() ?? false }
   })
+
+  ipcMain.handle(
+    IPC.APP_SET_TITLEBAR_OVERLAY,
+    (event, req: { color?: unknown; symbolColor?: unknown }): { ok: boolean } => {
+      const win = windowFromEvent(event)
+      if (!win || process.platform === 'darwin') return { ok: false }
+      const color = typeof req?.color === 'string' && HEX_COLOR.test(req.color) ? req.color : null
+      const symbolColor =
+        typeof req?.symbolColor === 'string' && HEX_COLOR.test(req.symbolColor) ? req.symbolColor : null
+      if (!color || !symbolColor) return { ok: false }
+      try {
+        win.setTitleBarOverlay({ color, symbolColor, height: TITLE_BAR_HEIGHT - 1 })
+        win.setBackgroundColor(color)
+        return { ok: true }
+      } catch {
+        // Window was created without an overlay (e.g. a frame-only fallback) — nothing to recolor.
+        return { ok: false }
+      }
+    }
+  )
 
   ipcMain.handle(IPC.APP_TOGGLE_FULLSCREEN, (event): { fullscreen: boolean } => {
     const win = windowFromEvent(event)

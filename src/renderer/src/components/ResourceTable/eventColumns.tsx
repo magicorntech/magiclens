@@ -1,10 +1,11 @@
-import { Tag, Tooltip } from 'antd'
+import { Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { useTranslation } from 'react-i18next'
 import type { ResourceEventItem } from '@shared/types/resourceEvents'
 import { useSharedClockTick } from '@renderer/hooks/useSharedClockTick'
+import { StatusBadge } from '../ui/StatusBadge'
 import { compareAgeTimestamps, compareNumericStrings, compareText } from '../../utils/tableSort'
 
 dayjs.extend(relativeTime)
@@ -130,7 +131,8 @@ export function useEventColumns(): ColumnsType<ResourceEventItem> {
       key: 'type',
       width: 96,
       sorter: (a, b) => compareText(a.type, b.type),
-      render: (value: string) => <Tag color={value === 'Warning' ? 'gold' : 'blue'}>{value}</Tag>
+      // Normal is the everyday case: neutral. Only Warning earns a status color.
+      render: (value: string) => <StatusBadge label={value} variant={value === 'Warning' ? 'warning' : 'default'} />
     },
     {
       title: t('eventsTable.count'),

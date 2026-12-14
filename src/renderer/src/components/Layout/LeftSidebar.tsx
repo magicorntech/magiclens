@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Empty, Tooltip } from 'antd'
-import { Box, ChevronDown, ChevronRight, Globe2, PanelLeft, Settings, Sparkles, Star, Bot } from 'lucide-react'
+import { Box, ChevronDown, ChevronRight, PanelLeft, Settings, Sparkles, Star, Bot } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { useClusterStore, type ClusterEntry } from '../../stores/clusterStore'
-import { useVpnStore } from '../../stores/vpnStore'
-import { useClusterVpnStore } from '../../stores/clusterVpnStore'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { useSettingsUiStore } from '../../stores/settingsUiStore'
+import { useUpdateStore } from '../../stores/updateStore'
 import { resolveUserScope, favoritesExpandedKey, favoritesHeightKey, workspacesExpandedKey } from '../../workspace'
 import { applyClusterFilterAndSearch } from '../../clusterFilter'
 import { ClusterSearchInput } from '../ClusterTabs/ClusterSearchInput'
@@ -19,6 +18,7 @@ import { SidebarWorkspaces } from './SidebarWorkspaces'
 import { Icon } from '../ui/Icon'
 import { useResizableDrawerWidth } from '../../hooks/useResizableDrawerWidth'
 import { UpdateAvailableBadge } from '../Update/UpdateAvailableBadge'
+import logo from '../../assets/logo.png'
 
 const COLLAPSED_WIDTH = 80
 const EXPANDED_WIDTH = 236
@@ -76,14 +76,14 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
   const openSettings = useSettingsUiStore((s) => s.openSettings)
   const showFavoritesSection = useDisplaySettingsStore((s) => s.showFavoritesSection)
   const showWorkspacesSection = useDisplaySettingsStore((s) => s.showWorkspacesSection)
-  const vpnStatus = useVpnStore((s) => s.status)
-  const clusterVpnLinks = useClusterVpnStore((s) => s.links)
   const userScope = resolveUserScope(null, true)
   const isDrawer = variant === 'drawer'
   const collapsed = isDrawer ? false : storedCollapsed
   // Tab strip already clears traffic lights — skip the dead spacer so the hub
   // starts on the same horizontal line as the content under the tab divider.
   const tabStripOwnsTop = true
+  const sidebarHubGlow = useDisplaySettingsStore((s) => s.sidebarHubGlow)
+  const appVersion = useUpdateStore((s) => s.state?.currentVersion)
   const showBrandSpacer = !isDrawer && !tabStripOwnsTop
   const { width: expandedWidth, resizing, handleProps } = useResizableDrawerWidth({
     storageKey: SIDEBAR_WIDTH_KEY,
@@ -112,17 +112,6 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
   useEffect(() => {
     if (!hasFavorites && favoritesExpanded) setFavoritesExpanded(false)
   }, [hasFavorites, favoritesExpanded])
-
-  const contextVpnId =
-    activeView === 'tabs' && activeClusterId ? clusterVpnLinks[activeClusterId] : undefined
-  const displayVpnId = contextVpnId ?? vpnStatus?.activeProfileId
-
-  const vpnConnected = displayVpnId
-    ? (vpnStatus?.connectedProfileIds?.includes(displayVpnId) ?? false) ||
-      (vpnStatus?.activeProfileId === displayVpnId && vpnStatus?.status === 'connected')
-    : vpnStatus?.status === 'connected'
-  const vpnConnecting =
-    vpnStatus?.activeProfileId === displayVpnId && vpnStatus?.status === 'connecting'
 
   useEffect(() => {
     setFavoritesHeight(loadFavoritesHeight(userScope))
@@ -237,14 +226,37 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
         />
       ) : null}
 
+      {/* Keeps the hub clear of the macOS traffic lights (shown via window-chrome.css). */}
+      {!isDrawer ? <div className="ml-sidebar-traffic-spacer titlebar-drag-region" aria-hidden /> : null}
+
       <div
         className={`ml-sidebar-actions titlebar-no-drag${tabStripOwnsTop ? ' ml-sidebar-actions--flush' : ''}`}
       >
         <div
-          className={`ml-sidebar-hub${collapsed ? ' ml-sidebar-hub--collapsed' : ''}`}
+          className={`ml-sidebar-hub${collapsed ? ' ml-sidebar-hub--collapsed' : ''}${sidebarHubGlow ? ' ml-sidebar-hub--glow' : ''}`}
           role="tablist"
           aria-label="Navigation"
         >
+          {/* App mark as the box's header: the brand and Molly's ring read as one block. */}
+          <div className="ml-sidebar-hub__brand" title="MagicLens">
+            <img src={logo} alt="" className="ml-sidebar-hub__logo" draggable={false} />
+            {!collapsed ? <span className="ml-sidebar-hub__name">MagicLens</span> : null}
+            {!collapsed && appVersion ? (
+              <Tooltip title={t('sidebar.versionHint')} placement="bottom" arrow={false}>
+                <button
+                  type="button"
+                  className="ml-sidebar-hub__version"
+                  aria-label={t('sidebar.versionLabel', { version: appVersion })}
+                  onClick={() => {
+                    openSettings('updates')
+                    onNavigate?.()
+                  }}
+                >
+                  v{appVersion}
+                </button>
+              </Tooltip>
+            ) : null}
+          </div>
           {(() => {
             const clustersBtn = (
               <button
@@ -255,7 +267,7 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
                 onClick={() => handleNavigate(() => setActiveView('clusters'))}
               >
                 <span className="ml-sidebar-hub-btn-icon">
-                  <Icon icon={Box} size={14} strokeWidth={1.5} />
+                  <Icon icon={Box} size={14} />
                 </span>
                 {!collapsed && (
                   <span className="ml-sidebar-hub-btn-text">
@@ -274,42 +286,6 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
           })()}
 
           {(() => {
-            const vpnBtn = (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeView === 'vpn'}
-                className={`ml-sidebar-hub-btn${activeView === 'vpn' ? ' ml-sidebar-hub-btn--active' : ''}${
-                  vpnConnected
-                    ? ' ml-sidebar-hub-btn--vpn-connected'
-                    : vpnConnecting
-                      ? ' ml-sidebar-hub-btn--vpn-connecting'
-                      : ''
-                }`}
-                onClick={() => handleNavigate(() => setActiveView('vpn'))}
-              >
-                <span
-                  className={`ml-sidebar-hub-btn-icon${
-                    vpnConnected
-                      ? ' ml-sidebar-hub-btn-icon--vpn-connected'
-                      : vpnConnecting
-                        ? ' ml-sidebar-hub-btn-icon--vpn-connecting'
-                        : ''
-                  }`}
-                >
-                  <Icon icon={Globe2} size={14} strokeWidth={1.5} />
-                </span>
-                {!collapsed && (
-                  <span className="ml-sidebar-hub-btn-text">
-                    <span className="ml-sidebar-hub-btn-title">{t('common.vpn')}</span>
-                  </span>
-                )}
-              </button>
-            )
-            return vpnBtn
-          })()}
-
-          {(() => {
             const notesBtn = (
               <button
                 type="button"
@@ -319,7 +295,7 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
                 onClick={() => handleNavigate(() => setActiveView('notes'))}
               >
                 <span className="ml-sidebar-hub-btn-icon">
-                  <Icon icon={Sparkles} size={14} strokeWidth={1.5} />
+                  <Icon icon={Sparkles} size={14} />
                 </span>
                 {!collapsed && (
                   <span className="ml-sidebar-hub-btn-text">
@@ -347,7 +323,7 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
                 onClick={() => handleNavigate(() => setActiveView('molly'))}
               >
                 <span className="ml-sidebar-hub-btn-icon">
-                  <Icon icon={Bot} size={14} strokeWidth={1.5} />
+                  <Icon icon={Bot} size={14} />
                 </span>
                 {!collapsed && (
                   <span className="ml-sidebar-hub-btn-text">
@@ -473,7 +449,7 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
                 onNavigate?.()
               }}
             >
-              <Icon icon={Settings} size={16} strokeWidth={1.4} />
+              <Icon icon={Settings} size={16} />
               {!collapsed ? <span>{t('common.settings')}</span> : null}
             </button>
           <UpdateAvailableBadge showLabel={!collapsed} placement="top" />
@@ -489,7 +465,7 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
                 onClick={() => setCollapsed(!collapsed)}
                 aria-label={collapsed ? t('chrome.expandSidebar') : t('chrome.collapseSidebar')}
               >
-                <Icon icon={PanelLeft} size={16} strokeWidth={1.4} />
+                <Icon icon={PanelLeft} size={16} />
               </button>
             </Tooltip>
           ) : null}

@@ -1,0 +1,170 @@
+/* Settings > Alerts > Alert history. Tokens only. */
+
+.ml-alert-history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+.ml-alert-history__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ml-alert-history__search {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.ml-alert-history__select {
+  min-width: 150px;
+}
+
+.ml-alert-history__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ml-alert-history__status {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 6px;
+  background: var(--ml-bg-container);
+}
+
+.ml-alert-history__status button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ml-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ml-alert-history__status button strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text);
+}
+
+.ml-alert-history__status button:hover {
+  background: var(--ml-bg-hover);
+  color: var(--ml-text);
+}
+
+.ml-alert-history__status button.is-active {
+  background: var(--ml-bg-spotlight);
+  color: var(--ml-text);
+  box-shadow: inset 0 -2px 0 var(--ml-primary);
+}
+
+.ml-alert-history__status button:focus-visible {
+  outline: 2px solid var(--ml-primary);
+  outline-offset: 1px;
+}
+
+.ml-alert-history__bulk {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.ml-alert-history__bulk .ant-btn,
+.ml-alert-history__actions .ant-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ml-alert-history__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ml-border-secondary);
+}
+
+.ml-alert-history__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ml-border-secondary);
+}
+
+.ml-alert-history__row:last-child {
+  border-bottom: 0;
+}
+
+.ml-alert-history__row:hover {
+  background: var(--ml-bg-hover);
+}
+
+.ml-alert-history__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ml-alert-history__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ml-text);
+}
+
+.ml-alert-history__row.is-cleared .ml-alert-history__title {
+  color: var(--ml-text-secondary);
+}
+
+.ml-alert-history__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 11px;
+  color: var(--ml-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-alert-history__cluster {
+  font-family: var(--ml-font-mono);
+}
+
+.ml-alert-history__snoozed {
+  color: var(--ml-status-info-fg);
+}
+
+.ml-alert-history__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ml-alert-history__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ml-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-alert-history__empty {
+  margin: 12px 0;
+}

@@ -16,7 +16,6 @@ import { installCrashLogging } from './util/crashLog'
 import { fixShellPath } from './util/fixShellPath'
 import { createMainWindow } from './window'
 import { syncMenuBarWidget } from './menuBarWidget'
-import { vpnManager } from './vpn/vpnManager'
 import { installMediaPermissions } from './mediaPermissions'
 import { installDevToolsLock, lockPackagedDevToolsSwitches } from './devtoolsLock'
 
@@ -38,8 +37,6 @@ registerSparksMediaScheme()
 // builds get the right name from electron-builder's productName regardless, but setting it
 // here too keeps dev and packaged behavior identical instead of relying on that distinction.
 app.setName('MagicLens')
-
-let isQuitting = false
 
 app.whenReady().then(() => {
   installDevToolsLock()
@@ -76,35 +73,6 @@ app.whenReady().then(() => {
     }
   })
 })
-/**
- * VPN teardown can shell out to `osascript ... with administrator privileges` for elevated
- * tunnel cleanup. If that prompt is left unanswered (or the user just wants to quit *now*), the
- * app should never hang indefinitely on quit — that's exactly the kind of stuck-then-force-killed
- * sequence macOS flags as "force quit while reopening windows" on the next launch. Race the
- * teardown against a hard cap instead.
- */
-function withTimeout(promise: Promise<unknown>, ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms)
-    const settle = (): void => {
-      clearTimeout(timer)
-      resolve()
-    }
-    promise.then(settle, settle)
-  })
-}
-
-app.on('before-quit', (event) => {
-  if (isQuitting) return
-  isQuitting = true
-  event.preventDefault()
-  void withTimeout(vpnManager.disconnectAllForQuit(), 6_000).finally(() => {
-    // app.quit() (not app.exit()) lets Electron/macOS run their normal, "clean" shutdown
-    // sequence — the isQuitting guard above stops this handler from looping.
-    app.quit()
-  })
-})
-
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()

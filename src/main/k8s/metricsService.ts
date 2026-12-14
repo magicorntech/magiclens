@@ -105,11 +105,38 @@ async function nodeDiskFromPrometheus(clusterId: string): Promise<Map<string, nu
   return map.size > 0 ? map : null
 }
 
+interface PodPhaseCounts {
+  runningPods: number
+  pendingPods: number
+  failedPods: number
+}
+
+/** Pod phase counts change slowly; a full cluster-wide pod list on every summary poll does not. */
+const POD_PHASE_TTL_MS = 30_000
+const podPhaseCache = new Map<string, { at: number; counts: PodPhaseCounts; kc: unknown }>()
+
+async function podPhaseCounts(clients: ClusterClients, clusterId: string): Promise<PodPhaseCounts> {
+  const cached = podPhaseCache.get(clusterId)
+  // A reconnect builds a new KubeConfig — never serve counts from a previous session.
+  if (cached && cached.kc === clients.kc && Date.now() - cached.at < POD_PHASE_TTL_MS) return cached.counts
+  // resourceVersion=0 is served from the API server's watch cache instead of etcd.
+  const podsRes = await clients.core.listPodForAllNamespaces({ resourceVersion: '0' })
+  const counts: PodPhaseCounts = { runningPods: 0, pendingPods: 0, failedPods: 0 }
+  for (const pod of podsRes.items) {
+    const phase = pod.status?.phase
+    if (phase === 'Running') counts.runningPods++
+    else if (phase === 'Pending') counts.pendingPods++
+    else if (phase === 'Failed') counts.failedPods++
+  }
+  podPhaseCache.set(clusterId, { at: Date.now(), counts, kc: clients.kc })
+  return counts
+}
+
 export async function getClusterMetricsSummary(
   clients: ClusterClients,
   clusterId: string
 ): Promise<ClusterMetricsSummary> {
-  const [nodesRes, podsRes] = await Promise.all([clients.core.listNode(), clients.core.listPodForAllNamespaces()])
+  const [nodesRes, podCounts] = await Promise.all([clients.core.listNode(), podPhaseCounts(clients, clusterId)])
 
   let cpuUsageCores: number | undefined
   let memoryUsageBytes: number | undefined
@@ -147,15 +174,7 @@ export async function getClusterMetricsSummary(
     if (isNodeReady(node)) readyNodes++
   }
 
-  let runningPods = 0
-  let pendingPods = 0
-  let failedPods = 0
-  for (const pod of podsRes.items) {
-    const phase = pod.status?.phase
-    if (phase === 'Running') runningPods++
-    else if (phase === 'Pending') pendingPods++
-    else if (phase === 'Failed') failedPods++
-  }
+  const { runningPods, pendingPods, failedPods } = podCounts
 
   return {
     metricsAvailable,

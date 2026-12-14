@@ -24,6 +24,7 @@ import {
 } from '@kubernetes/client-node'
 import type { KubeconfigSource } from '@shared/types/kubeconfig'
 import { buildKubeConfig } from './kubeconfigParser'
+import { hardenKubeConfig, type HardenedKubeConfig } from './kubeTransport'
 
 export interface ClusterClients {
   kc: KubeConfig
@@ -56,9 +57,14 @@ export interface ClusterClients {
 
 class ClusterManager {
   private clients = new Map<string, ClusterClients>()
+  private transports = new Map<string, HardenedKubeConfig>()
 
   connect(clusterId: string, source: KubeconfigSource, contextName: string): ClusterClients {
+    // A reconnect must not keep the previous pool / cached exec credentials alive.
+    this.transports.get(clusterId)?.destroy()
     const kc = buildKubeConfig(source, contextName)
+    // Pooled keep-alive sockets, env proxies and a de-duplicated exec plugin (see kubeTransport.ts).
+    this.transports.set(clusterId, hardenKubeConfig(kc))
     const clients: ClusterClients = {
       kc,
       core: kc.makeApiClient(CoreV1Api),
@@ -99,8 +105,18 @@ class ClusterManager {
     return clients
   }
 
+  /**
+   * Disconnect only if `clients` is still this cluster's live connection. A failed connect
+   * attempt must not tear down a newer one that replaced it in the meantime.
+   */
+  disconnectIfCurrent(clusterId: string, clients: ClusterClients): void {
+    if (this.clients.get(clusterId) === clients) this.disconnect(clusterId)
+  }
+
   disconnect(clusterId: string): void {
     this.clients.delete(clusterId)
+    this.transports.get(clusterId)?.destroy()
+    this.transports.delete(clusterId)
   }
 }
 

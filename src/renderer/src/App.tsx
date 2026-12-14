@@ -8,7 +8,6 @@ import { useClusterStore } from './stores/clusterStore'
 import { useAuthStore } from './stores/authStore'
 import { useUpdateStore } from './stores/updateStore'
 import { useDisplaySettingsStore } from './stores/displaySettingsStore'
-import { useVpnStore } from './stores/vpnStore'
 import { useMollyStore, syncMollyWakeWord } from './stores/mollyStore'
 import { resolveUserScope, switchWorkspace, reconnectOpenedTabs } from './workspace'
 import { scheduleNetworkResumeRecovery } from './networkResume'
@@ -17,7 +16,6 @@ import { LoadingScreen } from './components/Layout/LoadingScreen'
 import { FeatureTourScreen } from './components/Layout/FeatureTourScreen'
 import { UpdateNotificationBanner } from './components/Update/UpdateNotificationBanner'
 import { GlobalSearchModal } from './components/Search/GlobalSearchModal'
-import { VpnSessionPromptModal } from './components/Vpn/VpnSessionPromptModal'
 import { useAppShortcuts } from './hooks/useAppShortcuts'
 import { useResourceChordStore } from './stores/resourceChordStore'
 import { useSettingsUiStore, type SettingsSection } from './stores/settingsUiStore'
@@ -120,9 +118,6 @@ export function App(): React.JSX.Element {
         await switchWorkspace(scope, { reconnect: false })
         if (cancelled) return
 
-        await useVpnStore.getState().refresh()
-        if (cancelled) return
-
         const welcomeStateResult = await window.api.app.getWelcomeState()
         // A brand-new user gets the intro tour. Someone who already knows the app and simply
         // took an update gets that release's highlights instead — `showSplash` covers both
@@ -142,7 +137,7 @@ export function App(): React.JSX.Element {
         console.error('[magiclens] boot failed:', err)
       } finally {
         if (!cancelled) {
-          // Show UI immediately — cluster reconnect can hang for minutes without VPN.
+          // Show UI immediately — cluster reconnect can hang for minutes on unreachable endpoints.
           setReady(true)
           void reconnectOpenedTabs()
         }
@@ -208,7 +203,6 @@ export function App(): React.JSX.Element {
       ) : null}
       <UpdateNotificationBanner />
       <GlobalSearchModal />
-      <VpnSessionPromptModal />
       <ResourceChordHint />
     </MotionConfig>
   )

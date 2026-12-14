@@ -19,9 +19,11 @@ const ACTION_ORDER: ShortcutActionId[] = [
   'globalSearch',
   'toggleSplitView',
   'goToClusters',
-  'goToVpn',
   'toggleSidebar',
-  'openSettings'
+  'openSettings',
+  'nextClusterTab',
+  'prevClusterTab',
+  'reopenClusterTab'
 ]
 
 export function KeyboardShortcutsSettings(): React.JSX.Element {

@@ -5,14 +5,12 @@ import type { ResourceKind } from '@shared/resourceKinds'
 import { RESOURCE_KINDS } from '@shared/resourceKinds'
 import { useClusterStore } from '../../stores/clusterStore'
 import { useLocalAlertsStore } from '../../stores/localAlertsStore'
-import { useVpnStore } from '../../stores/vpnStore'
 import { useSettingsUiStore } from '../../stores/settingsUiStore'
 import { useNotesStore } from '../../stores/notesStore'
-import { ensureClusterAccess } from '../../clusterVpn'
+import { ensureClusterAccess } from '../../clusterAccess'
 import { useResponsiveLayoutEffects } from '../../hooks/useResponsiveLayoutEffects'
 import { usesOverlayNavigation, useLayoutMode } from '../../hooks/useLayoutMode'
 import { ClusterListPage } from '../../pages/ClusterListPage'
-import { VpnPage } from '../../pages/VpnPage'
 import { NotesPage } from '../../pages/NotesPage'
 import { MollyPage } from '../../pages/MollyPage'
 import { ClusterTabBar } from '../ClusterTabs/ClusterTabBar'
@@ -39,11 +37,6 @@ export function AppLayout(): React.JSX.Element {
   const [navOpen, setNavOpen] = useState(false)
 
   useResponsiveLayoutEffects()
-
-  useEffect(() => {
-    void useVpnStore.getState().refresh()
-    return useVpnStore.getState().subscribeStatus()
-  }, [])
 
   useEffect(() => {
     const apply = (fullscreen: boolean): void => {
@@ -101,8 +94,7 @@ export function AppLayout(): React.JSX.Element {
 
   useEffect(() => {
     if (activeView !== 'tabs' || !activeClusterId) return
-    const cluster = useClusterStore.getState().clusters.find((c) => c.id === activeClusterId)
-    void ensureClusterAccess(activeClusterId, cluster?.customName)
+    void ensureClusterAccess(activeClusterId)
   }, [activeClusterId, activeView])
 
   const mainContent = (
@@ -110,8 +102,6 @@ export function AppLayout(): React.JSX.Element {
       <div className="app-layout-content-inner">
         {activeView === 'clusters' ? (
           <ClusterListPage />
-        ) : activeView === 'vpn' ? (
-          <VpnPage />
         ) : activeView === 'notes' ? (
           <NotesPage />
         ) : activeView === 'molly' ? (

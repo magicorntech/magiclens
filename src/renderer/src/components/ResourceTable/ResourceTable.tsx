@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Input, Splitter } from 'antd'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Search, Trash2 } from 'lucide-react'
 import { Icon } from '../ui/Icon'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ColumnsType, TableProps } from 'antd/es/table'
@@ -11,7 +11,9 @@ import { isNoNamespaceSelection, showsNamespaceColumn } from '@shared/namespaceS
 import type { ResourceListItem } from '@shared/types/resource'
 import { useResourceList } from '../../queries/useResourceList'
 import { useNodeMetrics } from '../../queries/useNodeMetrics'
-import { podMetricsKey, usePodTableMetrics } from '../../queries/usePodTableMetrics'
+import { podMetricsKey, podMetricsNamespace } from '../../queries/usePodTableMetrics'
+import { getPodUsage, podUsageScope, usePodUsageVersion } from '../../stores/podUsageStore'
+import { LivePodUsageCell, PodUsagePublisher } from '../Metrics/LivePodUsageCell'
 import { hpaTargetUsage } from './hpaUsage'
 import { useHpaTargetUsage } from './useHpaTargetUsage'
 import { pvcMetricsKey, usePvcTableMetrics } from '../../queries/usePvcTableMetrics'
@@ -30,6 +32,8 @@ import {
   statusSorter,
   type TableSortState
 } from '../../utils/tableSort'
+import { podMetricBasisValue } from '../../utils/podMetricBasis'
+import { formatCpuCores } from '@shared/quantity'
 import { readPaginationChange, useTablePagination } from '../../utils/tablePagination'
 import {
   RESOURCE_TABLE_DETAIL_MIN_PX,
@@ -128,11 +132,12 @@ export function ResourceTable({
   )
   const tableLoading = isLoading
   const { data: nodeMetrics } = useNodeMetrics(isNodesKind ? clusterId : null, isActive)
-  const podMetricsByKey = usePodTableMetrics(
-    isPodsKind ? clusterId : null,
-    namespace,
-    isActive && isPodsKind
-  )
+  // Pod usage lives in a per-pod store (see PodUsagePublisher below); the table only re-reads
+  // it when sorted by a usage column, so metrics polls don't re-render every row.
+  const podUsageScopeKey = podUsageScope(clusterId, podMetricsNamespace(namespace))
+  const sortedByPodUsage =
+    sortState.columnKey === 'cpu-metric' || sortState.columnKey === 'memory-metric'
+  const podUsageVersion = usePodUsageVersion(podUsageScopeKey, isPodsKind && sortedByPodUsage)
   const hpaTargets = useHpaTargetUsage(isHpaKind ? clusterId : null, namespace, isActive && isHpaKind)
   const pvcMetricsByKey = usePvcTableMetrics(
     isPvcsKind ? clusterId : null,
@@ -261,8 +266,8 @@ export function ResourceTable({
                       <UsageRequestCell
                         usage={summed.hasUsage ? summed.cpuUsage : undefined}
                         request={summed.cpuRequest}
-                        formatUsage={(n) => n.toFixed(2)}
-                        formatRequest={(n) => n.toFixed(2)}
+                        formatUsage={formatCpuCores}
+                        formatRequest={formatCpuCores}
                       />
                     </div>
                     <div className="ml-hpa-usage-row">
@@ -303,27 +308,20 @@ export function ResourceTable({
               key: 'cpu-metric',
               width: 168,
               sorter: (a, b, order) => {
-                const ca = podMetricsByKey.get(podMetricsKey(a.namespace, a.name))?.cpu
-                const cb = podMetricsByKey.get(podMetricsKey(b.namespace, b.name))?.cpu
-                return compareUsageRatio(ca, Number(a.columns.cpuRequest) || 0, cb, Number(b.columns.cpuRequest) || 0, order)
+                const ca = getPodUsage(podUsageScopeKey, podMetricsKey(a.namespace, a.name))?.cpu
+                const cb = getPodUsage(podUsageScopeKey, podMetricsKey(b.namespace, b.name))?.cpu
+                return compareUsageRatio(ca, podMetricBasisValue(a.columns, 'cpu'), cb, podMetricBasisValue(b.columns, 'cpu'), order)
               },
               ellipsis: false,
-              render: (_, item) => {
-                const m = podMetricsByKey.get(podMetricsKey(item.namespace, item.name))
-                return (
-                  <UsageRequestCell
-                    usage={m?.cpu}
-                    request={Number(item.columns.cpuRequest) || 0}
-                    formatUsage={(n) => n.toFixed(2)}
-                    formatRequest={(n) => n.toFixed(2)}
-                    clusterId={clusterId}
-                    namespace={item.namespace}
-                    podName={item.name}
-                    metric="cpu"
-                    isActive={isActive}
-                  />
-                )
-              }
+              render: (_, item) => (
+                <LivePodUsageCell
+                  scope={podUsageScopeKey}
+                  item={item}
+                  metric="cpu"
+                  clusterId={clusterId}
+                  isActive={isActive}
+                />
+              )
             },
             sortState
           )
@@ -335,33 +333,26 @@ export function ResourceTable({
               key: 'memory-metric',
               width: 180,
               sorter: (a, b, order) => {
-                const ma = podMetricsByKey.get(podMetricsKey(a.namespace, a.name))?.memory
-                const mb = podMetricsByKey.get(podMetricsKey(b.namespace, b.name))?.memory
+                const ma = getPodUsage(podUsageScopeKey, podMetricsKey(a.namespace, a.name))?.memory
+                const mb = getPodUsage(podUsageScopeKey, podMetricsKey(b.namespace, b.name))?.memory
                 return compareUsageRatio(
                   ma,
-                  Number(a.columns.memoryRequest) || 0,
+                  podMetricBasisValue(a.columns, 'memory'),
                   mb,
-                  Number(b.columns.memoryRequest) || 0,
+                  podMetricBasisValue(b.columns, 'memory'),
                   order
                 )
               },
               ellipsis: false,
-              render: (_, item) => {
-                const m = podMetricsByKey.get(podMetricsKey(item.namespace, item.name))
-                return (
-                  <UsageRequestCell
-                    usage={m?.memory}
-                    request={Number(item.columns.memoryRequest) || 0}
-                    formatUsage={formatBytes}
-                    formatRequest={formatBytes}
-                    clusterId={clusterId}
-                    namespace={item.namespace}
-                    podName={item.name}
-                    metric="memory"
-                    isActive={isActive}
-                  />
-                )
-              }
+              render: (_, item) => (
+                <LivePodUsageCell
+                  scope={podUsageScopeKey}
+                  item={item}
+                  metric="memory"
+                  clusterId={clusterId}
+                  isActive={isActive}
+                />
+              )
             },
             sortState
           )
@@ -572,7 +563,8 @@ export function ResourceTable({
     hpaTargets,
     isPvcsKind,
     nodeMetrics,
-    podMetricsByKey,
+    podUsageScopeKey,
+    podUsageVersion,
     pvcMetricsByKey,
     tlsCertsByKey,
     isSecretsKind,
@@ -711,6 +703,9 @@ export function ResourceTable({
 
   const listPanel = (
       <div className={`ml-resource-page${isNodesKind ? ' ml-resource-page--nodes' : ''}`}>
+      {isPodsKind ? (
+        <PodUsagePublisher clusterId={clusterId} namespace={namespace} isActive={isActive} />
+      ) : null}
       <ResourceTableToolbar
         leading={
           isNamespaceScoped(kind) ? (
@@ -722,8 +717,9 @@ export function ResourceTable({
           ) : null
         }
         search={
-          <Input.Search
-            className="ml-resource-search"
+          <Input
+            className="ml-resource-search ml-search-field"
+            prefix={<Icon icon={Search} variant="micro" className="ml-search-field__icon" />}
             placeholder={`Search ${kind.toLowerCase()}…`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}

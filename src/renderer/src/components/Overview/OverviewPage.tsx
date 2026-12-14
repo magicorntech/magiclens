@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { SlidingNumber } from '../ui/motion/primitives'
 
 export function OverviewPage({
   title,
@@ -45,6 +46,7 @@ export function OverviewStat({
   tone?: 'ok' | 'warn' | 'error' | 'neutral'
   onClick?: () => void
 }): React.JSX.Element {
+  if (typeof value === 'number' && Number.isFinite(value)) value = <SlidingNumber value={value} />
   if (onClick) {
     return (
       <button type="button" className={`ml-overview-stat ml-overview-stat--clickable${tone ? ` ml-overview-stat--${tone}` : ''}`} onClick={onClick}>

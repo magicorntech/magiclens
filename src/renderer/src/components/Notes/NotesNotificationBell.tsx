@@ -123,14 +123,14 @@ export function NotesNotificationBell({ className }: NotesNotificationBellProps)
     >
       <button
         type="button"
-        className={`ml-icon-btn ml-action-btn ml-notes-bell-btn${className ? ` ${className}` : ''}`}
-        aria-label={t('notes.inbox.title')}
-        title={t('notes.inbox.title')}
+        className={`ml-icon-btn ml-action-btn ml-notes-bell-btn${unread > 0 ? ' has-unread' : ''}${className ? ` ${className}` : ''}`}
+        aria-label={unread > 0 ? t('notes.inbox.titleUnread', { count: unread }) : t('notes.inbox.title')}
+        title={unread > 0 ? t('notes.inbox.titleUnread', { count: unread }) : t('notes.inbox.title')}
       >
-        <Icon icon={Bell} variant="toolbar" />
+        <Icon icon={unread > 0 ? BellRing : Bell} variant="toolbar" />
         {unread > 0 ? (
-          <span className="ml-notes-bell-badge" aria-hidden>
-            {unread > 9 ? '9+' : unread}
+          <span key={unread} className="ml-notes-bell-badge" aria-hidden>
+            {unread > 99 ? '99+' : unread}
           </span>
         ) : null}
       </button>

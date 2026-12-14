@@ -11,7 +11,7 @@ interface HubPageHeroProps {
   className?: string
 }
 
-/** Shared MagicLens hub hero — Sparks / Clusters / VPN. */
+/** Shared MagicLens hub hero — Sparks / Clusters. */
 export function HubPageHero({
   icon,
   eyebrow,

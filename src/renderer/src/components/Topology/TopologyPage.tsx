@@ -57,6 +57,14 @@ export function TopologyPage({
   const [mode, setMode] = useState<Mode>('graph')
   const [selected, setSelected] = useState<TopologyNode | null>(null)
   const [focusNodeIds, setFocusNodeIds] = useState<string[] | undefined>()
+  const [appScope, setAppScope] = useState<{ label: string; ids: string[] } | undefined>()
+  // A scope belongs to the namespace it was picked in.
+  const [scopeNamespace, setScopeNamespace] = useState(topologyNamespace)
+  if (scopeNamespace !== topologyNamespace) {
+    setScopeNamespace(topologyNamespace)
+    setAppScope(undefined)
+    setFocusNodeIds(undefined)
+  }
   const [insightsOpen, setInsightsOpen] = useState(loadInsightsOpen)
 
   function toggleInsights(): void {
@@ -90,6 +98,8 @@ export function TopologyPage({
 
   function selectNode(node: TopologyNode | null): void {
     setSelected(node)
+    // Clicking the empty canvas ends an application or insight focus.
+    if (!node) setFocusNodeIds(undefined)
     if (!node || !detailInBottom) return
     const kind = topologyToResourceKind(node.kind)
     if (!kind) return
@@ -102,10 +112,11 @@ export function TopologyPage({
   }
 
   function handleSelectApp(app: TopologyApplication): void {
-    setFocusNodeIds(app.resourceIds)
+    const ungrouped = app.name === `${app.namespace}-ungrouped`
+    setAppScope({ label: ungrouped ? t('topology.apps.ungrouped') : app.name, ids: app.resourceIds })
+    setFocusNodeIds(undefined)
+    // The narrowed map is the answer; opening a detail panel on top would cover it.
     setMode('graph')
-    const first = data?.nodes.find((n) => app.resourceIds.includes(n.id))
-    if (first) selectNode(first)
   }
 
   function handleOpenWindow(): void {
@@ -136,6 +147,8 @@ export function TopologyPage({
                 graph={data}
                 onSelectNode={selectNode}
                 focusNodeIds={focusNodeIds}
+                scope={appScope}
+                onClearScope={() => setAppScope(undefined)}
                 popout={popout}
               />
             )}

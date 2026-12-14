@@ -40,7 +40,7 @@ export function HighlightText({ text, query }: HighlightTextProps): React.JSX.El
   return (
     <>
       {text.slice(0, idx)}
-      <mark>{text.slice(idx, idx + query.length)}</mark>
+      <mark className="ml-highlight">{text.slice(idx, idx + query.length)}</mark>
       {text.slice(idx + query.length)}
     </>
   )

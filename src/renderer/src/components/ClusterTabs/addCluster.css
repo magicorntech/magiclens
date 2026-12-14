@@ -1,0 +1,369 @@
+/* Add clusters dialog. Tokens only; status colours only for status. */
+
+.ml-add-cluster__title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ml-add-cluster__title small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ml-text-secondary);
+}
+
+.ml-add-cluster__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* —— Sources —— */
+.ml-add-cluster__sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ml-add-cluster__source {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ml-border);
+  border-radius: 8px;
+  background: var(--ml-bg-container);
+  color: var(--ml-text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-add-cluster__source:hover:not(:disabled) {
+  border-color: var(--ml-primary);
+  background: var(--ml-bg-hover);
+}
+
+.ml-add-cluster__source.is-active {
+  border-color: var(--ml-primary);
+  background: var(--ml-bg-spotlight);
+}
+
+.ml-add-cluster__source:focus-visible {
+  outline: 2px solid var(--ml-primary);
+  outline-offset: 2px;
+}
+
+.ml-add-cluster__source:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.ml-add-cluster__source > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ml-primary);
+}
+
+.ml-add-cluster__source-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ml-add-cluster__source-text strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ml-text);
+}
+
+.ml-add-cluster__source-text small {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+/* —— Paste —— */
+.ml-add-cluster__paste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ml-add-cluster__yaml {
+  font-family: var(--ml-font-mono) !important;
+  font-size: 12px !important;
+}
+
+.ml-add-cluster__paste-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ml-add-cluster__paste-actions span {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-add-cluster__error {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--ml-font-mono);
+  font-size: 11px;
+}
+
+/* —— Context list —— */
+.ml-add-cluster__list {
+  border: 1px solid var(--ml-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ml-add-cluster__list-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  border-bottom: 1px solid var(--ml-border-secondary);
+  background: var(--ml-bg-container);
+}
+
+.ml-add-cluster__summary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ml-add-cluster__summary strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ml-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-add-cluster__summary > span {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-add-cluster__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ml-font-mono);
+  color: var(--ml-text-tertiary);
+}
+
+.ml-add-cluster__search {
+  width: 200px;
+}
+
+.ml-add-cluster__rows {
+  max-height: min(46vh, 420px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ml-add-cluster__row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  border-bottom: 1px solid var(--ml-border-secondary);
+}
+
+.ml-add-cluster__row:last-child {
+  border-bottom: 0;
+}
+
+.ml-add-cluster__row:hover {
+  background: var(--ml-bg-hover);
+}
+
+.ml-add-cluster__row.is-existing:not(.is-checked) .ml-add-cluster__name,
+.ml-add-cluster__row.is-existing:not(.is-checked) .ml-add-cluster__meta {
+  color: var(--ml-text-tertiary);
+}
+
+.ml-add-cluster__row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Borderless input that reads as the row title until hovered or focused. */
+.ml-add-cluster__name {
+  max-width: 360px;
+  padding: 0 4px !important;
+  margin-left: -4px;
+  font-size: 13px !important;
+  font-weight: 500;
+  color: var(--ml-text);
+  border-radius: 4px;
+}
+
+.ml-add-cluster__name:not(.is-static):hover,
+.ml-add-cluster__name:not(.is-static):focus,
+.ml-add-cluster__name:not(.is-static):focus-within {
+  background: var(--ml-bg-spotlight) !important;
+}
+
+.ml-add-cluster__name.is-static {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-add-cluster__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  min-width: 0;
+  font-family: var(--ml-font-mono);
+  font-size: 11px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-add-cluster__chip {
+  padding: 0 5px;
+  border: 1px solid var(--ml-border);
+  border-radius: 4px;
+  line-height: 16px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-add-cluster__origin {
+  overflow: hidden;
+  max-width: 220px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-add-cluster__hint {
+  font-size: 11px;
+  color: var(--ml-status-warning-fg);
+}
+
+.ml-add-cluster__hint.is-error {
+  color: var(--ml-status-danger-fg);
+}
+
+.ml-add-cluster__row-aside {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ml-add-cluster__loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 12px;
+}
+
+.ml-add-cluster__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 24px;
+  text-align: center;
+  color: var(--ml-text-secondary);
+  font-size: 12px;
+}
+
+.ml-add-cluster__empty strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ml-text);
+}
+
+.ml-add-cluster__empty svg {
+  color: var(--ml-text-tertiary);
+}
+
+/* —— Drop overlay —— */
+.ml-add-cluster__drop {
+  position: absolute;
+  inset: -4px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px dashed var(--ml-primary);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ml-bg-elevated) 92%, transparent);
+  color: var(--ml-text);
+  font-size: 13px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.ml-add-cluster__drop svg {
+  color: var(--ml-primary);
+}
+
+/* —— Footer —— */
+.ml-add-cluster__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  text-align: left;
+}
+
+.ml-add-cluster__footer-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.ml-add-cluster__workspace {
+  min-width: 220px;
+}
+
+.ml-add-cluster__workspace-label {
+  color: var(--ml-text-secondary);
+}
+
+.ml-add-cluster__footer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .ml-add-cluster__sources {
+    grid-template-columns: 1fr;
+  }
+
+  .ml-add-cluster__search {
+    width: 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-add-cluster__source {
+    transition: none;
+  }
+}

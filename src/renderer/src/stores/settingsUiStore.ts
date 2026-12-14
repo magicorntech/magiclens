@@ -11,7 +11,6 @@ export type SettingsSection =
   | 'appearance'
   | 'sparks'
   | 'aiAgent'
-  | 'vpnExtensions'
   | 'portForwarding'
   | 'developer'
   | 'about'

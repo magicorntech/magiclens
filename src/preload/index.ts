@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { IPC } from '@shared/ipc-contract'
 import type {
   ParsedKubeconfigResult,
@@ -110,13 +110,6 @@ import type {
 } from '@shared/types/node'
 import type { ServiceDetailResponse, ServiceResourceRequest } from '@shared/types/service'
 import type {
-  VpnAuthCredentials,
-  VpnConnectResult,
-  VpnProfileSummary,
-  VpnProvider,
-  VpnRuntimeStatus
-} from '@shared/types/vpn'
-import type {
   PortForwardListAllResponse,
   PortForwardListRequest,
   PortForwardListResponse,
@@ -184,6 +177,14 @@ const api = {
     scanDirectory: (req: { directoryPath: string }): Promise<ScanDirectoryResponse> =>
       ipcRenderer.invoke(IPC.KUBECONFIG_SCAN_DIRECTORY, req),
     scanDefault: (): Promise<ScanDirectoryResponse> => ipcRenderer.invoke(IPC.KUBECONFIG_SCAN_DEFAULT),
+    /** Disk path of a file dropped onto the window ('' for files with no path, e.g. from a browser). */
+    pathForFile: (file: File): string => {
+      try {
+        return webUtils.getPathForFile(file)
+      } catch {
+        return ''
+      }
+    },
     readSource: (req: ReadKubeconfigSourceRequest): Promise<ReadKubeconfigSourceResponse> =>
       ipcRenderer.invoke(IPC.KUBECONFIG_READ_SOURCE, req),
     writeFile: (req: WriteKubeconfigFileRequest): Promise<WriteKubeconfigFileResponse> =>
@@ -291,17 +292,6 @@ const api = {
         remoteIds,
         successfullySyncedOrgIds
       })
-  },
-  clusterVpn: {
-    getLinks: (): Promise<{ links: Record<string, string> }> =>
-      ipcRenderer.invoke(IPC.CLUSTER_VPN_LINKS_GET),
-    setLink: (
-      clusterId: string,
-      vpnProfileId: string | null
-    ): Promise<{ ok: true; links: Record<string, string> }> =>
-      ipcRenderer.invoke(IPC.CLUSTER_VPN_LINKS_SET, { clusterId, vpnProfileId }),
-    removeLink: (clusterId: string): Promise<{ ok: true; links: Record<string, string> }> =>
-      ipcRenderer.invoke(IPC.CLUSTER_VPN_LINKS_REMOVE, { clusterId })
   },
   clusterGroups: {
     list: (): Promise<import('@shared/types/clusterGroup').ClusterGroupsState> =>
@@ -516,6 +506,8 @@ const api = {
       return () => ipcRenderer.removeListener(IPC.MENU_BAR_WIDGET_REFRESH, handler)
     },
     getFullscreen: (): Promise<{ fullscreen: boolean }> => ipcRenderer.invoke(IPC.APP_GET_FULLSCREEN),
+    setTitleBarOverlay: (colors: { color: string; symbolColor: string }): Promise<{ ok: boolean }> =>
+      ipcRenderer.invoke(IPC.APP_SET_TITLEBAR_OVERLAY, colors),
     toggleFullscreen: (): Promise<{ fullscreen: boolean }> =>
       ipcRenderer.invoke(IPC.APP_TOGGLE_FULLSCREEN),
     getProcessMetrics: (): Promise<import('@shared/types/app').AppProcessMetricsResponse> =>
@@ -712,6 +704,7 @@ const api = {
       ipcRenderer.invoke(IPC.UPDATE_SKIP_VERSION, req),
     remindLater: (): Promise<{ ok: true }> => ipcRenderer.invoke(IPC.UPDATE_REMIND_LATER),
     openReleasePage: (): Promise<{ ok: true }> => ipcRenderer.invoke(IPC.UPDATE_OPEN_RELEASE_PAGE),
+    moveToApplications: (): Promise<{ ok: boolean }> => ipcRenderer.invoke(IPC.UPDATE_MOVE_TO_APPLICATIONS),
     getState: (): Promise<UpdateState> => ipcRenderer.invoke(IPC.UPDATE_GET_STATE),
     getSettings: (): Promise<UpdateSettings> => ipcRenderer.invoke(IPC.UPDATE_GET_SETTINGS),
     setSettings: (patch: Partial<UpdateSettings>): Promise<UpdateSettings> =>
@@ -734,85 +727,6 @@ const api = {
       body?: string | null
     }): Promise<{ ok: boolean; status: number; body: string }> =>
       ipcRenderer.invoke(IPC.ENTERPRISE_HTTP, req)
-  },
-  vpn: {
-    list: (): Promise<{ profiles: VpnProfileSummary[]; status: VpnRuntimeStatus }> =>
-      ipcRenderer.invoke(IPC.VPN_LIST),
-    getStatus: (): Promise<VpnRuntimeStatus> => ipcRenderer.invoke(IPC.VPN_GET_STATUS),
-    pickFile: (): Promise<
-      | { ok: false; canceled: true }
-      | {
-          ok: true
-          name: string
-          config: string
-          provider: VpnProvider
-          filePath: string
-          username?: string
-          organization?: string
-          serverHost?: string
-          serverName?: string
-          protocol?: string
-        }
-    > => ipcRenderer.invoke(IPC.VPN_PICK_FILE),
-    connect: (
-      id: string,
-      preferExternal?: boolean,
-      credentials?: VpnAuthCredentials
-    ): Promise<VpnConnectResult> =>
-      ipcRenderer.invoke(IPC.VPN_CONNECT, { id, preferExternal, credentials }),
-    disconnect: (id?: string): Promise<{ ok: boolean; error?: string }> =>
-      ipcRenderer.invoke(IPC.VPN_DISCONNECT, id ? { id } : undefined),
-    setFocus: (profileId: string | null): Promise<{ ok: true }> =>
-      ipcRenderer.invoke(IPC.VPN_SET_FOCUS, { profileId }),
-    reveal: (id: string): Promise<{ ok: boolean; path?: string; error?: string }> =>
-      ipcRenderer.invoke(IPC.VPN_REVEAL, { id }),
-    upsertOrg: (input: {
-      remoteId: string
-      name: string
-      config: string
-      provider?: string
-      description?: string
-      username?: string
-      organization?: string
-      serverHost?: string
-      serverName?: string
-      protocol?: string
-    }): Promise<{ ok: true; profile: VpnProfileSummary }> =>
-      ipcRenderer.invoke(IPC.VPN_UPSERT_ORG, input),
-    add: (input: {
-      name: string
-      config: string
-      provider?: string
-      description?: string
-      username?: string
-      organization?: string
-      serverHost?: string
-      serverName?: string
-      protocol?: string
-    }): Promise<{ ok: true; profile: VpnProfileSummary }> => ipcRenderer.invoke(IPC.VPN_ADD, input),
-    update: (input: {
-      id: string
-      name?: string
-      username?: string
-      organization?: string
-      serverHost?: string
-      serverName?: string
-      protocol?: string
-      description?: string
-    }): Promise<{ ok: true; profile: VpnProfileSummary } | { ok: false; error: string }> =>
-      ipcRenderer.invoke(IPC.VPN_UPDATE, input),
-    remove: (id: string): Promise<{ ok: boolean }> => ipcRenderer.invoke(IPC.VPN_REMOVE, { id }),
-    syncOrgIds: (remoteIds: string[]): Promise<{ ok: true; removed: string[] }> =>
-      ipcRenderer.invoke(IPC.VPN_SYNC_ORG_IDS, { remoteIds }),
-    installTool: (
-      kind: 'openvpn' | 'wireguard'
-    ): Promise<{ ok: boolean; error?: string; tools: VpnRuntimeStatus['tools'] }> =>
-      ipcRenderer.invoke(IPC.VPN_INSTALL_TOOL, { kind }),
-    onStatusChanged: (cb: (status: VpnRuntimeStatus) => void): (() => void) => {
-      const listener = (_e: Electron.IpcRendererEvent, status: VpnRuntimeStatus): void => cb(status)
-      ipcRenderer.on(IPC.VPN_STATUS_CHANGED, listener)
-      return () => ipcRenderer.removeListener(IPC.VPN_STATUS_CHANGED, listener)
-    }
   },
   topology: {
     getGraph: (

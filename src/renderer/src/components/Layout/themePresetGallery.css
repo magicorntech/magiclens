@@ -1,0 +1,309 @@
+/* Theme gallery: Settings > Appearance > Theme. Previews paint with each preset's own
+   tokens (--pv-*), set inline by ThemePresetGallery; the card chrome uses the live theme. */
+
+.ml-theme-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Inside a settings section: line up with the section's title column. */
+.ml-settings-section .ml-theme-gallery {
+  padding: 12px 14px 14px;
+}
+
+/* —— Collapsible group —— */
+.ml-theme-gallery__family {
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 8px;
+  background: var(--ml-bg-container);
+}
+
+.ml-theme-gallery__family-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ml-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ml-theme-gallery__family-head:hover {
+  background: var(--ml-bg-hover);
+}
+
+.ml-theme-gallery__family-head:focus-visible {
+  outline: 2px solid var(--ml-primary);
+  outline-offset: -2px;
+}
+
+.ml-theme-gallery__family.is-open .ml-theme-gallery__family-head {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.ml-theme-gallery__chevron {
+  flex: none;
+  color: var(--ml-text-secondary);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-theme-gallery__family.is-open .ml-theme-gallery__chevron {
+  transform: rotate(90deg);
+}
+
+.ml-theme-gallery__family-head h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ml-text);
+}
+
+.ml-theme-gallery__count {
+  font-size: 11px;
+  color: var(--ml-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One chip per theme: its background with an accent ring, so a closed group still shows its range. */
+.ml-theme-gallery__swatches {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.ml-theme-gallery__swatches span {
+  width: 14px;
+  height: 14px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.ml-theme-gallery__swatches span.is-selected {
+  outline: 2px solid var(--ml-primary);
+  outline-offset: 1px;
+}
+
+.ml-theme-gallery__hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ml-text-secondary);
+  white-space: nowrap;
+}
+
+.ml-theme-gallery__family .ml-theme-gallery__grid {
+  padding: 4px 12px 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-theme-gallery__chevron {
+    transition: none;
+  }
+}
+
+.ml-theme-gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ml-theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--ml-text);
+  background: var(--ml-bg-container);
+  border: 1px solid var(--ml-border);
+  cursor: pointer;
+  transition:
+    border-color 0.12s cubic-bezier(0.23, 1, 0.32, 1),
+    transform 0.12s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-theme-card:hover {
+  border-color: var(--ml-border-strong);
+}
+
+.ml-theme-card:active {
+  transform: scale(0.99);
+}
+
+.ml-theme-card:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 2px;
+}
+
+.ml-theme-card.is-selected {
+  border-color: var(--ml-primary);
+  box-shadow: inset 0 0 0 1px var(--ml-primary);
+}
+
+.ml-theme-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px 10px;
+  border-top: 1px solid var(--ml-border-secondary);
+}
+
+.ml-theme-card__name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ml-theme-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ml-on-primary);
+  background: var(--ml-primary);
+}
+
+.ml-theme-card__desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ml-text-secondary);
+}
+
+/* —— Mini preview —— */
+.ml-theme-preview {
+  display: flex;
+  height: 104px;
+  background: var(--pv-bg);
+  overflow: hidden;
+}
+
+.ml-theme-preview__rail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 26%;
+  padding: 10px 6px;
+  background: var(--pv-sidebar);
+  border-right: 1px solid var(--pv-border);
+}
+
+.ml-theme-preview__nav {
+  height: 5px;
+  background: color-mix(in srgb, var(--pv-muted) 45%, transparent);
+}
+
+.ml-theme-preview__nav.is-active {
+  background: var(--pv-primary);
+}
+
+.ml-theme-preview__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+}
+
+.ml-theme-preview__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ml-theme-preview__title {
+  width: 38%;
+  height: 6px;
+  background: var(--pv-text);
+}
+
+.ml-theme-preview__button {
+  width: 18%;
+  height: 9px;
+  background: var(--pv-primary);
+}
+
+.ml-theme-preview__panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--pv-surface);
+}
+
+.ml-theme-preview__row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 9px;
+  padding: 0 5px;
+}
+
+.ml-theme-preview__row.is-selected {
+  background: var(--pv-selected);
+}
+
+.ml-theme-preview__dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ml-theme-preview__dot--success { background: var(--pv-success); }
+.ml-theme-preview__dot--warning { background: var(--pv-warning); }
+.ml-theme-preview__dot--danger { background: var(--pv-danger); }
+.ml-theme-preview__dot--info { background: var(--pv-info); }
+
+.ml-theme-preview__cell {
+  height: 3px;
+  background: color-mix(in srgb, var(--pv-text) 70%, transparent);
+}
+
+.ml-theme-preview__cell--muted {
+  width: 18%;
+  margin-left: auto;
+  background: color-mix(in srgb, var(--pv-muted) 60%, transparent);
+}
+
+.ml-theme-preview__chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  flex: 1;
+  min-height: 0;
+}
+
+.ml-theme-preview__chart span {
+  flex: 1;
+  background: var(--pv-chart-1);
+}
+
+.ml-theme-preview__chart span:nth-child(3n + 2) {
+  background: var(--pv-chart-2);
+}
+
+.ml-theme-preview__chart span:nth-child(3n) {
+  background: var(--pv-chart-3);
+}
+
+@media (max-width: 900px) {
+  .ml-theme-gallery__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ml-theme-gallery__swatches {
+    display: none;
+  }
+}

@@ -34,6 +34,10 @@ interface LocalAlertsState {
   setTypeEnabled: (type: LocalAlertType, enabled: boolean) => void
   snooze: (alert: { id: string; clusterId: string }, untilIso: string) => void
   unsnooze: (id: string, clusterId: string) => void
+  /** Snooze several alerts at once (bulk action in Alert history). */
+  snoozeMany: (alerts: { id: string; clusterId: string }[], untilIso: string) => void
+  /** Drop cleared entries. Active ones stay: they are live conditions and would come straight back. */
+  clearHistory: () => void
   ingest: (alerts: LocalAlert[], opts: { osNotify: boolean; recordHistory: boolean }) => void
 }
 
@@ -75,6 +79,17 @@ export const useLocalAlertsStore = create<LocalAlertsState>()(
             { id: alert.id, clusterId: alert.clusterId, until: untilIso }
           ]
         })),
+      snoozeMany: (alerts, untilIso) =>
+        set((state) => {
+          const keys = new Set(alerts.map((alert) => `${alert.clusterId}\u0000${alert.id}`))
+          return {
+            snoozes: [
+              ...state.snoozes.filter((snooze) => !keys.has(`${snooze.clusterId}\u0000${snooze.id}`)),
+              ...alerts.map((alert) => ({ id: alert.id, clusterId: alert.clusterId, until: untilIso }))
+            ]
+          }
+        }),
+      clearHistory: () => set((state) => ({ history: state.history.filter((entry) => entry.clearedAt == null) })),
       unsnooze: (id, clusterId) =>
         set((state) => ({
           snoozes: state.snoozes.filter((snooze) => snooze.id !== id || snooze.clusterId !== clusterId)

@@ -1,34 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, Button, Checkbox, Dropdown, Input, Modal, Select, Skeleton, Tooltip, message } from 'antd'
 import {
-  Alert,
-  Button,
-  Checkbox,
-  Divider,
-  Input,
-  Modal,
-  Segmented,
-  Space,
-  Spin,
-  Tag,
-  Typography,
-  message
-} from 'antd'
-import { RefreshCw } from 'lucide-react'
+  ClipboardPaste,
+  FileText,
+  FolderSearch,
+  MoreHorizontal,
+  RefreshCw,
+  Search,
+  Upload
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Icon } from '../ui/Icon'
 import { findExistingCluster } from '@shared/clusterIdentity'
 import type { ContextInfo, KubeconfigSource } from '@shared/types/kubeconfig'
+import { Icon } from '../ui/Icon'
+import { StatusBadge } from '../ui/StatusBadge'
 import { useClusterStore } from '../../stores/clusterStore'
+import { useClusterGroupsStore } from '../../stores/clusterGroupsStore'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { applyDedupeResult } from '../../clusterDedupe'
+import { connectCluster } from '../../clusterConnect'
 import { ClusterAvatar } from './ClusterAvatar'
+import './addCluster.css'
 
 interface AddClusterModalProps {
   open: boolean
   onClose: () => void
 }
 
-type Mode = 'file' | 'paste' | 'folder'
 type DuplicateAction = 'skip' | 'rename'
 
 interface DiscoveredEntry {
@@ -41,6 +39,10 @@ interface DiscoveredEntry {
   customName: string
 }
 
+/** Connecting is one kubectl round-trip per cluster; past this many it is left to the user. */
+const CONNECT_AFTER_ADD_MAX = 5
+const SEARCH_FROM = 6
+
 function basename(filePath: string): string {
   return filePath.split(/[\\/]/).pop() ?? filePath
 }
@@ -52,22 +54,60 @@ function dedupeKeyForContext(context: ContextInfo): string {
   return `${context.name.trim().toLowerCase()}::${server || cluster}::${auth}`
 }
 
+function serverHost(server: string | undefined): string | null {
+  if (!server) return null
+  try {
+    return new URL(server).host
+  } catch {
+    return server
+  }
+}
+
+/** Short auth label: the exec plugin's binary (aws, kubelogin, gke-gcloud-auth-plugin) or provider. */
+function authLabel(context: ContextInfo): string | null {
+  if (context.execCommand) return basename(context.execCommand).replace(/\.(exe|cmd|bat)$/i, '')
+  return context.authProvider || null
+}
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}
+
+function canAdd(entry: DiscoveredEntry): boolean {
+  return !entry.existingCluster || entry.duplicateAction === 'rename'
+}
+
 export function AddClusterModal({ open, onClose }: AddClusterModalProps): React.JSX.Element {
   const { t } = useTranslation()
-  const [mode, setMode] = useState<Mode>('file')
+  const [pasteOpen, setPasteOpen] = useState(false)
   const [yamlText, setYamlText] = useState('')
-  const [discovered, setDiscovered] = useState<DiscoveredEntry[]>([])
+  const [discovered, setDiscoveredState] = useState<DiscoveredEntry[]>([])
+  // Several reads can land in one tick (a folder scan adds file after file), so every update is
+  // computed from this ref rather than from a state updater that may not have run yet.
+  const discoveredRef = useRef<DiscoveredEntry[]>([])
+  const setDiscovered = (next: DiscoveredEntry[] | ((prev: DiscoveredEntry[]) => DiscoveredEntry[])): void => {
+    discoveredRef.current = typeof next === 'function' ? next(discoveredRef.current) : next
+    setDiscoveredState(discoveredRef.current)
+  }
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [autoScanning, setAutoScanning] = useState(false)
-  const [scanPathLabel, setScanPathLabel] = useState('~/.kube')
+  const [error, setError] = useState<{ title: string; detail?: string } | null>(null)
+  const [reading, setReading] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const [scanInfo, setScanInfo] = useState<{ path: string; exists: boolean } | null>(null)
+  const [query, setQuery] = useState('')
+  const [workspaceId, setWorkspaceId] = useState<string | undefined>(undefined)
+  const [connectAfter, setConnectAfter] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const dragDepth = useRef(0)
 
   const clusters = useClusterStore((s) => s.clusters)
   const addCluster = useClusterStore((s) => s.addCluster)
+  const workspaces = useClusterGroupsStore((s) => s.groups)
+  const setGroupClusters = useClusterGroupsStore((s) => s.setGroupClusters)
   const kubeconfigScanPath = useDisplaySettingsStore((s) => s.kubeconfigScanPath)
 
-  function lookupExisting(context: ContextInfo, source: KubeconfigSource): DiscoveredEntry['existingCluster'] | undefined {
+  function lookupExisting(context: ContextInfo, source: KubeconfigSource): DiscoveredEntry['existingCluster'] {
     const match = findExistingCluster(
       clusters,
       {
@@ -79,31 +119,25 @@ export function AddClusterModal({ open, onClose }: AddClusterModalProps): React.
       },
       context.server
     )
-    if (!match) return undefined
-    return { id: match.id, customName: match.customName }
+    return match ? { id: match.id, customName: match.customName } : undefined
   }
 
-  function addDiscovered(contexts: ContextInfo[], source: KubeconfigSource, originLabel: string): void {
-    setDiscovered((prev) => {
-      const next = [...prev]
-      const newKeys: string[] = []
-
+  function addDiscovered(contexts: ContextInfo[], source: KubeconfigSource, originLabel: string): number {
+    let fresh = 0
+    const newKeys: string[] = []
+    {
+      const next = [...discoveredRef.current]
       for (const context of contexts) {
         const dedupeKey = dedupeKeyForContext(context)
-        const existingCluster = lookupExisting(context, source)
-        const existingIdx = next.findIndex((e) => e.dedupeKey === dedupeKey)
-
-        if (existingIdx >= 0) {
-          const entry = next[existingIdx]
+        const idx = next.findIndex((e) => e.dedupeKey === dedupeKey)
+        if (idx >= 0) {
+          const entry = next[idx]
           if (!entry.originLabels.includes(originLabel)) {
-            next[existingIdx] = {
-              ...entry,
-              originLabels: [...entry.originLabels, originLabel]
-            }
+            next[idx] = { ...entry, originLabels: [...entry.originLabels, originLabel] }
           }
           continue
         }
-
+        const existingCluster = lookupExisting(context, source)
         next.push({
           dedupeKey,
           context,
@@ -113,47 +147,125 @@ export function AddClusterModal({ open, onClose }: AddClusterModalProps): React.
           duplicateAction: 'skip',
           customName: context.name
         })
+        fresh += 1
         if (!existingCluster) newKeys.push(dedupeKey)
       }
-
-      if (newKeys.length > 0) {
-        setSelectedKeys((prevSelected) => new Set([...prevSelected, ...newKeys]))
-      }
-      return next
-    })
+      setDiscovered(next)
+    }
+    if (newKeys.length > 0) setSelectedKeys((prev) => new Set([...prev, ...newKeys]))
+    return fresh
   }
 
   async function runDefaultScan(): Promise<void> {
-    setAutoScanning(true)
+    setScanning(true)
     try {
       const result = await window.api.kubeconfig.scanDefault()
-      setScanPathLabel(result.directoryPath)
+      setScanInfo({ path: result.directoryPath, exists: result.exists })
       for (const file of result.files) {
         addDiscovered(file.contexts, { type: 'file', filePath: file.filePath }, basename(file.filePath))
       }
-    } catch {
-      // best-effort auto-scan; ignore failures silently
+    } catch (err) {
+      setError({ title: t('addCluster.errorScan'), detail: errorText(err) })
     } finally {
-      setAutoScanning(false)
+      setScanning(false)
     }
   }
 
   useEffect(() => {
-    if (open) {
-      setMode('file')
-      setYamlText('')
-      setDiscovered([])
-      setSelectedKeys(new Set())
-      setError(null)
-      setBusy(false)
-      setScanPathLabel(kubeconfigScanPath.trim() || '~/.kube')
-      void runDefaultScan()
-    }
+    if (!open) return
+    setPasteOpen(false)
+    setYamlText('')
+    setDiscovered([])
+    setSelectedKeys(new Set())
+    setError(null)
+    setReading(false)
+    setAdding(false)
+    setQuery('')
+    setWorkspaceId(undefined)
+    setConnectAfter(false)
+    setDragging(false)
+    dragDepth.current = 0
+    setScanInfo({ path: kubeconfigScanPath.trim() || '~/.kube', exists: true })
+    void runDefaultScan()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  function handleClose(): void {
-    onClose()
+  async function readSource(work: () => Promise<number>, failTitle: string): Promise<void> {
+    setError(null)
+    setReading(true)
+    try {
+      const fresh = await work()
+      if (fresh === 0) message.info(t('addCluster.nothingNew'))
+    } catch (err) {
+      setError({ title: failTitle, detail: errorText(err) })
+    } finally {
+      setReading(false)
+    }
+  }
+
+  async function handlePickFile(): Promise<void> {
+    const picked = await window.api.kubeconfig.pickFile()
+    if (picked.canceled || !picked.filePath) return
+    const filePath = picked.filePath
+    await readSource(async () => {
+      const parsed = await window.api.kubeconfig.parseFile({ filePath })
+      return addDiscovered(parsed.contexts, parsed.source, basename(filePath))
+    }, t('addCluster.errorFile', { name: basename(filePath) }))
+  }
+
+  async function handlePickFolder(): Promise<void> {
+    const picked = await window.api.kubeconfig.pickDirectory()
+    if (picked.canceled || !picked.directoryPath) return
+    const directoryPath = picked.directoryPath
+    await readSource(async () => {
+      const result = await window.api.kubeconfig.scanDirectory({ directoryPath })
+      if (result.files.length === 0) throw new Error(t('addCluster.folderEmpty', { path: directoryPath }))
+      let fresh = 0
+      for (const file of result.files) {
+        fresh += addDiscovered(file.contexts, { type: 'file', filePath: file.filePath }, basename(file.filePath))
+      }
+      return fresh
+    }, t('addCluster.errorFolder'))
+  }
+
+  async function parseYaml(yaml: string): Promise<void> {
+    if (!yaml.trim()) return
+    await readSource(async () => {
+      const parsed = await window.api.kubeconfig.parseString({ yaml })
+      const fresh = addDiscovered(parsed.contexts, parsed.source, t('addCluster.originPasted'))
+      setYamlText('')
+      setPasteOpen(false)
+      return fresh
+    }, t('addCluster.errorYaml'))
+  }
+
+  async function handlePasteFromClipboard(): Promise<void> {
+    try {
+      const text = await navigator.clipboard.readText()
+      if (!text.trim()) {
+        setError({ title: t('addCluster.clipboardEmpty') })
+        return
+      }
+      setYamlText(text)
+      await parseYaml(text)
+    } catch (err) {
+      setError({ title: t('addCluster.errorYaml'), detail: errorText(err) })
+    }
+  }
+
+  async function handleDrop(files: FileList): Promise<void> {
+    for (const file of Array.from(files)) {
+      // Optional call: a window opened before this preload shipped has no pathForFile.
+      const filePath = window.api.kubeconfig.pathForFile?.(file) ?? ''
+      await readSource(async () => {
+        if (filePath) {
+          const parsed = await window.api.kubeconfig.parseFile({ filePath })
+          return addDiscovered(parsed.contexts, parsed.source, basename(filePath))
+        }
+        const parsed = await window.api.kubeconfig.parseString({ yaml: await file.text() })
+        return addDiscovered(parsed.contexts, parsed.source, file.name)
+      }, t('addCluster.errorFile', { name: file.name }))
+    }
   }
 
   function toggleKey(key: string, checked: boolean): void {
@@ -169,99 +281,83 @@ export function AddClusterModal({ open, onClose }: AddClusterModalProps): React.
     setDiscovered((prev) => prev.map((e) => (e.dedupeKey === key ? { ...e, ...patch } : e)))
   }
 
-  function toggleAll(checked: boolean): void {
-    const selectable = discovered
-      .filter((e) => !e.existingCluster || e.duplicateAction === 'rename')
-      .map((e) => e.dedupeKey)
-    setSelectedKeys(checked ? new Set(selectable) : new Set())
-  }
-
-  async function handlePickFile(): Promise<void> {
-    setError(null)
-    const result = await window.api.kubeconfig.pickFile()
-    if (result.canceled || !result.filePath) return
-    setBusy(true)
-    try {
-      const parsed = await window.api.kubeconfig.parseFile({ filePath: result.filePath })
-      addDiscovered(parsed.contexts, parsed.source, basename(result.filePath))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleParseYaml(): Promise<void> {
-    setError(null)
-    setBusy(true)
-    try {
-      const parsed = await window.api.kubeconfig.parseString({ yaml: yamlText })
-      addDiscovered(parsed.contexts, parsed.source, 'Pasted YAML')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handlePickFolder(): Promise<void> {
-    setError(null)
-    const picked = await window.api.kubeconfig.pickDirectory()
-    if (picked.canceled || !picked.directoryPath) return
-    setBusy(true)
-    try {
-      const result = await window.api.kubeconfig.scanDirectory({ directoryPath: picked.directoryPath })
-      if (result.files.length === 0) {
-        setError(`No kubeconfig files found in ${picked.directoryPath}`)
-      }
-      for (const file of result.files) {
-        addDiscovered(file.contexts, { type: 'file', filePath: file.filePath }, basename(file.filePath))
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleAddSelected(): Promise<void> {
-    const entries = discovered.filter((e) => {
-      if (!selectedKeys.has(e.dedupeKey)) return false
-      if (!e.existingCluster) return true
-      return e.duplicateAction === 'rename' && e.customName.trim().length > 0
+  function setDuplicateAction(entry: DiscoveredEntry, action: DuplicateAction): void {
+    updateEntry(entry.dedupeKey, {
+      duplicateAction: action,
+      // A second copy needs its own name; suggest one instead of repeating the existing one.
+      customName: action === 'rename' ? `${entry.context.name} (2)` : entry.context.name
     })
-    if (entries.length === 0) {
-      message.warning(t('addCluster.noneToAdd'))
-      return
-    }
+    toggleKey(entry.dedupeKey, action === 'rename')
+  }
+
+  const needle = query.trim().toLowerCase()
+  const rows = useMemo(() => {
+    const list = needle
+      ? discovered.filter((e) =>
+          [e.context.name, e.customName, e.context.clusterName, e.context.server, ...e.originLabels].some((v) =>
+            v?.toLowerCase().includes(needle)
+          )
+        )
+      : discovered
+    // New contexts first, then the ones already in the list.
+    return [...list].sort((a, b) => Number(!!a.existingCluster) - Number(!!b.existingCluster))
+  }, [discovered, needle])
+
+  const toAdd = discovered.filter((e) => canAdd(e) && selectedKeys.has(e.dedupeKey))
+  const missingName = toAdd.some((e) => !e.customName.trim())
+  const existingCount = discovered.filter((e) => e.existingCluster).length
+  const visibleSelectable = rows.filter(canAdd)
+  const allVisibleSelected = visibleSelectable.length > 0 && visibleSelectable.every((e) => selectedKeys.has(e.dedupeKey))
+  const someVisibleSelected = visibleSelectable.some((e) => selectedKeys.has(e.dedupeKey))
+
+  const takenNames = useMemo(() => new Set(clusters.map((c) => c.customName.trim().toLowerCase())), [clusters])
+  function nameTaken(entry: DiscoveredEntry): boolean {
+    const name = entry.customName.trim().toLowerCase()
+    if (!name) return false
+    if (takenNames.has(name)) return true
+    return toAdd.some((other) => other !== entry && other.customName.trim().toLowerCase() === name)
+  }
+
+  function toggleAllVisible(checked: boolean): void {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev)
+      for (const e of visibleSelectable) {
+        if (checked) next.add(e.dedupeKey)
+        else next.delete(e.dedupeKey)
+      }
+      return next
+    })
+  }
+
+  async function handleAdd(): Promise<void> {
+    if (toAdd.length === 0 || missingName) return
     setError(null)
-    setBusy(true)
-
+    setAdding(true)
+    const addedIds: string[] = []
+    const addedKeys = new Set<string>()
+    const failures: string[] = []
     let skipped = 0
-    let added = 0
 
-    try {
-      for (const entry of entries) {
-        const force = !!entry.existingCluster && entry.duplicateAction === 'rename'
-        const clusterId = crypto.randomUUID()
-        const persisted = {
-          id: clusterId,
-          customName: entry.customName.trim() || entry.context.name,
-          contextName: entry.context.name,
-          source: entry.source,
-          endpoint: entry.context.server,
-          authFingerprint: entry.context.authFingerprint,
-          isFavorite: false,
-          selectedNamespace: 'ALL',
-          selectedResourceKind: 'Pods' as const
-        }
-
-        const storeRes = await window.api.clusterStore.add(persisted, force ? { force: true } : undefined)
-        if (!storeRes.ok && storeRes.reason === 'duplicate') {
+    for (const entry of toAdd) {
+      const force = !!entry.existingCluster && entry.duplicateAction === 'rename'
+      const persisted = {
+        id: crypto.randomUUID(),
+        customName: entry.customName.trim() || entry.context.name,
+        contextName: entry.context.name,
+        source: entry.source,
+        endpoint: entry.context.server,
+        authFingerprint: entry.context.authFingerprint,
+        isFavorite: false,
+        selectedNamespace: 'ALL',
+        selectedResourceKind: 'Pods' as const
+      }
+      try {
+        const res = await window.api.clusterStore.add(persisted, force ? { force: true } : undefined)
+        if (!res.ok && res.reason === 'duplicate') {
           skipped += 1
+          addedKeys.add(entry.dedupeKey)
           continue
         }
-
         addCluster({
           ...persisted,
           status: 'idle',
@@ -271,237 +367,360 @@ export function AddClusterModal({ open, onClose }: AddClusterModalProps): React.
           resourceFocus: null,
           pendingNavigation: null
         })
-        added += 1
+        addedIds.push(persisted.id)
+        addedKeys.add(entry.dedupeKey)
+        if (connectAfter && addedIds.length <= CONNECT_AFTER_ADD_MAX) {
+          void connectCluster(persisted.id, persisted.source, persisted.contextName).catch(() => undefined)
+        }
+      } catch (err) {
+        failures.push(`${persisted.customName}: ${errorText(err)}`)
       }
-
-      if (skipped > 0) {
-        message.info(t('addCluster.skipped', { count: skipped }))
-      }
-      if (added > 0) {
-        message.success(t('addCluster.added', { count: added }))
-      }
-
-      handleClose()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
     }
+
+    if (workspaceId && addedIds.length > 0) {
+      const group = workspaces.find((g) => g.id === workspaceId)
+      if (group) {
+        try {
+          await setGroupClusters(workspaceId, [...group.clusterIds, ...addedIds])
+        } catch (err) {
+          failures.push(`${group.name}: ${errorText(err)}`)
+        }
+      }
+    }
+
+    setAdding(false)
+    if (addedIds.length > 0) message.success(t('addCluster.added', { count: addedIds.length }))
+    if (skipped > 0) message.info(t('addCluster.skipped', { count: skipped }))
+    if (failures.length === 0) {
+      onClose()
+      return
+    }
+    // Keep the dialog open with only what failed still selected, so a retry adds nothing twice.
+    setDiscovered((prev) => prev.filter((e) => !addedKeys.has(e.dedupeKey)))
+    setSelectedKeys((prev) => new Set([...prev].filter((k) => !addedKeys.has(k))))
+    setError({ title: t('addCluster.errorAdd', { count: failures.length }), detail: failures.join('\n') })
   }
 
   async function handleMergeDuplicates(): Promise<void> {
-    setBusy(true)
     try {
       const result = await window.api.clusterStore.dedupe()
       applyDedupeResult(result)
-      if (result.groupsMerged === 0) {
-        message.info(t('addCluster.mergeNone'))
-      } else {
-        message.success(
-          t('addCluster.mergeDone', {
-            groups: result.groupsMerged,
-            removed: result.removedIds.length
-          })
-        )
-      }
+      if (result.groupsMerged === 0) message.info(t('addCluster.mergeNone'))
+      else message.success(t('addCluster.mergeDone', { groups: result.groupsMerged, removed: result.removedIds.length }))
       setDiscovered((prev) =>
         prev.map((entry) => {
           const match = lookupExisting(entry.context, entry.source)
-          return {
-            ...entry,
-            existingCluster: match,
-            duplicateAction: match ? entry.duplicateAction : 'skip'
-          }
+          return { ...entry, existingCluster: match, duplicateAction: match ? entry.duplicateAction : 'skip' }
         })
       )
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
+      setError({ title: t('addCluster.errorMerge'), detail: errorText(err) })
     }
   }
 
-  const selectable = discovered.filter((e) => !e.existingCluster || e.duplicateAction === 'rename')
-  const existingCount = discovered.filter((e) => e.existingCluster).length
-  const mergedCount = discovered.filter((e) => e.originLabels.length > 1).length
-  const allSelected = selectable.length > 0 && selectable.every((e) => selectedKeys.has(e.dedupeKey))
+  const sources = [
+    { key: 'file', icon: FileText, label: t('addCluster.sourceFile'), hint: t('addCluster.sourceFileHint'), run: handlePickFile },
+    {
+      key: 'paste',
+      icon: ClipboardPaste,
+      label: t('addCluster.sourcePaste'),
+      hint: t('addCluster.sourcePasteHint'),
+      run: async () => setPasteOpen((v) => !v)
+    },
+    { key: 'folder', icon: FolderSearch, label: t('addCluster.sourceFolder'), hint: t('addCluster.sourceFolderHint'), run: handlePickFolder }
+  ]
+
+  const footer = (
+    <div className="ml-add-cluster__footer">
+      <div className="ml-add-cluster__footer-options">
+        {workspaces.length > 0 ? (
+          <Select
+            size="middle"
+            allowClear
+            className="ml-add-cluster__workspace"
+            placeholder={t('addCluster.workspaceNone')}
+            value={workspaceId}
+            onChange={(v) => setWorkspaceId(v)}
+            options={workspaces.map((g) => ({ value: g.id, label: g.name }))}
+            aria-label={t('addCluster.workspace')}
+            prefix={<span className="ml-add-cluster__workspace-label">{t('addCluster.workspace')}</span>}
+          />
+        ) : null}
+        <Tooltip title={toAdd.length > CONNECT_AFTER_ADD_MAX ? t('addCluster.connectLimit', { count: CONNECT_AFTER_ADD_MAX }) : undefined}>
+          <Checkbox checked={connectAfter} onChange={(e) => setConnectAfter(e.target.checked)}>
+            {t('addCluster.connectAfter')}
+          </Checkbox>
+        </Tooltip>
+      </div>
+      <div className="ml-add-cluster__footer-actions">
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button
+          type="primary"
+          loading={adding}
+          disabled={toAdd.length === 0 || missingName}
+          onClick={() => void handleAdd()}
+        >
+          {toAdd.length === 0 ? t('addCluster.addNone') : t('addCluster.addN', { count: toAdd.length })}
+        </Button>
+      </div>
+    </div>
+  )
 
   return (
-    <Modal title={t('addCluster.title')} open={open} onCancel={handleClose} footer={null} destroyOnHidden width={560}>
-      <Space orientation="vertical" style={{ width: '100%' }} size="middle">
-        <div>
-          <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
-            <Typography.Text strong>{t('addCluster.detected')}</Typography.Text>
-            <Space size={4}>
-              <Button size="small" onClick={() => void handleMergeDuplicates()} loading={busy}>
-                {t('addCluster.mergeExisting')}
+    <Modal
+      open={open}
+      onCancel={onClose}
+      destroyOnHidden
+      width={760}
+      className="ml-add-cluster"
+      title={
+        <div className="ml-add-cluster__title">
+          <span>{t('addCluster.title')}</span>
+          <small>{t('addCluster.subtitle')}</small>
+        </div>
+      }
+      footer={footer}
+    >
+      <div
+        className={`ml-add-cluster__body${dragging ? ' is-dragging' : ''}`}
+        onDragEnter={(e) => {
+          if (!e.dataTransfer.types.includes('Files')) return
+          dragDepth.current += 1
+          setDragging(true)
+        }}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+        }}
+        onDragLeave={() => {
+          dragDepth.current = Math.max(0, dragDepth.current - 1)
+          if (dragDepth.current === 0) setDragging(false)
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          dragDepth.current = 0
+          setDragging(false)
+          if (e.dataTransfer.files.length > 0) void handleDrop(e.dataTransfer.files)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !pasteOpen) {
+            e.preventDefault()
+            void handleAdd()
+          }
+        }}
+      >
+        <div className="ml-add-cluster__sources" role="group" aria-label={t('addCluster.sourcesLabel')}>
+          {sources.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              className={`ml-add-cluster__source${s.key === 'paste' && pasteOpen ? ' is-active' : ''}`}
+              aria-pressed={s.key === 'paste' ? pasteOpen : undefined}
+              disabled={reading}
+              onClick={() => void s.run()}
+            >
+              <Icon icon={s.icon} variant="toolbar" />
+              <span className="ml-add-cluster__source-text">
+                <strong>{s.label}</strong>
+                <small>{s.hint}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {pasteOpen ? (
+          <div className="ml-add-cluster__paste">
+            <Input.TextArea
+              autoFocus
+              rows={7}
+              spellCheck={false}
+              className="ml-add-cluster__yaml"
+              value={yamlText}
+              onChange={(e) => setYamlText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault()
+                  void parseYaml(yamlText)
+                }
+              }}
+              placeholder={t('addCluster.pastePlaceholder')}
+            />
+            <div className="ml-add-cluster__paste-actions">
+              <span>{t('addCluster.pasteHint')}</span>
+              <Button size="small" onClick={() => void handlePasteFromClipboard()}>
+                {t('addCluster.fromClipboard')}
               </Button>
+              <Button size="small" type="primary" loading={reading} disabled={!yamlText.trim()} onClick={() => void parseYaml(yamlText)}>
+                {t('addCluster.readContexts')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {error ? (
+          <Alert
+            type="error"
+            showIcon
+            closable={{ onClose: () => setError(null) }}
+            title={error.title}
+            description={error.detail ? <pre className="ml-add-cluster__error">{error.detail}</pre> : undefined}
+          />
+        ) : null}
+
+        <section className="ml-add-cluster__list" aria-busy={scanning || reading}>
+          <header className="ml-add-cluster__list-head">
+            {visibleSelectable.length > 0 ? (
+              <Checkbox
+                checked={allVisibleSelected}
+                indeterminate={!allVisibleSelected && someVisibleSelected}
+                onChange={(e) => toggleAllVisible(e.target.checked)}
+                aria-label={t('addCluster.selectAll')}
+              />
+            ) : null}
+            <div className="ml-add-cluster__summary">
+              <strong>{t('addCluster.contexts', { count: discovered.length })}</strong>
+              <span>
+                {existingCount > 0 ? t('addCluster.alreadyAdded', { count: existingCount }) : null}
+                {scanInfo ? (
+                  <span className="ml-add-cluster__path" title={scanInfo.path}>
+                    {t('addCluster.scanned', { path: scanInfo.path })}
+                  </span>
+                ) : null}
+              </span>
+            </div>
+            {discovered.length >= SEARCH_FROM ? (
+              <Input
+                size="small"
+                allowClear
+                className="ml-add-cluster__search"
+                prefix={<Icon icon={Search} variant="micro" />}
+                placeholder={t('addCluster.search')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            ) : null}
+            <Tooltip title={t('addCluster.rescan')}>
               <Button
                 size="small"
                 type="text"
-                icon={<Icon icon={RefreshCw} variant="detail" />}
-                loading={autoScanning}
+                aria-label={t('addCluster.rescan')}
+                icon={<Icon icon={RefreshCw} variant="micro" />}
+                loading={scanning}
                 onClick={() => void runDefaultScan()}
-              >
-                {t('addCluster.rescan')}
-              </Button>
-            </Space>
-          </Space>
-          <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 4 }}>
-            {t('addCluster.scanPath', { path: scanPathLabel })}
-          </Typography.Text>
-          {autoScanning && discovered.length === 0 && <Spin size="small" />}
-        </div>
+              />
+            </Tooltip>
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [{ key: 'merge', label: t('addCluster.mergeExisting') }],
+                onClick: () => void handleMergeDuplicates()
+              }}
+            >
+              <Button size="small" type="text" aria-label={t('addCluster.more')} icon={<Icon icon={MoreHorizontal} variant="micro" />} />
+            </Dropdown>
+          </header>
 
-        <Segmented
-          value={mode}
-          onChange={(v) => setMode(v as Mode)}
-          options={[
-            { label: t('addCluster.modeFile'), value: 'file' },
-            { label: t('addCluster.modePaste'), value: 'paste' },
-            { label: t('addCluster.modeFolder'), value: 'folder' }
-          ]}
-          block
-        />
-
-        {mode === 'file' && (
-          <Button onClick={() => void handlePickFile()} loading={busy}>
-            {t('addCluster.chooseFile')}
-          </Button>
-        )}
-
-        {mode === 'paste' && (
-          <Space orientation="vertical" style={{ width: '100%' }}>
-            <Input.TextArea
-              rows={8}
-              value={yamlText}
-              onChange={(e) => setYamlText(e.target.value)}
-              placeholder={t('addCluster.pastePlaceholder')}
-            />
-            <Button onClick={() => void handleParseYaml()} loading={busy} disabled={!yamlText.trim()}>
-              {t('addCluster.parse')}
-            </Button>
-          </Space>
-        )}
-
-        {mode === 'folder' && (
-          <Button onClick={() => void handlePickFolder()} loading={busy}>
-            {t('addCluster.chooseFolder')}
-          </Button>
-        )}
-
-        {discovered.length > 0 && (
-          <div>
-            <Divider style={{ margin: '12px 0' }} />
-            <Typography.Text strong>
-              {t('addCluster.uniqueContexts', { count: discovered.length })}
-              {mergedCount > 0 ? ` ${t('addCluster.mergedHint', { count: mergedCount })}` : ''}
-              {existingCount > 0 ? ` — ${t('addCluster.alreadyInList', { count: existingCount })}` : ''}
-            </Typography.Text>
-            {selectable.length > 0 ? (
-              <div style={{ margin: '8px 0' }}>
-                <Checkbox checked={allSelected} onChange={(e) => toggleAll(e.target.checked)}>
-                  {t('addCluster.selectAllNew')}
-                </Checkbox>
-              </div>
-            ) : null}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 320, overflowY: 'auto' }}>
-              {discovered.map((entry) => {
-                const isExisting = !!entry.existingCluster
-                const canSelect = !isExisting || entry.duplicateAction === 'rename'
-                const origins = entry.originLabels.join(', ')
+          {scanning && discovered.length === 0 ? (
+            <div className="ml-add-cluster__loading">
+              <Skeleton active avatar={{ size: 28, shape: 'square' }} paragraph={{ rows: 1 }} title={false} />
+              <Skeleton active avatar={{ size: 28, shape: 'square' }} paragraph={{ rows: 1 }} title={false} />
+            </div>
+          ) : discovered.length === 0 ? (
+            <div className="ml-add-cluster__empty">
+              <Icon icon={Upload} variant="toolbar" />
+              <strong>{scanInfo?.exists === false ? t('addCluster.emptyNoFolder', { path: scanInfo.path }) : t('addCluster.emptyTitle')}</strong>
+              <span>{t('addCluster.emptyBody')}</span>
+            </div>
+          ) : rows.length === 0 ? (
+            <div className="ml-add-cluster__empty">
+              <strong>{t('addCluster.noMatch', { query })}</strong>
+            </div>
+          ) : (
+            <ul className="ml-add-cluster__rows">
+              {rows.map((entry) => {
+                const existing = entry.existingCluster
+                const selectable = canAdd(entry)
+                const checked = selectable && selectedKeys.has(entry.dedupeKey)
+                const host = serverHost(entry.context.server)
+                const auth = authLabel(entry.context)
+                const taken = checked && nameTaken(entry)
+                const empty = checked && !entry.customName.trim()
                 return (
-                  <div key={entry.dedupeKey} style={{ padding: '6px 0', borderBottom: '1px solid var(--ant-color-split, #f0f0f0)' }}>
+                  <li key={entry.dedupeKey} className={`ml-add-cluster__row${existing ? ' is-existing' : ''}${checked ? ' is-checked' : ''}`}>
                     <Checkbox
-                      checked={canSelect && selectedKeys.has(entry.dedupeKey)}
-                      disabled={!canSelect}
+                      checked={checked}
+                      disabled={!selectable}
                       onChange={(e) => toggleKey(entry.dedupeKey, e.target.checked)}
-                    >
-                      <Space orientation="vertical" size={0}>
-                        <Space size={8} wrap>
-                          <ClusterAvatar
-                            name={entry.customName || entry.context.name}
-                            contextName={entry.context.name}
-                            endpoint={entry.context.server}
-                            hints={[entry.context.execCommand, entry.context.authProvider].filter(Boolean).join(' ')}
-                            size={20}
-                          />
-                          <Typography.Text type={!canSelect ? 'secondary' : undefined}>
-                            {entry.context.name}
-                          </Typography.Text>
-                          {entry.originLabels.length > 1 ? (
-                            <Tag color="processing">{t('addCluster.tagMerged')}</Tag>
-                          ) : null}
-                          {isExisting ? <Tag color="default">{t('addCluster.tagAlready')}</Tag> : null}
-                        </Space>
-                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                          {entry.context.clusterName}
-                          {entry.context.server ? ` · ${entry.context.server}` : ''}
-                          {' · '}
-                          {origins}
-                          {isExisting ? ` · ${t('addCluster.matches', { name: entry.existingCluster!.customName })}` : ''}
-                        </Typography.Text>
-                      </Space>
-                    </Checkbox>
-                    {isExisting && (
-                      <div style={{ marginLeft: 24, marginTop: 6 }}>
-                        <Segmented
+                      aria-label={entry.context.name}
+                    />
+                    <ClusterAvatar
+                      name={entry.customName || entry.context.name}
+                      contextName={entry.context.name}
+                      endpoint={entry.context.server}
+                      hints={[entry.context.execCommand, entry.context.authProvider].filter(Boolean).join(' ')}
+                      size={28}
+                    />
+                    <div className="ml-add-cluster__row-main">
+                      {selectable ? (
+                        <Input
                           size="small"
-                          value={entry.duplicateAction}
-                          onChange={(v) => {
-                            const action = v as DuplicateAction
-                            updateEntry(entry.dedupeKey, { duplicateAction: action })
-                            if (action === 'rename') {
-                              setSelectedKeys((prev) => new Set([...prev, entry.dedupeKey]))
-                            } else {
-                              setSelectedKeys((prev) => {
-                                const next = new Set(prev)
-                                next.delete(entry.dedupeKey)
-                                return next
-                              })
-                            }
-                          }}
-                          options={[
-                            { label: t('addCluster.dupSkip'), value: 'skip' },
-                            { label: t('addCluster.dupRename'), value: 'rename' }
-                          ]}
+                          variant="borderless"
+                          className="ml-add-cluster__name"
+                          value={entry.customName}
+                          status={empty ? 'error' : undefined}
+                          aria-label={t('addCluster.displayName')}
+                          placeholder={t('addCluster.displayName')}
+                          onChange={(e) => updateEntry(entry.dedupeKey, { customName: e.target.value })}
                         />
-                        {entry.duplicateAction === 'rename' && (
-                          <Input
-                            size="small"
-                            style={{ marginTop: 6, maxWidth: 280 }}
-                            value={entry.customName}
-                            onChange={(e) => updateEntry(entry.dedupeKey, { customName: e.target.value })}
-                            placeholder={t('addCluster.newNamePlaceholder')}
+                      ) : (
+                        <span className="ml-add-cluster__name is-static">{entry.context.name}</span>
+                      )}
+                      <span className="ml-add-cluster__meta">
+                        {entry.customName.trim() !== entry.context.name ? (
+                          <span title={t('addCluster.context')}>{entry.context.name}</span>
+                        ) : null}
+                        {host ? <span title={entry.context.server}>{host}</span> : null}
+                        {auth ? <span className="ml-add-cluster__chip">{auth}</span> : null}
+                        <span className="ml-add-cluster__origin" title={entry.originLabels.join(', ')}>
+                          {entry.originLabels.length > 1
+                            ? t('addCluster.inFiles', { count: entry.originLabels.length })
+                            : entry.originLabels[0]}
+                        </span>
+                      </span>
+                      {empty ? <span className="ml-add-cluster__hint is-error">{t('addCluster.nameRequired')}</span> : null}
+                      {taken && !empty ? <span className="ml-add-cluster__hint">{t('addCluster.nameTaken')}</span> : null}
+                    </div>
+                    <div className="ml-add-cluster__row-aside">
+                      {existing ? (
+                        <>
+                          <StatusBadge
+                            label={t('addCluster.tagAlready')}
+                            variant="default"
+                            detail={t('addCluster.matches', { name: existing.customName })}
                           />
-                        )}
-                      </div>
-                    )}
-                  </div>
+                          <Button
+                            size="small"
+                            type="link"
+                            onClick={() => setDuplicateAction(entry, entry.duplicateAction === 'rename' ? 'skip' : 'rename')}
+                          >
+                            {entry.duplicateAction === 'rename' ? t('addCluster.dupSkip') : t('addCluster.dupRename')}
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
+          )}
+        </section>
+
+        {dragging ? (
+          <div className="ml-add-cluster__drop" aria-hidden>
+            <Icon icon={Upload} variant="toolbar" />
+            <span>{t('addCluster.dropHint')}</span>
           </div>
-        )}
-
-        {error && <Alert type="error" message={error} showIcon />}
-
-        {selectable.length > 0 && (
-          <Button
-            type="primary"
-            block
-            onClick={() => void handleAddSelected()}
-            loading={busy}
-            disabled={selectedKeys.size === 0}
-          >
-            {t('addCluster.addCount', { count: selectedKeys.size })}
-          </Button>
-        )}
-
-        {discovered.length > 0 && selectable.length === 0 && (
-          <Alert type="info" showIcon message={t('addCluster.allAlready')} />
-        )}
-      </Space>
+        ) : null}
+      </div>
     </Modal>
   )
 }

@@ -1,0 +1,168 @@
+/*
+ * Interaction motion, after animate-ui and Emil Kowalski's guidance: fast, interruptible
+ * (transitions, not keyframes, so a reversed hover never waits for an animation to finish),
+ * and never looping. Components live in components/ui/motion/.
+ */
+
+/* 01 Button press — a small, immediate squash on press; release eases back. */
+.ant-btn:not(:disabled):active,
+.ml-icon-btn:not(:disabled):active,
+.ml-overview-stat--clickable:active,
+.ml-settings-nav__item:active,
+.ml-ws-rail-item:active {
+  scale: 0.97;
+}
+
+.ml-icon-btn,
+.ml-overview-stat--clickable,
+.ml-settings-nav__item,
+.ml-ws-rail-item {
+  transition-property: background, background-color, color, border-color, box-shadow, opacity, scale, translate;
+  transition-duration: 0.16s;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 02 Tab indicator — one element per bar, moved between tabs by framer-motion layout. */
+.ml-tab-indicator {
+  position: absolute;
+  pointer-events: none;
+  background: var(--ml-primary);
+  z-index: 3;
+}
+
+.ml-tab-indicator--underline {
+  left: 11px;
+  right: 11px;
+  bottom: 3px;
+  height: 2px;
+}
+
+.ml-tab-indicator--topline {
+  left: -1px;
+  right: -1px;
+  top: -1px;
+  height: 2px;
+}
+
+.ml-tab-indicator--fill {
+  inset: 0;
+  z-index: 0;
+  background: color-mix(in srgb, var(--ml-primary) 12%, transparent);
+}
+
+
+.ml-resource-tab-bar__item--active {
+  box-shadow: none !important;
+}
+
+.ml-resource-tab-bar__item {
+  position: relative;
+}
+
+.ml-settings-nav__item {
+  position: relative;
+}
+
+.ml-settings-nav__item.is-active {
+  background: transparent;
+}
+
+.ml-settings-nav__item > :not(.ml-tab-indicator) {
+  position: relative;
+  z-index: 1;
+}
+
+/* 03 Number counter — odometer digits. */
+.ml-sliding-number {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: inherit;
+}
+
+.ml-sliding-number__digit {
+  display: inline-block;
+  position: relative;
+  height: 1.15em;
+  line-height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.ml-sliding-number__reel {
+  display: flex;
+  flex-direction: column;
+}
+
+.ml-sliding-number__reel > span {
+  display: block;
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+}
+
+/* 06 Mouse spotlight — position comes from pointerEffects.ts. */
+.ml-spotlight,
+.ml-overview-stat {
+  position: relative;
+  isolation: isolate;
+}
+
+.ml-spotlight::after,
+.ml-overview-stat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--ml-spot-x, 50%) var(--ml-spot-y, 50%),
+    color-mix(in srgb, var(--ml-primary) 11%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+  z-index: -1;
+}
+
+.ml-spotlight:hover::after,
+.ml-overview-stat:hover::after {
+  opacity: 1;
+}
+
+/* 05 Magnetic buttons — offset comes from pointerEffects.ts. */
+[data-magnetic] {
+  translate: var(--ml-mag-x, 0px) var(--ml-mag-y, 0px);
+  transition: translate 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 07 Icon morphing — items stack in one cell so the swap never shifts layout. */
+.ml-morph-icon {
+  display: inline-grid;
+  place-items: center;
+}
+
+.ml-morph-icon__item {
+  display: inline-flex;
+  grid-area: 1 / 1;
+}
+
+/* 09 Slide direction — popLayout takes the leaving page out of flow. */
+.ml-settings-main__body {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ant-btn:active,
+  .ml-icon-btn:active,
+  .ml-overview-stat--clickable:active,
+  .ml-settings-nav__item:active,
+  .ml-ws-rail-item:active {
+    scale: none;
+  }
+
+  .ml-spotlight::after,
+  .ml-overview-stat::after {
+    display: none;
+  }
+}

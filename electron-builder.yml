@@ -55,6 +55,10 @@ mac:
     NSQuitAlwaysKeepsWindows: false
     NSMicrophoneUsageDescription: MagicLens Molly needs the microphone for voice commands.
     NSSpeechRecognitionUsageDescription: MagicLens Molly uses speech recognition to turn your voice into cluster questions.
+    # macOS 15+ gates connections to private-network addresses (on-prem / VPN API servers, kind,
+    # Docker Desktop) behind the Local Network privacy switch. Without a granted switch they fail
+    # with EHOSTUNREACH, which users see as a random "network error" on some Macs only.
+    NSLocalNetworkUsageDescription: MagicLens connects to Kubernetes API servers on your local network and VPN.
   target:
     - target: dmg
       arch: [x64, arm64]

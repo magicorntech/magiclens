@@ -50,30 +50,37 @@ export function ResourceTabLabel({
       <span className="ml-resource-tab-label-text" title={kind}>
         {kind}
       </span>
+      {/* Favorite and pin show only while on (toggle them from the right-click menu). The close
+          button keeps a fixed slot so a tab doesn't change width when it fades in on hover. */}
       <span className="ml-resource-tab-label-actions">
-        <button
-          type="button"
-          className={`ml-resource-tab-action${favorite ? ' ml-resource-tab-action--active' : ''}`}
-          aria-label={favorite ? 'Remove favorite' : 'Add favorite'}
-          onClick={(e) => {
-            e.stopPropagation()
-            onToggleFavorite(kind)
-          }}
-        >
-          <Icon icon={Star} variant="micro" fill={favorite ? 'var(--ml-primary)' : 'none'} />
-        </button>
-        <button
-          type="button"
-          className={`ml-resource-tab-action${pinned ? ' ml-resource-tab-action--active' : ''}`}
-          aria-label={pinned ? 'Unpin tab' : 'Pin tab'}
-          onClick={(e) => {
-            e.stopPropagation()
-            onTogglePin(kind)
-          }}
-        >
-          <Icon icon={Pin} variant="micro" fill={pinned ? 'var(--ml-primary)' : 'none'} />
-        </button>
-        {closable ? (
+        {favorite ? (
+          <button
+            type="button"
+            className="ml-resource-tab-action ml-resource-tab-action--active ml-resource-tab-action--mark"
+            aria-label="Remove favorite"
+            title="Remove favorite"
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggleFavorite(kind)
+            }}
+          >
+            <Icon icon={Star} variant="micro" fill="currentColor" />
+          </button>
+        ) : null}
+        {pinned ? (
+          <button
+            type="button"
+            className="ml-resource-tab-action ml-resource-tab-action--active ml-resource-tab-action--mark"
+            aria-label="Unpin tab"
+            title="Unpin tab"
+            onClick={(e) => {
+              e.stopPropagation()
+              onTogglePin(kind)
+            }}
+          >
+            <Icon icon={Pin} variant="micro" fill="currentColor" />
+          </button>
+        ) : closable ? (
           <button
             type="button"
             className="ml-resource-tab-action ml-resource-tab-action--close"

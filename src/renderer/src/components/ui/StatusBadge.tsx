@@ -6,33 +6,74 @@ export type StatusBadgeVariant =
   | 'failed'
   | 'unknown'
   | 'warning'
+  | 'terminating'
   | 'crashloop'
   | 'imagepull'
   | 'info'
   | 'default'
 
+type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral'
+
+const tone = (name: Tone, dot: Tone = name): { bg: string; fg: string; dot: string } => ({
+  bg: `var(--ml-status-${name}-bg)`,
+  fg: `var(--ml-status-${name}-fg)`,
+  dot: `var(--ml-status-${dot}-solid)`
+})
+
+/**
+ * One status mapping for the whole app, identical in all six themes:
+ * Running/Ready = success, Pending/Creating = info (normal transition, not a problem),
+ * Warning/Degraded = warning, Failed/CrashLoop/ImagePull = danger, Unknown = neutral,
+ * Terminating = neutral with a warning dot.
+ */
 const VARIANT_STYLES: Record<StatusBadgeVariant, { bg: string; fg: string; dot: string }> = {
-  running: { bg: 'var(--ml-status-success-bg)', fg: 'var(--ml-status-success-fg)', dot: 'var(--ml-success)' },
-  pending: { bg: 'var(--ml-status-warning-bg)', fg: 'var(--ml-status-warning-fg)', dot: 'var(--ml-warning)' },
-  failed: { bg: 'var(--ml-status-danger-bg)', fg: 'var(--ml-status-danger-fg)', dot: 'var(--ml-error)' },
-  unknown: { bg: 'var(--ml-status-neutral-bg)', fg: 'var(--ml-status-neutral-fg)', dot: 'var(--ml-text-tertiary)' },
-  warning: { bg: 'var(--ml-status-warning-bg)', fg: 'var(--ml-status-warning-fg)', dot: 'var(--ml-warning)' },
-  crashloop: { bg: 'var(--ml-status-orange-bg)', fg: 'var(--ml-status-orange-fg)', dot: 'var(--ml-status-orange-fg)' },
-  imagepull: { bg: 'var(--ml-status-danger-bg)', fg: 'var(--ml-status-danger-fg)', dot: 'var(--ml-error)' },
-  info: { bg: 'var(--ml-status-info-bg)', fg: 'var(--ml-status-info-fg)', dot: 'var(--ml-info)' },
-  default: { bg: 'var(--ml-status-neutral-bg)', fg: 'var(--ml-status-neutral-fg)', dot: 'var(--ml-text-tertiary)' }
+  running: tone('success'),
+  pending: tone('info'),
+  info: tone('info'),
+  warning: tone('warning'),
+  failed: tone('danger'),
+  crashloop: tone('danger'),
+  imagepull: tone('danger'),
+  terminating: tone('neutral', 'warning'),
+  unknown: tone('neutral'),
+  default: tone('neutral')
 }
 
+const SUCCESS = new Set(['ready', 'active', 'deployed', 'bound', 'succeeded', 'completed', 'available', 'healthy', 'synced', 'true'])
+const WARNING_HINTS = ['warn', 'degraded', 'outofsync', 'evicted', 'pressure', 'suspended', 'backoff']
+
 export function statusTextToVariant(text: string): StatusBadgeVariant {
-  const t = text.toLowerCase()
-  if (t.includes('running') || t === 'ready' || t === 'active' || t === 'deployed' || t === 'bound' || t === 'succeeded') {
-    return 'running'
-  }
-  if (t.includes('pending') || t.includes('progress') || t.includes('waiting') || t === 'pending') return 'pending'
+  const t = text.toLowerCase().replace(/[\s_-]/g, '')
+  // Specific Kubernetes reasons first, generic words after.
   if (t.includes('crashloop')) return 'crashloop'
-  if (t.includes('imagepull') || t.includes('errimagepull')) return 'imagepull'
-  if (t.includes('fail') || t.includes('error') || t === 'notready' || t === 'lost' || t === 'uninstalled') return 'failed'
-  if (t.includes('warn') || t === 'unknown' || t === 'terminating') return 'warning'
+  if (t.includes('imagepull') || t.includes('errimage') || t.includes('invalidimage')) return 'imagepull'
+  if (t === 'terminating') return 'terminating'
+  if (t === 'unknown') return 'unknown'
+  if (t.includes('running') || SUCCESS.has(t)) return 'running'
+  if (
+    t.includes('fail') ||
+    t.includes('error') ||
+    t.includes('oomkilled') ||
+    t === 'notready' ||
+    t === 'lost' ||
+    t === 'critical' ||
+    t === 'false'
+  ) {
+    return 'failed'
+  }
+  if (WARNING_HINTS.some((hint) => t.includes(hint))) return 'warning'
+  if (
+    t.includes('pending') ||
+    t.includes('progress') ||
+    t.includes('waiting') ||
+    t.includes('creating') ||
+    t.includes('initializing') ||
+    t.includes('scheduling') ||
+    t.includes('updating')
+  ) {
+    return 'pending'
+  }
+  // Uninstalled, Paused, SchedulingDisabled and anything unrecognised stay neutral.
   return 'default'
 }
 
@@ -44,7 +85,7 @@ export function antColorToVariant(color: string): StatusBadgeVariant {
     case 'gold':
     case 'orange':
     case 'warning':
-      return 'pending'
+      return 'warning'
     case 'red':
     case 'error':
       return 'failed'

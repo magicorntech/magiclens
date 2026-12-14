@@ -3,6 +3,7 @@ import { Layers } from 'lucide-react'
 import { CLOUD_PROVIDER_LABELS, detectCloudProvider } from '@shared/cloudProvider'
 import { CLOUD_PROVIDER_ICONS } from '../../icons/cloudProviderIcons'
 import { Icon } from '../ui/Icon'
+import { readableOn } from '../../theme/colorUtils'
 
 interface ClusterAvatarProps {
   logoUrl?: string
@@ -83,11 +84,15 @@ export function ClusterAvatar({
   }
 
   const initial = name.trim().charAt(0).toUpperCase()
+  // The letter takes whichever ink reads on the tile: workspace colors can be light or dark,
+  // and the theme accent has its own onPrimary ink.
+  const tileHex = accentColor && /^#[0-9a-f]{6}$/i.test(accentColor.trim()) ? accentColor.trim() : null
+  const ink = tileHex ? readableOn(tileHex, ['#FFFFFF', '#0B1220']) : 'var(--ml-on-primary)'
   return (
     <Avatar
       size={size}
       shape="square"
-      style={{ ...style, backgroundColor: accentColor || 'var(--ml-primary)' }}
+      style={{ ...style, backgroundColor: accentColor || 'var(--ml-primary)', color: ink }}
     >
       {initial || <Icon icon={Layers} size={size * 0.45} />}
     </Avatar>

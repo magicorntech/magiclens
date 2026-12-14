@@ -48,7 +48,10 @@ function FleetRows({
             <span className="ml-nodes-fleet-row__track">
               <span className="ml-nodes-fleet-row__fill" style={{ width: `${pct}%` }} />
             </span>
-            <span className="ml-nodes-fleet-row__value">{row.count}</span>
+            <span className="ml-nodes-fleet-row__value">
+              {row.count}
+              <small> · {pct}%</small>
+            </span>
           </button>
         )
       })}

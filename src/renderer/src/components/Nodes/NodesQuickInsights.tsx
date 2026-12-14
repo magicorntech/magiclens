@@ -78,6 +78,10 @@ function ConsumerWidget({
   emptyLabel: string
   onNavigate?: (nodeName: string) => void
 }): React.JSX.Element {
+  const maxAmount = Math.max(0, ...entries.map((e) => e.amount ?? 0))
+  // CPU and memory bars are utilization of that node; counts are relative to the list's top.
+  const barOf = (e: TopConsumerEntry): number | undefined =>
+    e.percent !== undefined ? Math.min(100, e.percent) : e.amount !== undefined && maxAmount > 0 ? (e.amount / maxAmount) * 100 : undefined
   return (
     <div className="ml-nodes-consumer-widget">
       <span className="ml-nodes-consumer-title">{title}</span>
@@ -101,6 +105,11 @@ function ConsumerWidget({
                 <span className="ml-nodes-consumer-name">{entry.name}</span>
               )}
               <span className="ml-nodes-consumer-value">{entry.value}</span>
+              {barOf(entry) !== undefined ? (
+                <span className="ml-nodes-consumer-bar" aria-hidden>
+                  <span style={{ width: `max(${barOf(entry)}%, 3px)` }} />
+                </span>
+              ) : null}
             </li>
           ))}
         </ul>

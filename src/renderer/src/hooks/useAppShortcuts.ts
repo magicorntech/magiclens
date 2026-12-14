@@ -69,15 +69,22 @@ export function useAppShortcuts(): void {
         return
       }
 
-      if (matchesShortcut(event, shortcuts.goToClusters)) {
+      // Browser-style cluster tab keys.
+      if (matchesShortcut(event, shortcuts.nextClusterTab) || matchesShortcut(event, shortcuts.prevClusterTab)) {
         event.preventDefault()
-        useClusterStore.getState().setActiveView('clusters')
+        useClusterStore.getState().activateAdjacentTab(matchesShortcut(event, shortcuts.nextClusterTab) ? 1 : -1)
         return
       }
 
-      if (matchesShortcut(event, shortcuts.goToVpn)) {
+      if (matchesShortcut(event, shortcuts.reopenClusterTab)) {
         event.preventDefault()
-        useClusterStore.getState().setActiveView('vpn')
+        useClusterStore.getState().reopenClosedTab()
+        return
+      }
+
+      if (matchesShortcut(event, shortcuts.goToClusters)) {
+        event.preventDefault()
+        useClusterStore.getState().setActiveView('clusters')
         return
       }
 

@@ -735,6 +735,10 @@ function securityPayload(report: SecurityReport): MollyToolResult {
   const recommendations = [
     ...new Set(ranked.map((item) => item.recommendation).filter(Boolean))
   ].slice(0, 6)
+  const skipped = report.coverage?.skipped ?? []
+  const skippedNote = skipped.length
+    ? `\nAtlanan kontroller (listeleme izni yok): ${skipped.map((s) => `${s.area} (${s.reason})`).join(', ')}`
+    : ''
   if (recommendations.length === 0) {
     recommendations.push('Bu taramada açık öneri yok. Skor sağlıklıysa periyodik tarama yeterli.')
   }
@@ -749,7 +753,7 @@ function securityPayload(report: SecurityReport): MollyToolResult {
       rows,
       chart,
       recommendations,
-      document: `Tarama: ${report.scannedAt}\nSkor: ${report.score}\nRisk: ${report.riskLabel}`
+      document: `Tarama: ${report.scannedAt}\nSkor: ${report.score}\nRisk: ${report.riskLabel}${skippedNote}`
     }
   }
 }
@@ -1028,8 +1032,13 @@ async function toolGetPodLogs(
       container: container || undefined,
       tailLines,
       timestamps: true,
-      sinceSeconds: since.sinceSeconds,
-      sinceTime: since.sinceTime
+      // client-node's typed request has no sinceTime; turn an absolute time into seconds so a
+      // "since 14:05" request is honoured instead of silently returning the plain tail.
+      sinceSeconds:
+        since.sinceSeconds ??
+        (since.sinceTime
+          ? Math.max(1, Math.ceil((Date.now() - Date.parse(since.sinceTime)) / 1000))
+          : undefined)
     })
     return typeof content === 'string' ? content : String(content)
   })

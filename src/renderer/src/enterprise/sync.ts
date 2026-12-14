@@ -1,7 +1,6 @@
 import { enterpriseApi } from './api'
 import { useAuthStore } from '../stores/authStore'
 import { useClusterStore } from '../stores/clusterStore'
-import { useVpnStore } from '../stores/vpnStore'
 
 export async function reloadLocalClusters(): Promise<void> {
   const { clusters: persisted } = await window.api.clusterStore.list()
@@ -98,11 +97,6 @@ export async function syncOrgKubeconfigs(): Promise<number> {
   return synced
 }
 
-export async function syncOrgAssignments(): Promise<{ kubeconfigs: number; vpn: number }> {
-  const [kubeconfigs, vpn] = await Promise.all([
-    syncOrgKubeconfigs(),
-    useVpnStore.getState().syncOrgProfiles()
-  ])
-  await useVpnStore.getState().refresh()
-  return { kubeconfigs, vpn }
+export async function syncOrgAssignments(): Promise<{ kubeconfigs: number }> {
+  return { kubeconfigs: await syncOrgKubeconfigs() }
 }

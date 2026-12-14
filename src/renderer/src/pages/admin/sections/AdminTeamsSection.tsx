@@ -17,7 +17,6 @@ import { enterpriseApi } from '../../../enterprise/api'
 
 type TeamMember = { user: { id: string; email: string; name?: string }; role: string }
 type TeamKube = { kubeconfig: { id: string; name: string } }
-type TeamVpn = { vpnProfile: { id: string; name: string } }
 type TeamPackage = { package: { id: string; name: string; type: string } }
 
 type TeamRow = {
@@ -29,7 +28,6 @@ type TeamRow = {
 
 type TeamDetail = TeamRow & {
   kubeconfigs?: TeamKube[]
-  vpnProfiles?: TeamVpn[]
   packages?: TeamPackage[]
 }
 
@@ -37,37 +35,33 @@ type ResourcePackage = {
   id: string
   name: string
   description?: string
-  type: 'KUBECONFIG' | 'VPN'
+  type: string
   kubeconfigs?: Array<{ kubeconfig: { id: string; name: string } }>
-  vpnProfiles?: Array<{ vpnProfile: { id: string; name: string } }>
 }
 
 export function AdminTeamsSection(): React.JSX.Element {
   const [rows, setRows] = useState<TeamRow[]>([])
   const [policies, setPolicies] = useState<Array<{ id: string; name: string }>>([])
   const [allKubeconfigs, setAllKubeconfigs] = useState<Array<{ id: string; name: string }>>([])
-  const [allVpn, setAllVpn] = useState<Array<{ id: string; name: string }>>([])
   const [packages, setPackages] = useState<ResourcePackage[]>([])
   const [createOpen, setCreateOpen] = useState(false)
   const [manageTeam, setManageTeam] = useState<TeamDetail | null>(null)
   const [memberOpen, setMemberOpen] = useState(false)
   const [packageOpen, setPackageOpen] = useState(false)
-  const [packageType, setPackageType] = useState<'KUBECONFIG' | 'VPN'>('KUBECONFIG')
   const [loadingDetail, setLoadingDetail] = useState(false)
 
   async function refresh() {
-    const [teams, policyList, kc, vpn, pkgs] = await Promise.all([
+    const [teams, policyList, kc, pkgs] = await Promise.all([
       enterpriseApi<TeamRow[]>('/teams'),
       enterpriseApi<Array<{ id: string; name: string }>>('/permission-policies'),
       enterpriseApi<Array<{ id: string; name: string }>>('/kubeconfigs'),
-      enterpriseApi<Array<{ id: string; name: string }>>('/vpn-profiles'),
       enterpriseApi<ResourcePackage[]>('/resource-packages')
     ])
     setRows(teams)
     setPolicies(policyList)
     setAllKubeconfigs(kc)
-    setAllVpn(vpn)
-    setPackages(pkgs)
+    // MagicLens only consumes kubeconfig packages.
+    setPackages(pkgs.filter((p) => p.type === 'KUBECONFIG'))
   }
 
   async function loadTeamDetail(id: string): Promise<TeamDetail> {
@@ -265,60 +259,12 @@ export function AdminTeamsSection(): React.JSX.Element {
                 )
               },
               {
-                key: 'vpn',
-                label: `VPN (${manageTeam.vpnProfiles?.length ?? 0})`,
-                children: (
-                  <>
-                    <Select
-                      style={{ width: '100%', marginBottom: 12 }}
-                      placeholder="Assign VPN profile to team"
-                      options={allVpn.map((v) => ({ value: v.id, label: v.name }))}
-                      onSelect={async (vpnProfileId) => {
-                        await enterpriseApi(`/vpn-profiles/${vpnProfileId}/teams`, {
-                          method: 'POST',
-                          body: JSON.stringify({ teamId: manageTeam.id })
-                        })
-                        message.success('VPN assigned')
-                        void reloadManage()
-                      }}
-                    />
-                    <Table
-                      rowKey={(r) => r.vpnProfile.id}
-                      dataSource={manageTeam.vpnProfiles ?? []}
-                      pagination={false}
-                      columns={[
-                        { title: 'Name', render: (_, r) => r.vpnProfile.name },
-                        {
-                          title: '',
-                          render: (_, r) => (
-                            <Button
-                              danger
-                              size="small"
-                              onClick={async () => {
-                                await enterpriseApi(
-                                  `/vpn-profiles/${r.vpnProfile.id}/teams/${manageTeam.id}`,
-                                  { method: 'DELETE' }
-                                )
-                                message.success('Unassigned')
-                                void reloadManage()
-                              }}
-                            >
-                              Remove
-                            </Button>
-                          )
-                        }
-                      ]}
-                    />
-                  </>
-                )
-              },
-              {
                 key: 'packages',
                 label: `Packages (${manageTeam.packages?.length ?? 0})`,
                 children: (
                   <>
                     <Typography.Paragraph type="secondary">
-                      Assign a kubeconfig or VPN package — all items in the package are added to this team.
+                      Assign a kubeconfig package — all items in the package are added to this team.
                     </Typography.Paragraph>
                     <Select
                       style={{ width: '100%', marginBottom: 12 }}
@@ -461,8 +407,7 @@ export function AdminTeamsSection(): React.JSX.Element {
               name: values.name,
               description: values.description,
               type: values.type,
-              kubeconfigIds: values.type === 'KUBECONFIG' ? values.itemIds ?? [] : undefined,
-              vpnProfileIds: values.type === 'VPN' ? values.itemIds ?? [] : undefined
+              kubeconfigIds: values.itemIds ?? []
             }
             await enterpriseApi('/resource-packages', {
               method: 'POST',
@@ -479,23 +424,13 @@ export function AdminTeamsSection(): React.JSX.Element {
           <Form.Item name="description" label="Description">
             <Input.TextArea rows={2} />
           </Form.Item>
-          <Form.Item name="type" label="Type" rules={[{ required: true }]}>
-            <Select
-              options={[
-                { value: 'KUBECONFIG', label: 'Kubeconfig package' },
-                { value: 'VPN', label: 'VPN package' }
-              ]}
-              onChange={(v) => setPackageType(v)}
-            />
+          <Form.Item name="type" hidden>
+            <Input />
           </Form.Item>
-          <Form.Item name="itemIds" label={packageType === 'KUBECONFIG' ? 'Kubeconfigs' : 'VPN profiles'}>
+          <Form.Item name="itemIds" label="Kubeconfigs">
             <Select
               mode="multiple"
-              options={
-                packageType === 'KUBECONFIG'
-                  ? allKubeconfigs.map((k) => ({ value: k.id, label: k.name }))
-                  : allVpn.map((v) => ({ value: v.id, label: v.name }))
-              }
+              options={allKubeconfigs.map((k) => ({ value: k.id, label: k.name }))}
               placeholder="Select items to include"
             />
           </Form.Item>

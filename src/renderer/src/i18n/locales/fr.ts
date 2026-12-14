@@ -18,7 +18,6 @@ export const fr: TranslationOverrides = {
     namespacesSelected: '{{count}} namespaces',
     total: 'au total',
     clusters: 'Clusters',
-    vpn: 'VPN',
     favorites: 'Favoris',
     cancel: 'Annuler',
     close: 'Fermer'
@@ -27,9 +26,6 @@ export const fr: TranslationOverrides = {
     searchPlaceholder: 'Rechercher clusters, ressources, namespaces…',
     manageClusters: 'Gérer les clusters',
     clustersMeta: '{{total}} au total · {{connected}} connectés',
-    vpnTooltip: 'Profils VPN (OpenVPN, Pritunl, WireGuard)',
-    vpnConnected: 'Connecté · {{name}}',
-    vpnConnecting: 'Connexion · {{name}}',
     searchFavorites: 'Rechercher dans les favoris',
     searchWorkspaces: 'Rechercher des workspaces…',
     noWorkspaceMatch: 'Aucun workspace correspondant',
@@ -47,7 +43,6 @@ export const fr: TranslationOverrides = {
       general: 'Général',
       updates: 'Mises à jour',
       display: 'Affichage',
-      vpnExtensions: 'Extensions VPN',
       portForwarding: 'Redirection de ports',
       keyboard: 'Clavier',
       appearance: 'Apparence',
@@ -226,10 +221,6 @@ export const fr: TranslationOverrides = {
           label: 'Aller aux clusters',
           description: 'Ouvrir la liste des clusters'
         },
-        goToVpn: {
-          label: 'Aller au VPN',
-          description: 'Ouvrir la page des profils VPN'
-        },
         toggleSidebar: {
           label: 'Basculer la barre latérale',
           description: 'Réduire ou développer la barre latérale gauche'
@@ -244,8 +235,6 @@ export const fr: TranslationOverrides = {
     appearance: {
       intro:
         'Choisissez un préréglage ou votre propre couleur d’accent. La barre latérale, le menu des ressources et les panneaux suivent le thème actif. Utilisez le bouton de l’en-tête pour le mode clair / sombre.',
-      groupClassic: 'Classique',
-      groupWorlds: 'Mondes — anime & héros',
       customAccent: 'Accent personnalisé',
       customAccentHint: 'S’applique aux barres latérales, boutons, surbrillances et accents de graphiques.',
       customSwatch: 'Votre propre couleur d’accent',
@@ -254,6 +243,20 @@ export const fr: TranslationOverrides = {
       modeLight: 'Clair',
       modeDark: 'Sombre',
       modeSystem: 'Système',
+      themesTitle: 'Thème',
+      themesHint: 'Choisissez un thème clair et un thème sombre. Le mode décide lequel s’affiche.',
+      lightThemes: 'Thèmes clairs',
+      darkThemes: 'Thèmes sombres',
+      themeActive: 'Actif',
+      themeUsedFor: 'Utilisé en mode {{mode}}',
+      customThemesTitle: 'Personnalisé',
+      customThemesHint: 'Votre accent et vos surfaces pour le mode {{mode}}. Les couleurs d’état et de texte restent celles du thème.',
+      presetCloud: 'Blanc froid neutre et bleu Lens. Lisibilité maximale pour les longues sessions.',
+      presetSlate: 'Papier gris anti-reflets, bleu plus profond. Pour les pièces lumineuses et un usage toute la journée.',
+      presetLavender: 'Clair violet doux, accent violet. Couleurs d’état inchangées.',
+      presetMidnight: 'Bleu marine profond issu de l’icône, avec le bleu Lens.',
+      presetGraphite: 'Anthracite neutre sans dominante bleue. La couleur sert seulement à la marque et aux états.',
+      presetOcean: 'Bleu sarcelle profond, accent cyan. Fonds calmes pour le travail de nuit.',
       colorTitle: 'Couleur',
       colorHint: 'Utilisé en mode {{mode}}. Changez de mode ci-dessus pour l’autre palette.'
     },
@@ -261,66 +264,6 @@ export const fr: TranslationOverrides = {
       platform: 'Plateforme',
       appTitle: 'Objectif magique',
       appHint: 'Client Desktop Kubernetes : détails de version et d\'exécution pour cette installation.'
-    },
-    vpnExtensions: {
-      intro:
-        'Installez et vérifiez les outils CLI VPN dont MagicLens a besoin pour les tunnels PIN + MFA. OpenVPN Connect n’est pas pris en charge.',
-      platformLabel: 'Plateforme détectée : {{platform}}',
-      platformHint: {
-        darwin:
-          'Sur macOS, Homebrew installe les CLI OpenVPN / WireGuard. Tunnelblick et WireGuard.app sont des solutions de repli optionnelles.',
-        win32:
-          'Sous Windows, MagicLens installe OpenVPN Community CLI et WireGuard via winget (repli Chocolatey/Scoop). N’utilisez pas OpenVPN Connect.',
-        linux:
-          'Sous Linux, les paquets de distribution (apt/dnf/pacman/zypper) sont préférés. Sinon, repli sur Homebrew.',
-        other: 'L’installation automatique peut être limitée. Utilisez les commandes manuelles ci-dessous.'
-      },
-      statusTitle: 'Outils détectés',
-      ready: 'prêt',
-      missing: 'manquant',
-      rescan: 'Rescanner les outils',
-      installTitle: 'Installer avec MagicLens',
-      installHint: 'Un mot de passe / UAC peut être demandé. L’installation peut prendre plusieurs minutes.',
-      installOpenVpn: 'Installer OpenVPN CLI',
-      installWireGuard: 'Installer WireGuard',
-      installSuccess: '{{tool}} installé avec succès',
-      installFailed: 'Échec de l’installation',
-      packagesTitle: 'Paquets / commandes',
-      packagesHint: 'Copiez ces commandes pour installer manuellement dans un terminal.',
-      manualTitle: 'Étapes d’installation manuelle',
-      manual: {
-        darwin: [
-          'Installez Homebrew depuis https://brew.sh si besoin.',
-          'Exécutez : brew install openvpn',
-          'Optionnel : brew install wireguard-tools',
-          'GUI optionnelle : brew install --cask tunnelblick ou WireGuard.app',
-          'Redémarrez MagicLens, puis reconnectez avec PIN + MFA.'
-        ],
-        win32: [
-          'Ouvrez PowerShell ou Terminal.',
-          'Installez OpenVPN Community (pas Connect) : winget install -e --id OpenVPNTechnologies.OpenVPN',
-          'Installez WireGuard : winget install -e --id WireGuard.WireGuard',
-          'Alternatives : choco install openvpn -y  /  choco install wireguard -y',
-          'Redémarrez MagicLens pour trouver openvpn.exe sous Program Files\\OpenVPN\\bin.'
-        ],
-        linux: [
-          'Debian/Ubuntu : sudo apt-get install -y openvpn wireguard-tools',
-          'Fedora/RHEL : sudo dnf install -y openvpn wireguard-tools',
-          'Arch : sudo pacman -Sy openvpn wireguard-tools',
-          'Ou Homebrew : brew install openvpn wireguard-tools',
-          'Redémarrez MagicLens, puis connectez avec PIN + MFA.'
-        ],
-        other: [
-          'Installez la CLI OpenVPN Community pour votre OS.',
-          'Installez wg-quick si vous utilisez WireGuard.',
-          'Redémarrez MagicLens et réessayez.'
-        ]
-      },
-      connectNote:
-        'Une fois les outils prêts, revenez à la page VPN et connectez-vous. MagicLens peut aussi auto-installer à la connexion si des outils manquent.',
-      copyCmd: 'Copie',
-      copied: 'Copié dans le presse-papiers',
-      copyFailed: 'Échec de la copie'
     },
     subtitle: 'Préférences pour MagicLens',
     navGroups: {
@@ -332,7 +275,6 @@ export const fr: TranslationOverrides = {
         'Langue, cadence d\'actualisation, chemin d\'analyse kubeconfig et gestion interne du cluster.',
       updates: 'Contrôlez la manière dont MagicLens recherche et installe les mises à jour.',
       display: 'Où les détails s\'ouvrent, où Terminal/YAML s\'ancre et ce que montre la barre latérale.',
-      vpnExtensions: 'Installez ou réparez les assistants OpenVPN et WireGuard utilisés par les profils VPN.',
       portForwarding:
         'Voyez toutes les redirections de ports ouvertes sur tous les clusters et réglez le délai avant fermeture d’une redirection inactive.',
       keyboard: 'Personnalisez les raccourcis globaux. Les liaisons en conflit s’échangent automatiquement.',
@@ -405,164 +347,6 @@ export const fr: TranslationOverrides = {
         'Joignez le plus récent diagnostics-*.json (et les .dmp récents) pour signaler un gel.'
     }
   },
-  vpn: {
-    brandEyebrow: 'MagicLens',
-    title: 'VPN',
-    heroSubtitle: 'Tunnel sécurisé pour les clusters privés et l’accès distant.',
-    heroEyebrow: 'Tunnel sécurisé',
-    status: {
-      connected: 'Connecté',
-      connecting: 'Connexion',
-      error: 'Erreur',
-      disconnected: 'Déconnecté'
-    },
-    tunnelsUp: '{{count}} tunnels actifs',
-    noActiveProfile: 'Aucun profil actif',
-    disconnect: 'Déconnecter',
-    connect: 'Connecter',
-    edit: 'Modifier',
-    disconnectedToast: 'Déconnecté',
-    connectedToast: 'Connecté',
-    openedExternalToast: 'Ouvert dans l’app VPN système',
-    connectFailed: 'Échec de la connexion',
-    removedToast: 'Supprimé',
-    noToolsTitle: 'Aucun outil VPN détecté',
-    noToolsDesc:
-      'MagicLens a besoin de la CLI OpenVPN Community (ou des outils WireGuard) pour PIN + MFA. Ouvrez Paramètres → Extensions VPN pour installer, ou suivez les étapes manuelles. OpenVPN Connect n’est pas pris en charge.',
-    openVpnExtensions: 'Extensions VPN',
-    connectHelpTitle: 'Impossible de se connecter',
-    connectHelpDesc:
-      'Si des outils manquent ou si l’installation a échoué, ouvrez Extensions VPN pour installer OpenVPN / WireGuard et voir les étapes pour votre OS.',
-    profilesTitle: 'Profils VPN',
-    addToStart: 'Ajoutez une configuration pour commencer',
-    filteredCount: '{{filtered}} sur {{total}}',
-    searchPlaceholder: 'Rechercher des profils…',
-    addFile: 'Ajouter un fichier',
-    paste: 'Coller',
-    refresh: 'Actualiser',
-    emptyDesc: 'Ajoutez un .ovpn ou un .conf WireGuard',
-    chooseFile: 'Choisir un fichier',
-    noMatch: 'Aucun profil ne correspond à « {{query}} »',
-    live: 'Actif',
-    usernameNotSet: 'Nom d’utilisateur non défini',
-    noServerSet: 'Aucun serveur défini',
-    moreActions: 'Plus d’actions',
-    menu: {
-      editProfile: 'Modifier le profil',
-      revealFile: 'Afficher le fichier',
-      openExternally: 'Ouvrir en externe',
-      delete: 'Supprimer'
-    },
-    draft: {
-      editTitle: 'Modifier le profil VPN',
-      reviewTitle: 'Vérifier le profil VPN',
-      correctFields: 'Corriger les champs détectés',
-      correctFieldsDesc:
-        'Le nom d’utilisateur / l’organisation / le serveur sont lus depuis le .ovpn et sont souvent incorrects — modifiez-les avant d’enregistrer.',
-      name: 'Nom',
-      provider: 'Fournisseur',
-      username: 'Nom d’utilisateur',
-      usernameRequired: 'Saisissez le nom d’utilisateur VPN',
-      organization: 'Organisation',
-      organizationPlaceholder: 'Nom de l’organisation',
-      serverName: 'Nom du serveur',
-      serverHost: 'Hôte du serveur',
-      protocol: 'Protocole',
-      protocolPlaceholder: 'udp / tcp',
-      saveChanges: 'Enregistrer les modifications',
-      saveProfile: 'Enregistrer le profil',
-      updated: 'Profil mis à jour',
-      updateFailed: 'Échec de la mise à jour',
-      missingConfig: 'Configuration manquante',
-      added: 'Profil VPN ajouté',
-      providers: {
-        openvpn: 'OpenVPN (.ovpn)',
-        pritunl: 'Pritunl (.ovpn)',
-        wireguard: 'WireGuard (.conf)',
-        generic: 'Détection automatique'
-      }
-    },
-    auth: {
-      title: 'Connecter · {{name}}',
-      pinMfaOnly: 'PIN + MFA uniquement',
-      pinMfaDesc:
-        'Le nom d’utilisateur / serveur / organisation viennent du profil. Utilisez Modifier s’ils sont incorrects.',
-      user: 'Utilisateur :',
-      server: 'Serveur :',
-      organization: 'Organisation :',
-      notSetEdit: 'non défini — modifier le profil',
-      setUsernameFirst: 'Définissez d’abord le nom d’utilisateur via Modifier, ou saisissez-le ci-dessous',
-      pin: 'PIN',
-      pinRequired: 'Saisissez votre PIN',
-      pinPlaceholder: 'PIN VPN',
-      mfa: 'Code MFA / OTP',
-      mfaRequired: 'Saisissez votre code MFA/OTP',
-      mfaPlaceholder: 'Code à 6 chiffres',
-      editFields: 'Modifier les champs du profil'
-    },
-    pasteModal: {
-      title: 'Coller la config VPN',
-      namePlaceholder: 'VPN du bureau',
-      config: 'Configuration',
-      configPlaceholder: 'Collez la config .ovpn ou WireGuard',
-      continue: 'Continuer — vérifier les champs'
-    },
-    panel: {
-      connectionStatus: 'État de la connexion',
-      healthyTunnel: 'Tunnel sain',
-      verifying: 'Connecté — vérification',
-      connecting: 'Connexion…',
-      error: 'Erreur',
-      disconnected: 'Déconnecté',
-      tunnel: 'Tunnel VPN',
-      opening: 'ouverture…',
-      server: 'Serveur VPN',
-      privateNetwork: 'Réseau privé',
-      clusterEndpoints: 'points de terminaison du cluster',
-      local: 'local',
-      download: 'Téléchargement',
-      upload: 'Envoi',
-      total: 'Total {{size}}',
-      checkProcess: 'Processus VPN en cours',
-      checkInterface: 'Interface tunnel avec IP',
-      checkTraffic: 'Trafic en cours',
-      falsePositive:
-        'Marqué comme connecté mais pas encore d’IP de tunnel — les clusters privés expireront jusqu’à ce que la route soit prête.',
-      providerLine: 'Fournisseur : {{provider}}',
-      connectedAgo: 'Connecté il y a {{uptime}}',
-      connectionFailed: 'Échec de la connexion'
-    },
-    session: {
-      titleForCluster: 'VPN pour {{cluster}}',
-      titleConnect: 'Connecter le VPN · {{name}}',
-      alertTitle: 'Session VPN',
-      pinKnownDesc:
-        'Le PIN est mémorisé ~5 heures. Saisissez un nouveau code MFA pour ouvrir le tunnel. Une fois connecté, le changement de cluster ne redemandera rien tant que le tunnel reste actif.',
-      pinUnknownDesc:
-        'Authentifiez-vous une fois par VPN. MagicLens garde les tunnels ouverts (comme Pritunl) ; le changement de cluster ne demande pas de reconnexion pendant ~5 heures.',
-      profile: 'Profil :',
-      user: 'Utilisateur :',
-      pin: 'PIN',
-      pinPlaceholder: 'PIN VPN',
-      mfa: 'MFA / OTP',
-      mfaPlaceholder: 'Code à 6 chiffres',
-      connectContinue: 'Connecter et continuer'
-    },
-    badge: {
-      missing: 'VPN manquant',
-      missingTooltip: 'Profil VPN lié introuvable — réassignez dans Modifier le cluster',
-      connected: 'VPN connecté · {{name}}',
-      connecting: 'VPN en connexion · {{name}}',
-      autoConnect: 'Connexion auto · {{name}}'
-    },
-    clusterLink: {
-      title: 'Profil VPN (connexion auto)',
-      placeholder: 'Pas de VPN — connexion manuelle',
-      empty: 'Ajoutez d’abord un profil VPN dans la page VPN',
-      hint:
-        'En passant à cet onglet cluster, MagicLens connecte ce VPN automatiquement. Le PIN et le MFA sont mémorisés par profil pour la journée après la première connexion réussie.'
-    }
-  },
   tour: {
     skip: 'Passer',
     back: 'Retour',
@@ -577,7 +361,7 @@ export const fr: TranslationOverrides = {
         eyebrow: 'Bienvenue',
         title: 'MagicLens pour Kubernetes',
         body:
-          'Un client bureau rapide pour gérer clusters, ressources, tunnels VPN, logs et terminaux — offline-first sur votre machine.'
+          'Un client bureau rapide pour gérer clusters, ressources, logs et terminaux — offline-first sur votre machine.'
       },
       clusters: {
         eyebrow: 'Clusters',
@@ -607,12 +391,6 @@ export const fr: TranslationOverrides = {
         title: 'Voir comment les apps se connectent',
         body:
           'Cartographiez Deployments, Services et Ingress — repérez les pods en erreur, ouvrez les détails et passez des applications au graphe de dépendances.'
-      },
-      vpn: {
-        eyebrow: 'VPN',
-        title: 'Clusters privés, vos tunnels',
-        body:
-          'Chargez des profils OpenVPN / Pritunl / WireGuard, liez-les aux clusters et gardez plusieurs tunnels actifs.'
       },
       sparks: {
         eyebrow: 'Sparks',
@@ -806,7 +584,38 @@ export const fr: TranslationOverrides = {
     hiddenHint: 'Activez les sections dans Paramètres → Affichage → Disposition de la page Nœuds.',
     hotspots: 'Points chauds',
     hotspotsCount: '{{count}} insights',
-    topConsumers: 'Principaux consommateurs'
+    topConsumers: 'Principaux consommateurs',
+    usage: {
+      cpu: 'CPU',
+      memory: 'Mémoire',
+      pods: 'Emplacements de pods',
+      of: '/ {{capacity}}',
+      unavailable: 'Métriques indisponibles'
+    },
+    charts: {
+      pods: 'Statut des pods',
+      running: 'En cours',
+      pending: 'En attente',
+      failed: 'En échec',
+      noMetrics: 'Aucune métrique disponible pour ces nœuds',
+      historyRange: 'Historique',
+      range1h: '1 h',
+      range6h: '6 h',
+      range24h: '24 h',
+      cpuHistory: 'CPU dans le temps',
+      memoryHistory: 'Mémoire dans le temps',
+      historyHint: 'Taux d\'occupation de chaque nœud. Survolez pour les valeurs, cliquez sur une ligne pour ouvrir le nœud.',
+      noHistory: 'L\'historique nécessite Prometheus avec node-exporter.',
+      utilization: 'Utilisation par nœud',
+      utilizationHint: 'CPU et mémoire sur l\'allouable, disque le plus plein. Cliquez sur un nœud pour l\'ouvrir.',
+      busiestOf: 'Les {{count}} nœuds les plus chargés sur {{total}}. Cliquez sur un nœud pour l\'ouvrir.',
+      cpuShort: 'CPU',
+      memoryShort: 'Mémoire',
+      diskShort: 'Disque',
+      podsOfCapacity: '{{count}} / {{capacity}}',
+      podCapacity: 'Capacité de pods utilisée',
+      clickPods: 'Cliquez sur un statut pour ouvrir les Pods.'
+    }
   },
   clusterOverview: {
     title: 'Présentation du cluster',
@@ -872,60 +681,6 @@ export const fr: TranslationOverrides = {
     hpaList: 'Autoscalers de pods horizontaux',
     noHpas: 'Aucun HPA défini'
   },
-  clustersHub: {
-    brandEyebrow: 'MagicLens',
-    title: 'Groupes',
-    subtitle: 'Ajoutez, connectez et gérez tous les clusters Kubernetes à partir d\'un seul endroit.',
-    add: 'Ajouter un cluster',
-    addFirst: 'Ajoutez votre premier cluster',
-    statTotal: 'Total',
-    statConnected: 'Connecté',
-    statFavorites: 'Favoris',
-    statIssues: 'A besoin d\'attention',
-    searchPlaceholder: 'Recherche par nom, contexte, point de terminaison, espace de noms, version…',
-    empty: 'Pas encore de clusters. Ajoutez votre premier cluster pour commencer.',
-    noMatch: 'Aucun cluster ne correspond à votre recherche ou filtre.',
-    filters: {
-      all: 'Tous',
-      favorites: 'Favoris',
-      connected: 'Connecté',
-      disconnected: 'Déconnecté',
-      error: 'Erreur',
-      recent: 'Récemment ouvert'
-    }
-  },
-  addCluster: {
-    title: 'Ajouter un cluster',
-    detected: 'Détecté sur cette machine',
-    rescan: 'Nouvelle analyse',
-    scanPath: 'Numérisation : {{path}}',
-    mergeExisting: 'Fusionner les doublons dans la liste',
-    mergeNone: 'Aucun doublon dans votre liste de clusters.',
-    mergeDone: 'Fusion de {{groups}} groupe(s), suppression de {{removed}}.',
-    modeFile: 'Choisissez le fichier kubeconfig',
-    modePaste: 'Coller kubeconfig YAML',
-    modeFolder: 'Scanner un dossier',
-    chooseFile: 'Choisissez le fichier...',
-    chooseFolder: 'Choisissez le dossier à analyser...',
-    pastePlaceholder: 'Collez kubeconfig YAML ici',
-    parse: 'Analyser',
-    uniqueContexts: '{{count}} contexte(s) unique(s)',
-    mergedHint: '({{count}} fusionné à partir de configurations en double)',
-    alreadyInList: '{{count}} déjà dans votre liste de clusters',
-    selectAllNew: 'Sélectionnez tous les nouveaux',
-    tagMerged: 'Fusionné',
-    tagAlready: 'Déjà ajouté',
-    matches: 'correspond à "{{name}}"',
-    dupSkip: 'Passer (existe déjà)',
-    dupRename: 'Ajouter avec un nouveau nom',
-    newNamePlaceholder: 'Nouveau nom d\'affichage',
-    noneToAdd: 'Rien à ajouter : les doublons sont configurés pour être ignorés ou rien n\'est sélectionné.',
-    skipped: '{{count}} cluster(s) ignoré(s) – déjà dans votre liste.',
-    added: 'Ajout de {{count}} cluster(s).',
-    addCount: 'Ajouter {{count}} cluster(s)',
-    allAlready:
-      'Tous les contextes détectés sont déjà dans votre liste de clusters. Choisissez « Ajouter avec un nouveau nom » pour conserver une deuxième copie.'
-  },
   clusterActions: {
     open: 'Ouvrir',
     disconnect: 'Déconnecter',
@@ -989,7 +744,6 @@ export const fr: TranslationOverrides = {
     disconnectedTitle: 'Cluster déconnecté',
     disconnectedBody: 'Connectez-vous pour charger les espaces de noms et les ressources de ce cluster.',
     connect: 'Connecter',
-    connectingVpn: 'Connexion VPN…',
     connecting: 'De liaison…'
   },
   clusterAdd: {
@@ -1019,10 +773,14 @@ export const fr: TranslationOverrides = {
     apiSettings: 'Paramètres de l\'API',
     hideApiSettings: 'Masquer les paramètres de l\'API',
     continueOffline: 'Continuer hors ligne',
-    syncedToast: '{{kubeconfigs}} contexte(s) de cluster synchronisés et {{vpn}} profil(s) VPN',
+    syncedToast: '{{kubeconfigs}} contexte(s) de cluster synchronisés',
     syncFailedToast: 'Je suis connecté, mais la synchronisation a échoué : {{error}}'
   },
   search: {
+    all: 'Tout',
+    navigate: 'Naviguer',
+    open: 'Ouvrir',
+    close: 'Fermer',
     placeholder: 'Rechercher des clusters, des pods…',
     searching: 'Recherche…',
     noResults: 'Aucun résultat',
@@ -1038,17 +796,15 @@ export const fr: TranslationOverrides = {
   onboarding: {
     title: 'Ressources qui vous sont attribuées',
     body:
-      'Choisissez les kubeconfigs d’organisation et les profils VPN à synchroniser avec cet appareil.',
+      'Choisissez les kubeconfigs d’organisation à synchroniser avec cet appareil.',
     syncSelected: 'Synchronisation sélectionnée sur cet appareil',
     notNow: 'Pas maintenant',
     kubeconfigs: 'Configurations Kube',
-    vpnProfiles: 'Profils VPN',
     empty: 'Aucune mission pour l\'instant'
   },
   profile: {
     title: 'Profil',
     assignedClusters: 'Clusters attribués',
-    assignedVpn: 'Profils VPN attribués',
     syncAssignments: 'Synchroniser les affectations',
     adminConsole: 'Console d\'administration',
     updatePassword: 'Mettre à jour le mot de passe',
@@ -1057,7 +813,6 @@ export const fr: TranslationOverrides = {
     fullAccess: 'Accès complet',
     readOnly: 'Lecture seule',
     noClusters: 'Aucun cluster attribué pour l\'instant',
-    noVpn: 'Aucun profil VPN attribué',
     noNotifications: 'Aucune notification',
     currentPassword: 'Mot de passe actuel',
     newPassword: 'Nouveau mot de passe',
@@ -1072,7 +827,6 @@ export const fr: TranslationOverrides = {
       users: 'Utilisateurs',
       teams: 'Équipes',
       kubeconfigs: 'Configurations Kube',
-      vpn: 'VPN',
       permissions: 'Autorisations',
       invitations: 'Invitations',
       audit: 'Audit'

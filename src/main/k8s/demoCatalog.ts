@@ -171,7 +171,10 @@ function podsForApp(app: DemoApp): ResourceListItem[] {
         node: pending ? '-' : nodeName(i + app.name.length),
         qos: 'Burstable',
         cpuRequest: String(0.1 + (i % 3) * 0.1),
-        memoryRequest: String((128 + (i % 4) * 64) * 1024 * 1024)
+        memoryRequest: String((128 + (i % 4) * 64) * 1024 * 1024),
+        // Mix the three real-world shapes: limits set, requests only, nothing set.
+        cpuLimit: i % 3 === 0 ? String(1 + (i % 2)) : '',
+        memoryLimit: i % 3 === 2 ? '' : String((512 + (i % 4) * 256) * 1024 * 1024)
       },
       Math.max(1, app.ageDays - i)
     )

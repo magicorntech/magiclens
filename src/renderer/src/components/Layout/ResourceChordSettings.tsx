@@ -22,7 +22,8 @@ export function ResourceChordSettings(): React.JSX.Element {
 
   useEffect(() => {
     if (!listening) return
-    const length = listening.keys.length === 3 ? 3 : 2
+    const target = listening
+    const length = target.keys.length === 3 ? 3 : 2
 
     function onKeyDown(event: KeyboardEvent): void {
       event.preventDefault()
@@ -47,7 +48,7 @@ export function ResourceChordSettings(): React.JSX.Element {
         if (next.length === length) {
           const clash = chords.some(
             (other) =>
-              other.id !== listening.id &&
+              other.id !== target.id &&
               (chordKeysEqual(other.keys, next) ||
                 chordIsPrefix(other.keys, next) ||
                 chordIsPrefix(next, other.keys))
@@ -56,7 +57,7 @@ export function ResourceChordSettings(): React.JSX.Element {
             setError(t('settings.keyboard.chords.conflict'))
             return []
           }
-          upsert({ ...listening, keys: next })
+          upsert({ ...target, keys: next })
           setListeningId(null)
           setError(null)
           return []

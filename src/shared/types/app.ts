@@ -197,6 +197,8 @@ export interface DisplaySettings {
    * (default on).
    */
   workspaceDockMagnification: boolean
+  /** Turn Molly's colour ring around the Clusters / Sparks / Molly box in the sidebar (default on). */
+  sidebarHubGlow: boolean
   /** Show the connected namespace chip on sidebar cluster items (default on). */
   showClusterNamespace: boolean
   /**
@@ -249,6 +251,7 @@ export const defaultDisplaySettings: DisplaySettings = {
   showWorkspacesSection: true,
   showSidebarLogos: false,
   workspaceDockMagnification: true,
+  sidebarHubGlow: true,
   showClusterNamespace: true,
   navIconBrightness: 100,
   uiTypography: defaultUiTypography,

@@ -133,8 +133,8 @@ describe('performance cases', () => {
     expect(podMetricsRefetchInterval({ ...live, windowFocused: false })).toBe(false)
     expect(podMetricsRefetchInterval({ ...live, isConnected: false })).toBe(false)
     expect(podMetricsRefetchInterval({ ...live, paused: true })).toBe(false)
-    expect(podMetricsRefetchInterval({ ...live, interval: 'manual' })).toBe(5000)
-    expect(podMetricsRefetchInterval({ ...live, interval: 15000 })).toBe(5000)
+    expect(podMetricsRefetchInterval({ ...live, interval: 'manual' })).toBe(10_000)
+    expect(podMetricsRefetchInterval({ ...live, interval: 15000 })).toBe(10_000)
   })
 
   it('PC-07 a second pane of the same kind replaces the watch instead of adding one', () => {

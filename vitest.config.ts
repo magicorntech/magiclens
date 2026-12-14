@@ -7,7 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/shared/**/*.test.ts', 'src/renderer/src/**/*.test.ts', 'src/renderer/src/**/*.test.tsx'],
+    include: ['src/shared/**/*.test.ts', 'src/main/**/*.test.ts', 'src/renderer/src/**/*.test.ts', 'src/renderer/src/**/*.test.tsx'],
     setupFiles: ['src/shared/testSetup.ts']
   },
   resolve: {

@@ -18,7 +18,6 @@ export const ja: TranslationOverrides = {
     namespacesSelected: '{{count}} 個の名前空間',
     total: '合計',
     clusters: 'クラスター',
-    vpn: 'VPN',
     favorites: 'お気に入り',
     cancel: 'キャンセル',
     close: '閉じる'
@@ -27,9 +26,6 @@ export const ja: TranslationOverrides = {
     searchPlaceholder: 'クラスター、リソース、名前空間を検索…',
     manageClusters: 'クラスターを管理',
     clustersMeta: '{{total}} 合計 · {{connected}} 接続中',
-    vpnTooltip: 'VPN プロファイル（OpenVPN、Pritunl、WireGuard）',
-    vpnConnected: '接続済み · {{name}}',
-    vpnConnecting: '接続中 · {{name}}',
     searchFavorites: 'お気に入りを検索',
     searchWorkspaces: 'ワークスペースを検索…',
     noWorkspaceMatch: '一致するワークスペースはありません',
@@ -47,7 +43,6 @@ export const ja: TranslationOverrides = {
       general: '一般',
       updates: 'アップデート',
       display: '表示',
-      vpnExtensions: 'VPN 拡張機能',
       portForwarding: 'ポートフォワーディング',
       keyboard: 'キーボード',
       appearance: '外観',
@@ -209,10 +204,6 @@ export const ja: TranslationOverrides = {
           label: 'クラスターへ',
           description: 'クラスター一覧を開く'
         },
-        goToVpn: {
-          label: 'VPN へ',
-          description: 'VPN プロファイルページを開く'
-        },
         toggleSidebar: {
           label: 'サイドバーの切替',
           description: '左サイドバーを折りたたむ／展開する'
@@ -226,8 +217,6 @@ export const ja: TranslationOverrides = {
     },
     appearance: {
       intro: 'プリセットを選ぶか、独自のアクセントカラーを設定します。サイドバー、リソースメニュー、パネルはアクティブなテーマに従います。ライト／ダークはヘッダーの切替を使います。',
-      groupClassic: 'クラシック',
-      groupWorlds: 'ワールド — アニメ＆ヒーロー',
       customAccent: 'カスタムアクセント',
       customAccentHint: 'サイドバー、ボタン、ハイライト、チャートのアクセントに適用されます。',
       customSwatch: '独自のアクセントカラー',
@@ -236,6 +225,20 @@ export const ja: TranslationOverrides = {
       modeLight: 'ライト',
       modeDark: 'ダーク',
       modeSystem: 'システム',
+      themesTitle: 'テーマ',
+      themesHint: 'ライトとダークのテーマを1つずつ選びます。どちらを表示するかはモードで決まります。',
+      lightThemes: 'ライトテーマ',
+      darkThemes: 'ダークテーマ',
+      themeActive: '使用中',
+      themeUsedFor: '{{mode}}モードで使用',
+      customThemesTitle: 'カスタム',
+      customThemesHint: '{{mode}}モード用のアクセントと背景色。ステータスと文字の色はテーマのままです。',
+      presetCloud: 'ニュートラルな白と Lens ブルー。長時間でも読みやすい配色です。',
+      presetSlate: 'まぶしさを抑えたグレーと深い青。明るい部屋での終日利用に。',
+      presetLavender: '柔らかなバイオレットのライトテーマ。ステータス色は変わりません。',
+      presetMidnight: 'アプリアイコン由来の濃紺と Lens ブルー。',
+      presetGraphite: '青みのないニュートラルなチャコール。色はブランドとステータスだけに使います。',
+      presetOcean: '深いティールブルーとシアンのアクセント。夜間作業向けの落ち着いた背景。',
       colorTitle: 'カラー',
       colorHint: '{{mode}} モードで使われます。もう一方のパレットは上でモードを切り替えて編集します。'
     },
@@ -243,62 +246,6 @@ export const ja: TranslationOverrides = {
       platform: 'プラットフォーム',
       appTitle: 'マジックレンズ',
       appHint: 'デスクトップ Kubernetes クライアント — このインストールのバージョンとランタイムの詳細。'
-    },
-    vpnExtensions: {
-      intro: 'PIN + MFA トンネルに必要な VPN CLI ツールをインストールして確認します。OpenVPN Connect はサポートされません。',
-      platformLabel: '検出されたプラットフォーム: {{platform}}',
-      platformHint: {
-        darwin: 'macOS では Homebrew で OpenVPN / WireGuard CLI を入れます。Tunnelblick と WireGuard.app は任意の代替です。',
-        win32:
-          'Windows では winget で OpenVPN Community CLI と WireGuard を入れます（代替: Chocolatey/Scoop）。OpenVPN Connect は使わないでください。',
-        linux: 'Linux では配布パッケージ（apt/dnf/pacman/zypper）を優先します。失敗時は Homebrew にフォールバックします。',
-        other: 'この環境では自動インストールが制限される場合があります。下の手動コマンドを使ってください。'
-      },
-      statusTitle: '検出されたツール',
-      ready: '準備完了',
-      missing: '未検出',
-      rescan: 'ツールを再スキャン',
-      installTitle: 'MagicLens でインストール',
-      installHint: 'パスワード / UAC の確認が求められる場合があります。数分かかることがあります。',
-      installOpenVpn: 'OpenVPN CLI をインストール',
-      installWireGuard: 'WireGuard をインストール',
-      installSuccess: '{{tool}} をインストールしました',
-      installFailed: 'インストールに失敗しました',
-      packagesTitle: 'パッケージ / コマンド',
-      packagesHint: '手動インストール用にターミナルへコピーできます。',
-      manualTitle: '手動セットアップ手順',
-      manual: {
-        darwin: [
-          '必要なら https://brew.sh から Homebrew をインストールします。',
-          '実行: brew install openvpn',
-          '任意: brew install wireguard-tools',
-          '任意 GUI: brew install --cask tunnelblick または WireGuard.app',
-          'MagicLens を再起動し、PIN + MFA で再接続します。'
-        ],
-        win32: [
-          'PowerShell または Terminal を開きます。',
-          'Community OpenVPN をインストール（Connect ではない）: winget install -e --id OpenVPNTechnologies.OpenVPN',
-          'WireGuard をインストール: winget install -e --id WireGuard.WireGuard',
-          '代替: choco install openvpn -y  /  choco install wireguard -y',
-          'Program Files\\OpenVPN\\bin の openvpn.exe を検出できるよう MagicLens を再起動します。'
-        ],
-        linux: [
-          'Debian/Ubuntu: sudo apt-get install -y openvpn wireguard-tools',
-          'Fedora/RHEL: sudo dnf install -y openvpn wireguard-tools',
-          'Arch: sudo pacman -Sy openvpn wireguard-tools',
-          'または Homebrew: brew install openvpn wireguard-tools',
-          'MagicLens を再起動し、PIN + MFA で接続します。'
-        ],
-        other: [
-          'OS 向けの OpenVPN community CLI をインストールします。',
-          'WireGuard プロファイルを使う場合は wg-quick を入れます。',
-          'MagicLens を再起動して再接続します。'
-        ]
-      },
-      connectNote: 'ツールの準備ができたら VPN ページに戻り接続してください。不足時は接続時に自動インストールも試します。',
-      copyCmd: 'コピー',
-      copied: 'クリップボードにコピーされました',
-      copyFailed: 'コピーに失敗しました'
     },
     subtitle: 'MagicLens の設定',
     navGroups: {
@@ -309,7 +256,6 @@ export const ja: TranslationOverrides = {
       general: '言語、更新頻度、kubeconfig スキャン パス、クラスター ハウスキーピング。',
       updates: 'MagicLens がアップデートを確認してインストールする方法を制御します。',
       display: '詳細が開く場所、ターミナル/YAML がドッキングする場所、サイドバーに表示される内容。',
-      vpnExtensions: 'VPN プロファイルで使用される OpenVPN および WireGuard ヘルパーをインストールまたは修復します。',
       portForwarding: 'すべてのクラスターの開いているポートフォワードを確認し、アイドル状態のフォワードが閉じるまでの時間を設定します。',
       keyboard: 'グローバル ショートカットをカスタマイズします。競合するバインディングは自動的に交換されます。',
       appearance: 'アプリ全体のライト/ダーク モードとカラー テーマ。',
@@ -376,157 +322,6 @@ export const ja: TranslationOverrides = {
         'フリーズ報告時は最新の diagnostics-*.json（と必要なら .dmp）を添付してください。'
     }
   },
-  vpn: {
-    brandEyebrow: 'MagicLens',
-    title: 'VPN',
-    heroSubtitle: 'プライベートクラスターとリモートアクセスのためのセキュアトンネル。',
-    heroEyebrow: 'セキュアトンネル',
-    status: {
-      connected: '接続済み',
-      connecting: '接続中',
-      error: 'エラー',
-      disconnected: '未接続'
-    },
-    tunnelsUp: '{{count}} 本のトンネル稼働中',
-    noActiveProfile: 'アクティブなプロファイルなし',
-    disconnect: '切断',
-    connect: '接続',
-    edit: '編集',
-    disconnectedToast: '切断しました',
-    connectedToast: '接続しました',
-    openedExternalToast: 'システムの VPN アプリで開きました',
-    connectFailed: '接続に失敗しました',
-    removedToast: '削除しました',
-    noToolsTitle: 'VPN ツールが見つかりません',
-    noToolsDesc:
-      'PIN + MFA には OpenVPN Community CLI（または WireGuard ツール）が必要です。設定 → VPN 拡張機能でインストールするか、手動手順に従ってください。OpenVPN Connect は未対応です。',
-    openVpnExtensions: 'VPN 拡張機能',
-    connectHelpTitle: '接続できませんでした',
-    connectHelpDesc: 'ツール不足やインストール失敗の場合は、VPN 拡張機能を開いて OpenVPN / WireGuard の導入と OS 別手順を確認してください。',
-    profilesTitle: 'VPN プロファイル',
-    addToStart: '設定を追加して開始',
-    filteredCount: '{{filtered}} / {{total}}',
-    searchPlaceholder: 'プロファイルを検索…',
-    addFile: 'ファイルを追加',
-    paste: '貼り付け',
-    refresh: '更新',
-    emptyDesc: '.ovpn または WireGuard .conf を追加',
-    chooseFile: 'ファイルを選択',
-    noMatch: '「{{query}}」に一致するプロファイルはありません',
-    live: '稼働中',
-    usernameNotSet: 'ユーザー名未設定',
-    noServerSet: 'サーバー未設定',
-    moreActions: 'その他の操作',
-    menu: {
-      editProfile: 'プロファイルを編集',
-      revealFile: 'ファイルを表示',
-      openExternally: '外部で開く',
-      delete: '削除'
-    },
-    draft: {
-      editTitle: 'VPN プロファイルを編集',
-      reviewTitle: 'VPN プロファイルを確認',
-      correctFields: '自動検出された項目を修正',
-      correctFieldsDesc: 'ユーザー名 / 組織 / サーバーは .ovpn から読み取られ、しばしば誤っています — 保存前に編集してください。',
-      name: '名前',
-      provider: 'プロバイダー',
-      username: 'ユーザー名',
-      usernameRequired: 'VPN ユーザー名を入力',
-      organization: '組織',
-      organizationPlaceholder: '組織名',
-      serverName: 'サーバー名',
-      serverHost: 'サーバーホスト',
-      protocol: 'プロトコル',
-      protocolPlaceholder: 'udp / tcp',
-      saveChanges: '変更を保存',
-      saveProfile: 'プロファイルを保存',
-      updated: 'プロファイルを更新しました',
-      updateFailed: '更新に失敗しました',
-      missingConfig: '設定がありません',
-      added: 'VPN プロファイルを追加しました',
-      providers: {
-        openvpn: 'OpenVPN (.ovpn)',
-        pritunl: 'Pritunl (.ovpn)',
-        wireguard: 'WireGuard (.conf)',
-        generic: '自動検出'
-      }
-    },
-    auth: {
-      title: '接続 · {{name}}',
-      pinMfaOnly: 'PIN + MFA のみ',
-      pinMfaDesc: 'ユーザー名 / サーバー / 組織はプロファイルから取得されます。誤りがあれば編集してください。',
-      user: 'ユーザー:',
-      server: 'サーバー:',
-      organization: '組織:',
-      notSetEdit: '未設定 — プロファイルを編集',
-      setUsernameFirst: '先に編集でユーザー名を設定するか、下に入力してください',
-      pin: 'PIN',
-      pinRequired: 'PIN を入力',
-      pinPlaceholder: 'VPN PIN',
-      mfa: 'MFA / OTP コード',
-      mfaRequired: 'MFA/OTP コードを入力',
-      mfaPlaceholder: '6桁のコード',
-      editFields: 'プロファイル項目を編集'
-    },
-    pasteModal: {
-      title: 'VPN 設定を貼り付け',
-      namePlaceholder: 'オフィス VPN',
-      config: '設定',
-      configPlaceholder: '.ovpn または WireGuard 設定を貼り付け',
-      continue: '続行 — 項目を確認'
-    },
-    panel: {
-      connectionStatus: '接続状態',
-      healthyTunnel: '正常なトンネル',
-      verifying: '接続済み — 確認中',
-      connecting: '接続中…',
-      error: 'エラー',
-      disconnected: '未接続',
-      tunnel: 'VPN トンネル',
-      opening: '開いています…',
-      server: 'VPN サーバー',
-      privateNetwork: 'プライベートネットワーク',
-      clusterEndpoints: 'クラスターエンドポイント',
-      local: 'ローカル',
-      download: 'ダウンロード',
-      upload: 'アップロード',
-      total: '合計 {{size}}',
-      checkProcess: 'VPN プロセスが実行中',
-      checkInterface: 'IP 付きトンネルインターフェース',
-      checkTraffic: 'トラフィックが流れている',
-      falsePositive: '接続済みと表示されていますがトンネル IP がまだありません — ルートが確立されるまでプライベートクラスターはタイムアウトします。',
-      providerLine: 'プロバイダー: {{provider}}',
-      connectedAgo: '{{uptime}} 前に接続',
-      connectionFailed: '接続に失敗しました'
-    },
-    session: {
-      titleForCluster: '{{cluster}} の VPN',
-      titleConnect: 'VPN 接続 · {{name}}',
-      alertTitle: 'VPN セッション',
-      pinKnownDesc: 'PIN は約 5 時間記憶されます。トンネルを開始するには新しい MFA コードを入力してください。接続後、トンネルが稼働中はクラスター切替で再入力を求めません。',
-      pinUnknownDesc: 'VPN ごとに一度認証します。MagicLens はトンネルを維持します（Pritunl と同様）。約 5 時間はクラスター切替で再ログイン不要です。',
-      profile: 'プロファイル:',
-      user: 'ユーザー:',
-      pin: 'PIN',
-      pinPlaceholder: 'VPN PIN',
-      mfa: 'MFA / OTP',
-      mfaPlaceholder: '6桁のコード',
-      connectContinue: '接続して続行'
-    },
-    badge: {
-      missing: 'VPN なし',
-      missingTooltip: 'リンクされた VPN プロファイルが見つかりません — クラスター編集で再割り当て',
-      connected: 'VPN 接続済み · {{name}}',
-      connecting: 'VPN 接続中 · {{name}}',
-      autoConnect: '自動接続 · {{name}}'
-    },
-    clusterLink: {
-      title: 'VPN プロファイル（自動接続）',
-      placeholder: 'VPN なし — 手動で接続',
-      empty: '先に VPN ページでプロファイルを追加してください',
-      hint: 'このクラスタータブに切り替えると MagicLens がこの VPN に自動接続します。PIN と MFA は初回成功後、その日のうちプロファイルごとに記憶されます。'
-    }
-  },
   tour: {
     skip: 'スキップ',
     back: '戻る',
@@ -540,7 +335,7 @@ export const ja: TranslationOverrides = {
       welcome: {
         eyebrow: 'ようこそ',
         title: 'Kubernetes 向け MagicLens',
-        body: 'クラスター、リソース、VPN、ログ、ターミナルを一箇所で管理する高速デスクトップクライアント — オフラインファースト。'
+        body: 'クラスター、リソース、ログ、ターミナルを一箇所で管理する高速デスクトップクライアント — オフラインファースト。'
       },
       clusters: {
         eyebrow: 'クラスター',
@@ -566,11 +361,6 @@ export const ja: TranslationOverrides = {
         eyebrow: 'トポロジー',
         title: 'アプリのつながりを可視化',
         body: 'Deployment / Service / Ingress を一枚のグラフに — 異常 Pod を見つけ、詳細を開き、アプリから依存関係マップへ移動。'
-      },
-      vpn: {
-        eyebrow: 'VPN',
-        title: 'プライベートクラスターとトンネル',
-        body: 'OpenVPN / Pritunl / WireGuard を追加しクラスターに紐づけ、タブ切替中も複数トンネルを維持。'
       },
       sparks: {
         eyebrow: 'Sparks',
@@ -759,7 +549,38 @@ export const ja: TranslationOverrides = {
     hiddenHint: '[設定] → [表示] → [ノード] ページ レイアウトのセクションを有効にします。',
     hotspots: 'ホットスポット',
     hotspotsCount: '{{count}} 件の分析情報',
-    topConsumers: '上位消費者'
+    topConsumers: '上位消費者',
+    usage: {
+      cpu: 'CPU',
+      memory: 'メモリ',
+      pods: 'Pod スロット',
+      of: '/ {{capacity}}',
+      unavailable: 'メトリクスを利用できません'
+    },
+    charts: {
+      pods: 'Pod のステータス',
+      running: '実行中',
+      pending: '保留中',
+      failed: '失敗',
+      noMetrics: 'これらのノードのメトリクスはありません',
+      historyRange: '履歴',
+      range1h: '1時間',
+      range6h: '6時間',
+      range24h: '24時間',
+      cpuHistory: 'CPU の推移',
+      memoryHistory: 'メモリの推移',
+      historyHint: '各ノードの使用率。値はホバーで表示、線をクリックするとノードを開きます。',
+      noHistory: '履歴には node-exporter 付きの Prometheus が必要です。',
+      utilization: 'ノード別の使用率',
+      utilizationHint: '割り当て可能量に対する CPU とメモリ、最も使用率の高いディスク。ノードをクリックで開きます。',
+      busiestOf: '{{total}} ノード中、負荷の高い上位 {{count}} 件。ノードをクリックで開きます。',
+      cpuShort: 'CPU',
+      memoryShort: 'メモリ',
+      diskShort: 'ディスク',
+      podsOfCapacity: '{{count}} / {{capacity}}',
+      podCapacity: 'Pod 容量の使用率',
+      clickPods: 'ステータスをクリックすると Pods を開きます。'
+    }
   },
   clusterOverview: {
     title: 'クラスターの概要',
@@ -824,59 +645,6 @@ export const ja: TranslationOverrides = {
     hpaList: '水平ポッドオートスケーラー',
     noHpas: 'HPA が定義されていません'
   },
-  clustersHub: {
-    brandEyebrow: 'MagicLens',
-    title: 'クラスター',
-    subtitle: 'すべての Kubernetes クラスターを 1 か所から追加、接続、管理します。',
-    add: 'クラスターの追加',
-    addFirst: '最初のクラスターを追加します',
-    statTotal: '合計',
-    statConnected: '接続済み',
-    statFavorites: 'お気に入り',
-    statIssues: '注意が必要です',
-    searchPlaceholder: '名前、コンテキスト、エンドポイント、名前空間、バージョンなどで検索します。',
-    empty: 'まだクラスターは発生していません。最初のクラスターを追加して開始します。',
-    noMatch: '検索またはフィルターに一致するクラスターはありません。',
-    filters: {
-      all: '全て',
-      favorites: 'お気に入り',
-      connected: '接続済み',
-      disconnected: '切断されました',
-      error: 'エラー',
-      recent: '最近オープンした'
-    }
-  },
-  addCluster: {
-    title: 'クラスターの追加',
-    detected: 'このマシンで検出されました',
-    rescan: '再スキャン',
-    scanPath: 'スキャン中: {{パス}}',
-    mergeExisting: 'リスト内の重複をマージする',
-    mergeNone: 'クラスターリストに重複はありません。',
-    mergeDone: '{{groups}} グループを結合し、{{removed}} を削除しました。',
-    modeFile: 'kubeconfig ファイルを選択します',
-    modePaste: 'kubeconfig YAML を貼り付けます',
-    modeFolder: 'フォルダーをスキャンする',
-    chooseFile: 'ファイルを選択してください...',
-    chooseFolder: 'スキャンするフォルダーを選択してください...',
-    pastePlaceholder: 'ここにkubeconfig YAMLを貼り付けます',
-    parse: '解析する',
-    uniqueContexts: '{{count}} 個の一意のコンテキスト',
-    mergedHint: '(重複した構成から {{count}} 個がマージされました)',
-    alreadyInList: '{{count}} はすでにクラスタ リストにあります',
-    selectAllNew: 'すべて新規を選択',
-    tagMerged: '合併しました',
-    tagAlready: 'すでに追加されています',
-    matches: '「{{名前}}」に一致します',
-    dupSkip: 'スキップ（すでに存在します）',
-    dupRename: '新しい名前で追加',
-    newNamePlaceholder: '新しい表示名',
-    noneToAdd: '追加するものはありません - 重複はスキップするように設定されているか、何も選択されていません。',
-    skipped: '{{count}} 個のクラスターがスキップされました — すでにリストにあります。',
-    added: '{{count}} 個のクラスターを追加しました。',
-    addCount: '{{count}} 個のクラスタを追加します',
-    allAlready: '検出されたすべてのコンテキストはすでにクラスター リストに含まれています。 2 番目のコピーを保存するには、「新しい名前で追加」を選択します。'
-  },
   clusterActions: {
     open: '開ける',
     disconnect: '切断する',
@@ -937,7 +705,6 @@ export const ja: TranslationOverrides = {
     disconnectedTitle: 'クラスターが切断されました',
     disconnectedBody: '接続して、このクラスターの名前空間とリソースを読み込みます。',
     connect: '接続する',
-    connectingVpn: 'VPN を接続中…',
     connecting: '接続中…'
   },
   clusterAdd: {
@@ -967,10 +734,14 @@ export const ja: TranslationOverrides = {
     apiSettings: 'API設定',
     hideApiSettings: 'API設定を非表示にする',
     continueOffline: 'オフラインで続行',
-    syncedToast: '同期された {{kubeconfigs}} クラスタ コンテキストと {{vpn}} VPN プロファイル',
+    syncedToast: '同期された {{kubeconfigs}} クラスタ コンテキスト',
     syncFailedToast: 'サインインしましたが、同期に失敗しました: {{error}}'
   },
   search: {
+    all: 'すべて',
+    navigate: '移動',
+    open: '開く',
+    close: '閉じる',
     placeholder: 'クラスター、ポッドを検索…',
     searching: '検索中…',
     noResults: '結果はありません',
@@ -984,17 +755,15 @@ export const ja: TranslationOverrides = {
   },
   onboarding: {
     title: 'あなたに割り当てられたリソース',
-    body: 'このデバイスと同期する組織の kubeconfig と VPN プロファイルを選択します。',
+    body: 'このデバイスと同期する組織の kubeconfig を選択します。',
     syncSelected: '選択されたデバイスをこのデバイスに同期します',
     notNow: '今じゃない',
     kubeconfigs: 'Kubeconfig',
-    vpnProfiles: 'VPN プロファイル',
     empty: 'まだ割り当てはありません'
   },
   profile: {
     title: 'プロフィール',
     assignedClusters: '割り当てられたクラスター',
-    assignedVpn: '割り当てられたVPNプロファイル',
     syncAssignments: '同期割り当て',
     adminConsole: '管理コンソール',
     updatePassword: 'パスワードを更新する',
@@ -1003,7 +772,6 @@ export const ja: TranslationOverrides = {
     fullAccess: 'フルアクセス',
     readOnly: '読み取り専用',
     noClusters: 'まだクラスターが割り当てられていません',
-    noVpn: 'VPN プロファイルが割り当てられていません',
     noNotifications: '通知はありません',
     currentPassword: '現在のパスワード',
     newPassword: '新しいパスワード',
@@ -1018,7 +786,6 @@ export const ja: TranslationOverrides = {
       users: 'ユーザー',
       teams: 'チーム',
       kubeconfigs: 'Kubeconfig',
-      vpn: 'VPN',
       permissions: '権限',
       invitations: '招待状',
       audit: '監査'

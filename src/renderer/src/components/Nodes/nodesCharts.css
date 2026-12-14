@@ -1,0 +1,222 @@
+/* Nodes page charts (NodesFleetCharts). ECharts draws the plots; these rules style the cards,
+   the range control and the HTML pod-status bar. Colors are theme tokens only. */
+
+.ml-nodes-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  align-items: stretch;
+}
+
+.ml-nodes-charts__toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ml-nodes-charts__toolbar-label {
+  font-size: 11px;
+  color: var(--ml-text-muted);
+}
+
+.ml-nodes-chart {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--ml-border-secondary);
+  background: var(--ml-bg-container);
+}
+
+.ml-nodes-chart__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ml-nodes-chart__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ml-text);
+}
+
+.ml-nodes-chart__hint {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--ml-text-muted);
+}
+
+.ml-nodes-chart__stat {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ml-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ml-nodes-chart__empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ml-text-muted);
+  text-align: center;
+}
+
+/* —— Pod status —— */
+.ml-nodes-pods {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 6px;
+}
+
+.ml-nodes-pods__bar {
+  display: flex;
+  gap: 2px; /* surface gap between segments */
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ml-nodes-pods__bar:focus-visible,
+.ml-nodes-pods__item:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 2px;
+}
+
+.ml-nodes-pods__seg {
+  min-width: 4px;
+  border-radius: 2px;
+  transition: filter 0.12s ease;
+}
+
+.ml-nodes-pods__bar:hover .ml-nodes-pods__seg {
+  filter: brightness(1.08);
+}
+
+.ml-nodes-pods__seg--running,
+.ml-nodes-pods__dot--running {
+  background: var(--ml-status-success-solid);
+}
+
+.ml-nodes-pods__seg--pending,
+.ml-nodes-pods__dot--pending {
+  background: var(--ml-status-info-solid);
+}
+
+.ml-nodes-pods__seg--failed,
+.ml-nodes-pods__dot--failed {
+  background: var(--ml-status-danger-solid);
+}
+
+.ml-nodes-pods__seg--empty {
+  background: var(--ml-bg-hover);
+}
+
+.ml-nodes-pods__legend {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-nodes-pods__item {
+  display: grid;
+  grid-template-columns: 8px 1fr auto 44px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--ml-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.ml-nodes-pods__item:hover {
+  background: var(--ml-bg-hover);
+}
+
+.ml-nodes-pods__item.is-zero {
+  color: var(--ml-text-muted);
+}
+
+.ml-nodes-pods__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.ml-nodes-pods__item.is-zero .ml-nodes-pods__dot {
+  opacity: 0.45;
+}
+
+.ml-nodes-pods__label {
+  font-size: 12px;
+}
+
+.ml-nodes-pods__count {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-nodes-pods__share {
+  font-size: 11px;
+  color: var(--ml-text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-nodes-pods__capacity {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px 0;
+  border-top: 1px solid var(--ml-border-secondary);
+  font-size: 11px;
+  color: var(--ml-text-muted);
+}
+
+.ml-nodes-pods__capacity-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ml-bg-hover);
+  overflow: hidden;
+}
+
+.ml-nodes-pods__capacity-track span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ml-chart-1);
+}
+
+.ml-nodes-pods__capacity strong {
+  color: var(--ml-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+  .ml-nodes-charts {
+    grid-template-columns: 1fr;
+  }
+}

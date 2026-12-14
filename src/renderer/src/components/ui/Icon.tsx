@@ -1,5 +1,5 @@
 import type { LucideIcon, LucideProps } from 'lucide-react'
-import { iconSize, iconStroke } from '../../design-system/tokens'
+import { iconSize, iconStrokeFor } from '../../design-system/tokens'
 
 export type IconVariant = 'default' | 'toolbar' | 'action' | 'detail' | 'micro'
 
@@ -19,21 +19,23 @@ const VARIANT_SIZE: Record<IconVariant, number> = {
   micro: iconSize.micro
 }
 
-/** Lucide-only icon wrapper — consistent size, stroke, and theme color inheritance. */
+/** Lucide-only icon wrapper: consistent size, a size-matched stroke (iconStrokeFor), theme color.
+ *  Don't pass a thinner strokeWidth to small icons; it is what made them look faded. */
 export function Icon({
   icon: Lucide,
   size,
   variant = 'default',
-  strokeWidth = iconStroke,
+  strokeWidth,
   strokeLinecap = 'round',
   strokeLinejoin = 'round',
   color = 'currentColor',
   ...props
 }: IconProps): React.JSX.Element {
+  const px = size ?? VARIANT_SIZE[variant]
   return (
     <Lucide
-      size={size ?? VARIANT_SIZE[variant]}
-      strokeWidth={strokeWidth}
+      size={px}
+      strokeWidth={strokeWidth ?? iconStrokeFor(px)}
       strokeLinecap={strokeLinecap}
       strokeLinejoin={strokeLinejoin}
       color={color}

@@ -12,6 +12,7 @@ interface UpdateStoreState {
   skip: () => Promise<void>
   remindLater: () => Promise<void>
   openReleasePage: () => Promise<void>
+  moveToApplications: () => Promise<void>
   saveSettings: (patch: Partial<UpdateSettings>) => Promise<void>
 }
 
@@ -54,6 +55,10 @@ export const useUpdateStore = create<UpdateStoreState>()((set, get) => ({
 
   openReleasePage: async () => {
     await window.api.update.openReleasePage()
+  },
+
+  moveToApplications: async () => {
+    await window.api.update.moveToApplications()
   },
 
   saveSettings: async (patch) => {

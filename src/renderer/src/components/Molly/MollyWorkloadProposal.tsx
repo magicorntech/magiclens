@@ -161,7 +161,7 @@ function MollyWorkloadKindProposal({
 
   function openProposedAction(): void {
     if (!allowed) return
-    void workload.handleAction(proposal.action)
+    void workload.handleAction(actionId)
   }
 
   if (proposal.action === 'apply') {

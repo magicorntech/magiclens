@@ -7,7 +7,7 @@
   padding: 20px 20px 16px;
   gap: 12px;
   overflow: hidden;
-  background: var(--ml-bg-layout, #f4f6f8);
+  background: var(--ml-bg-layout);
 }
 
 .ml-topo-page > :not(.ml-hub-glow) {
@@ -122,27 +122,420 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   overflow: hidden;
 }
 
 .ml-topo-apps-toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   flex-shrink: 0;
 }
 
+.ml-topo-apps-search {
+  flex: 0 1 280px;
+  min-width: 180px;
+}
+
 .ml-topo-apps-count {
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-topo-apps-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ml-text) 3%, transparent);
+}
+
+.ml-topo-apps-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ml-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-topo-apps-filter:hover {
+  color: var(--ml-text);
+  background: color-mix(in srgb, var(--ml-text) 5%, transparent);
+}
+
+.ml-topo-apps-filter.is-on {
+  color: var(--ml-text);
+  background: var(--ml-bg-elevated);
+  box-shadow: var(--ml-shadow-sm);
+}
+
+.ml-topo-apps-filter:focus-visible {
+  outline: none;
+  box-shadow: var(--ml-focus-ring);
+}
+
+.ml-topo-apps-filter__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ml-status-neutral-solid);
+}
+
+.ml-topo-apps-filter.is-healthy .ml-topo-apps-filter__dot {
+  background: var(--ml-status-success-solid);
+}
+
+.ml-topo-apps-filter.is-degraded .ml-topo-apps-filter__dot {
+  background: var(--ml-status-warning-solid);
+}
+
+.ml-topo-apps-filter.is-error .ml-topo-apps-filter__dot {
+  background: var(--ml-status-danger-solid);
+}
+
+.ml-topo-apps-filter__count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text-tertiary);
+  background: color-mix(in srgb, var(--ml-text) 6%, transparent);
 }
 
 .ml-topo-apps {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  align-content: flex-start;
-  padding-right: 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: 2px 4px 12px 2px;
+}
+
+/* —— Application card —— */
+@keyframes ml-topo-app-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ml-topo-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 12px;
+  background: var(--ml-bg-container);
+  color: var(--ml-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: ml-topo-app-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: var(--ml-topo-app-delay, 0ms);
+  transition:
+    border-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-topo-app.is-degraded {
+  border-color: color-mix(in srgb, var(--ml-status-warning-solid) 40%, var(--ml-border-secondary));
+}
+
+.ml-topo-app.is-error {
+  border-color: color-mix(in srgb, var(--ml-status-danger-solid) 45%, var(--ml-border-secondary));
+}
+
+.ml-topo-app.is-ungrouped {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--ml-text) 2%, transparent);
+}
+
+.ml-topo-app:hover {
+  border-color: color-mix(in srgb, var(--ml-primary) 45%, var(--ml-border-secondary));
+  box-shadow: var(--ml-shadow-md);
+  transform: translateY(-2px);
+}
+
+.ml-topo-app:focus-visible {
+  outline: none;
+  box-shadow: var(--ml-focus-ring);
+}
+
+.ml-topo-app__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ml-topo-app__avatar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--ml-primary);
+  background: color-mix(in srgb, var(--ml-primary) 12%, transparent);
+}
+
+.ml-topo-app.is-ungrouped .ml-topo-app__avatar {
+  color: var(--ml-text-tertiary);
+  background: color-mix(in srgb, var(--ml-text) 6%, transparent);
+}
+
+.ml-topo-app__titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ml-topo-app__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.ml-topo-app__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-topo-app__replicas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ml-topo-app__label {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-topo-app__pips {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ml-topo-app__pip {
+  flex: 1;
+  max-width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ml-text) 10%, transparent);
+}
+
+.ml-topo-app__pip.is-ready {
+  background: var(--ml-status-success-solid);
+}
+
+.ml-topo-app__bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ml-text) 10%, transparent);
+}
+
+.ml-topo-app__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ml-status-success-solid);
+  transition: width 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-topo-app__scaled {
+  flex: 1;
+  font-size: 11px;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-topo-app__count {
+  flex-shrink: 0;
+  font-family: var(--ml-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text);
+}
+
+.ml-topo-app__count.is-short {
+  color: var(--ml-status-warning-fg);
+}
+
+.ml-topo-app__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ml-topo-app__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px 0 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text-secondary);
+  background: color-mix(in srgb, var(--kind, var(--ml-text-tertiary)) 11%, transparent);
+}
+
+.ml-topo-app__kind svg {
+  color: var(--kind, var(--ml-text-tertiary));
+}
+
+.ml-topo-app__kind-count {
+  font-weight: 600;
+  color: var(--ml-text);
+}
+
+.ml-topo-app__ports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ml-topo-app__port {
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 5px;
+  font-family: var(--ml-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-topo-app__more {
+  font-size: 11px;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-topo-app__problems {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ml-status-danger-bg);
+}
+
+.ml-topo-app__problem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ml-status-danger-fg);
+}
+
+.ml-topo-app__problems.is-degraded {
+  background: var(--ml-status-warning-bg);
+}
+
+.ml-topo-app__problem.is-degraded {
+  color: var(--ml-status-warning-fg);
+}
+
+.ml-topo-app__problem svg {
+  flex-shrink: 0;
+}
+
+.ml-topo-app__problem-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ml-font-mono, ui-monospace, monospace);
+}
+
+.ml-topo-app__problem-detail {
+  flex-shrink: 0;
+  color: var(--ml-text-secondary);
+}
+
+.ml-topo-app__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--ml-border-secondary);
+  font-size: 11px;
+  color: var(--ml-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-topo-app__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ml-primary);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-topo-app:hover .ml-topo-app__open,
+.ml-topo-app:focus-visible .ml-topo-app__open {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-topo-app {
+    animation: none;
+  }
+
+  .ml-topo-app:hover {
+    transform: none;
+  }
+
+  .ml-topo-app__open {
+    transition: none;
+  }
 }
 
 .ml-topo-resources {
@@ -158,19 +551,19 @@
   min-height: 0;
   width: 100%;
   border: 1px solid var(--ml-border-secondary);
-  border-radius: 0;
-  background: var(--ml-bg-elevated);
-  transition: height 0.18s ease;
+  border-radius: 12px;
+  background: var(--ml-bg-container);
+  transition: height 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-topo-page__insights.is-open {
   height: 196px;
-  padding: 8px 10px 10px;
+  padding: 8px 12px 10px;
 }
 
 .ml-topo-page__insights.is-collapsed {
-  height: 36px;
-  padding: 0 8px;
+  height: 40px;
+  padding: 0 8px 0 12px;
 }
 
 .ml-topo-page__insights-head {
@@ -180,10 +573,6 @@
   gap: 6px;
   flex-shrink: 0;
   min-height: 28px;
-}
-
-.ml-topo-page__insights.is-open .ml-topo-page__insights-head {
-  justify-content: space-between;
 }
 
 .ml-topo-page__insights.is-collapsed .ml-topo-page__insights-head {
@@ -197,7 +586,7 @@
   gap: 6px;
   min-width: 0;
   font-size: 12.5px !important;
-  font-weight: 550 !important;
+  font-weight: 600 !important;
 }
 
 .ml-topo-page__insights-count {
@@ -206,28 +595,28 @@
   justify-content: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
-  border-radius: 0;
-  font-size: 10px;
-  font-weight: 550;
-  color: var(--ml-text-secondary);
-  background: color-mix(in srgb, var(--ml-text) 8%, transparent);
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-status-warning-fg);
+  background: var(--ml-status-warning-bg);
 }
-
 
 .ml-topo-page__insights-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   border: none;
-  border-radius: 0;
+  border-radius: 8px;
   background: transparent;
   color: var(--ml-text-tertiary);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-topo-page__insights-toggle:hover {
@@ -235,11 +624,20 @@
   color: var(--ml-text);
 }
 
+.ml-topo-page__insights-toggle:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 1px;
+}
+
 .ml-topo-page__insights-body {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  margin-top: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  align-content: start;
+  gap: 6px;
+  margin-top: 6px;
 }
 
 .ml-topo-page__insights-empty {
@@ -248,32 +646,52 @@
 }
 
 .ml-topo-insight {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--ml-border-secondary);
+  --tone: var(--ml-status-info-solid);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 8px 22px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--tone) 6%, var(--ml-bg-container));
   cursor: pointer;
+  transition: border-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.ml-topo-insight:last-child {
-  border-bottom: none;
+.ml-topo-insight::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.ml-topo-insight:hover {
+  border-color: color-mix(in srgb, var(--tone) 45%, var(--ml-border-secondary));
+}
+
+.ml-topo-insight--warning {
+  --tone: var(--ml-status-warning-solid);
+}
+
+.ml-topo-insight--error {
+  --tone: var(--ml-status-danger-solid);
 }
 
 .ml-topo-insight__title {
+  display: block;
   font-size: 12px;
   font-weight: 600;
-  display: block;
+  color: var(--ml-text);
 }
 
 .ml-topo-insight__detail {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--ml-text-secondary);
-}
-
-.ml-topo-insight--error .ml-topo-insight__title {
-  color: var(--ml-status-error-fg, #d94c4c);
-}
-
-.ml-topo-insight--warning .ml-topo-insight__title {
-  color: var(--ml-status-warning-fg, #d4a017);
 }
 
 .ml-topo-canvas {
@@ -281,9 +699,11 @@
   flex: 1;
   min-height: 420px;
   border: 1px solid var(--ml-border-secondary);
-  border-radius: 0;
+  border-radius: 14px;
   overflow: hidden;
-  background: var(--ml-bg-container);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ml-primary) 5%, transparent), transparent 60%),
+    var(--ml-bg-container);
 }
 
 .ml-topo-canvas .react-flow {
@@ -321,11 +741,11 @@
 .ml-topo-minimap {
   z-index: 5;
   overflow: hidden;
-  border-radius: 0;
-  border: 1px solid color-mix(in srgb, var(--ml-border-secondary) 70%, transparent);
-  background: color-mix(in srgb, var(--ml-bg-container) 28%, transparent) !important;
+  border-radius: 10px;
+  border: 1px solid var(--ml-border-secondary);
+  background: color-mix(in srgb, var(--ml-bg-elevated) 86%, transparent) !important;
   backdrop-filter: blur(8px);
-  box-shadow: none;
+  box-shadow: var(--ml-shadow-md);
 }
 
 .ml-topo-minimap .react-flow__minimap-svg {
@@ -334,8 +754,8 @@
 }
 
 .ml-topo-minimap .react-flow__minimap-mask {
-  fill: color-mix(in srgb, var(--ml-bg-layout) 35%, transparent);
   stroke: var(--ml-primary);
+  stroke-width: 2;
 }
 
 .ml-topo-empty,
@@ -353,115 +773,604 @@
   pointer-events: none;
 }
 
+/* —— Node cards —— */
+@keyframes ml-topo-node-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .ml-topo-node {
-  width: 180px;
-  padding: 8px 10px;
-  border-radius: 0;
+  --kind: var(--ml-chart-1);
+  --state: var(--ml-text-tertiary);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 0 12px 0 10px;
   border: 1px solid var(--ml-border-secondary);
+  border-radius: 12px;
   background: var(--ml-bg-container);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--ml-shadow-sm);
   font-size: 12px;
   cursor: grab;
+  animation: ml-topo-node-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: var(--ml-topo-delay, 0ms);
+  transition:
+    border-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-topo-node--compact {
+  width: 212px;
+  height: 64px;
+}
+
+.ml-topo-node--workload {
+  width: 236px;
+  height: 78px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--kind) 9%, transparent), transparent 55%),
+    var(--ml-bg-container);
+}
+
+/* Kind identity: the icon tile colour, from the chart series. */
+.ml-topo-node--deployment,
+.ml-topo-node--statefulset,
+.ml-topo-kind--deployment,
+.ml-topo-kind--statefulset {
+  --kind: var(--ml-chart-1);
+}
+
+.ml-topo-node--replicaset {
+  --kind: color-mix(in srgb, var(--ml-chart-1) 60%, var(--ml-text-tertiary));
+}
+
+.ml-topo-node--pod,
+.ml-topo-kind--pod {
+  --kind: var(--ml-chart-8);
+}
+
+.ml-topo-node--service,
+.ml-topo-kind--service {
+  --kind: var(--ml-chart-7);
+}
+
+.ml-topo-node--ingress,
+.ml-topo-kind--ingress {
+  --kind: var(--ml-chart-2);
+}
+
+.ml-topo-node--configmap,
+.ml-topo-kind--configmap {
+  --kind: var(--ml-text-tertiary);
+}
+
+.ml-topo-kind--external {
+  --kind: var(--ml-chart-6);
+}
+
+.ml-topo-node--external {
+  --kind: var(--ml-chart-6);
+  border-style: dashed;
+}
+
+/* Health: dot + label, and a tinted card when something is wrong. */
+.ml-topo-node.is-healthy {
+  --state: var(--ml-status-success-solid);
+}
+
+.ml-topo-node.is-degraded {
+  --state: var(--ml-status-warning-solid);
+}
+
+.ml-topo-node.is-error {
+  --state: var(--ml-status-danger-solid);
+}
+
+.ml-topo-node.is-degraded,
+.ml-topo-node.is-error {
+  border-color: color-mix(in srgb, var(--state) 55%, var(--ml-border-secondary));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--state) 10%, transparent), transparent 60%),
+    var(--ml-bg-container);
+}
+
+.ml-topo-node:hover {
+  border-color: color-mix(in srgb, var(--kind) 55%, var(--ml-border-secondary));
+  box-shadow: var(--ml-shadow-md);
+  transform: translateY(-1px);
+}
+
+.react-flow__node.selected .ml-topo-node,
+.react-flow__node.is-focus .ml-topo-node {
+  border-color: var(--ml-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-primary) 24%, transparent);
+}
+
+.react-flow__node.dragging .ml-topo-node {
+  box-shadow: var(--ml-shadow-lg);
+  cursor: grabbing;
 }
 
 .ml-topo-node:active {
   cursor: grabbing;
 }
 
-.react-flow__node.dragging .ml-topo-node {
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
-  cursor: grabbing;
-}
-
-.ml-topo-node--healthy {
-  border-left: 3px solid var(--ml-status-success-fg, #3f9c6c);
-}
-
-.ml-topo-node--degraded {
-  border-left: 3px solid var(--ml-status-warning-fg, #d4a017);
-}
-
-.ml-topo-node--error,
-.ml-topo-node--crash {
-  border-left: 3px solid var(--ml-status-error-fg, #d94c4c);
-}
-
-.ml-topo-node--crash {
-  animation: ml-topo-pulse 1.4s ease-in-out infinite;
+.ml-topo-node.is-crash {
+  animation:
+    ml-topo-node-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both,
+    ml-topo-pulse 1.6s ease-in-out 400ms infinite;
 }
 
 @keyframes ml-topo-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(217, 76, 76, 0.35);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--state) 40%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(217, 76, 76, 0);
+    box-shadow: 0 0 0 7px transparent;
   }
+}
+
+.ml-topo-node__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind) 22%, transparent);
+}
+
+.ml-topo-node--workload .ml-topo-node__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.ml-topo-node__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ml-topo-node__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
 }
 
 .ml-topo-node__kind {
   font-size: 10px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-topo-node__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 10.5px;
   color: var(--ml-text-secondary);
 }
 
+.ml-topo-node__status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--state);
+}
+
+.ml-topo-node.is-healthy .ml-topo-node__status {
+  color: var(--ml-text-tertiary);
+}
+
 .ml-topo-node__name {
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   color: var(--ml-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ml-topo-node__meta,
-.ml-topo-node__detail {
-  font-size: 10px;
+.ml-topo-node__meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 10.5px;
   color: var(--ml-text-secondary);
   white-space: nowrap;
   overflow: hidden;
+}
+
+.ml-topo-node__mono {
+  font-family: var(--ml-font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-topo-node__host,
+.ml-topo-node__detail {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ml-topo-node__sep {
+  color: var(--ml-text-tertiary);
+}
+
+.ml-topo-node__chip {
+  flex-shrink: 0;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-family: var(--ml-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--ml-text-secondary);
+  background: color-mix(in srgb, var(--kind) 12%, transparent);
+}
+
+.ml-topo-node__more {
+  font-size: 10px;
+  color: var(--ml-text-tertiary);
+}
+
+/* Replica pips: filled when ready, hollow when missing. */
+.ml-topo-node__pips {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 2px;
+}
+
+.ml-topo-node__pips i {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ml-text) 30%, transparent);
+}
+
+.ml-topo-node__pips i.is-ready {
+  background: var(--ml-status-success-solid);
+  box-shadow: none;
 }
 
 .ml-topo-handle {
   width: 8px !important;
   height: 8px !important;
-  background: var(--ml-primary) !important;
-  border: none !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border: 2px solid var(--ml-bg-container) !important;
+  background: var(--kind) !important;
+  opacity: 0;
+  transition: opacity 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.ml-topo-app-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
+.ml-topo-node:hover .ml-topo-handle,
+.react-flow__node.is-lit .ml-topo-handle {
+  opacity: 1;
 }
 
-.ml-topo-app-card__stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 12px;
+/* Path highlight: hovering a card dims everything it is not connected to. */
+.ml-topo-canvas .react-flow__node,
+.ml-topo-canvas .react-flow__edge {
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.ml-topo-app-card__label {
-  display: block;
+.ml-topo-canvas .react-flow__node.is-dim {
+  opacity: 0.28;
+}
+
+.ml-topo-canvas .react-flow__edge.is-dim {
+  opacity: 0.1;
+}
+
+/* —— Edges —— */
+.ml-topo-canvas .ml-topo-edge .react-flow__edge-path {
+  stroke-width: 1.4;
+  transition: stroke-width 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-topo-canvas .ml-topo-edge--owns .react-flow__edge-path {
+  opacity: 0.75;
+}
+
+.ml-topo-canvas .ml-topo-edge--mounts .react-flow__edge-path {
+  stroke-dasharray: 2 4;
+}
+
+.ml-topo-canvas .ml-topo-edge--dependsOn .react-flow__edge-path {
+  stroke-dasharray: 7 4;
+}
+
+/* Traffic (Ingress → Service → Pod) moves in its direction. */
+.ml-topo-canvas .ml-topo-edge.is-flowing .react-flow__edge-path {
+  stroke-dasharray: 6 5;
+  animation: ml-topo-flow 1s linear infinite;
+}
+
+@keyframes ml-topo-flow {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+.ml-topo-canvas .react-flow__edge.is-lit .react-flow__edge-path,
+.ml-topo-canvas .react-flow__edge:hover .react-flow__edge-path {
+  stroke-width: 2.2;
+  opacity: 1;
+}
+
+/* Relation labels only when they help: on a highlighted path or a hovered edge. */
+.ml-topo-canvas .react-flow__edge-textwrapper {
+  opacity: 0;
+  transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-topo-canvas .react-flow__edge.is-lit .react-flow__edge-textwrapper,
+.ml-topo-canvas .react-flow__edge:hover .react-flow__edge-textwrapper {
+  opacity: 1;
+}
+
+.ml-topo-canvas .react-flow__edge-textbg {
+  fill: var(--ml-bg-elevated);
+  stroke: var(--ml-border-secondary);
+  stroke-width: 1;
+}
+
+.ml-topo-canvas .react-flow__edge-text {
+  fill: var(--ml-text-secondary);
+  font-family: var(--ml-font-mono, ui-monospace, monospace);
   font-size: 10px;
+}
+
+/* —— Canvas overlays —— */
+.ml-topo-view,
+.ml-topo-zoom,
+.ml-topo-legend {
+  border: 1px solid var(--ml-border-secondary);
+  background: color-mix(in srgb, var(--ml-bg-elevated) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--ml-shadow-md);
+}
+
+.ml-topo-top-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Which application the map is narrowed to, with a way back to the whole namespace. */
+.ml-topo-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 4px 0 12px;
+  border: 1px solid color-mix(in srgb, var(--ml-primary) 45%, var(--ml-border-secondary));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ml-primary) 12%, var(--ml-bg-elevated));
+  box-shadow: var(--ml-shadow-md);
+  animation: ml-topo-app-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.ml-topo-scope__label {
+  font-size: 11px;
+  font-weight: 600;
   color: var(--ml-text-secondary);
 }
 
-.ml-topo-app-card--error {
-  border-color: var(--ml-status-error-fg, #d94c4c);
+.ml-topo-scope__name {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ml-text);
 }
 
-.ml-topo-app-card--degraded {
-  border-color: var(--ml-status-warning-fg, #d4a017);
+.ml-topo-scope__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ml-text-secondary);
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.ml-topo-error-count {
-  color: var(--ml-status-error-fg, #d94c4c);
+.ml-topo-scope__clear:hover {
+  color: var(--ml-text);
+  background: color-mix(in srgb, var(--ml-text) 8%, transparent);
+}
+
+.ml-topo-scope__clear:focus-visible {
+  outline: none;
+  box-shadow: var(--ml-focus-ring);
+}
+
+.ml-topo-view {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 12px;
+}
+
+.ml-topo-view__title {
+  margin-right: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-topo-view__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ml-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-topo-view__chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.ml-topo-view__chip:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ml-text) 6%, transparent);
+  color: var(--ml-text);
+}
+
+.ml-topo-view__chip.is-on {
+  border-color: color-mix(in srgb, var(--ml-primary) 40%, transparent);
+  background: color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  color: var(--ml-text);
+}
+
+.ml-topo-view__chip.is-on i {
+  background: var(--ml-primary);
+  box-shadow: none;
+}
+
+.ml-topo-view__chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ml-topo-view__chip:focus-visible,
+.ml-topo-zoom__btn:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 1px;
+}
+
+.ml-topo-view__count {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-family: var(--ml-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--ml-text-secondary);
+  background: color-mix(in srgb, var(--ml-text) 9%, transparent);
+}
+
+.ml-topo-bottom-left {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ml-topo-zoom {
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  border-radius: 10px;
+}
+
+.ml-topo-zoom__btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ml-text-secondary);
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-topo-zoom__btn:hover {
+  background: color-mix(in srgb, var(--ml-text) 7%, transparent);
+  color: var(--ml-text);
+}
+
+.ml-topo-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 11px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-topo-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ml-topo-legend__item line {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ml-topo-legend__item--routes line,
+.ml-topo-legend__item--selects line {
+  stroke-dasharray: 5 3;
+}
+
+.ml-topo-legend__item--mounts line {
+  stroke-dasharray: 1 4;
+}
+
+.ml-topo-legend__item--dependsOn line {
+  stroke-dasharray: 6 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-topo-node,
+  .ml-topo-node.is-crash,
+  .ml-topo-canvas .ml-topo-edge.is-flowing .react-flow__edge-path {
+    animation: none;
+  }
+
+  .ml-topo-node:hover {
+    transform: none;
+  }
 }
 
 .ml-topo-expand {

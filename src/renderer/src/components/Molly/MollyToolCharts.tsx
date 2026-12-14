@@ -1,23 +1,9 @@
 import { useMemo } from 'react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis
-} from 'recharts'
+import { BarRows, type BarRow } from '../ui/chart/BarRows'
+import { useChartTheme, type ChartTheme } from '../ui/chart/chartTheme'
 import { useTranslation } from 'react-i18next'
 import type { MollyToolResult } from '@shared/types/molly'
 import './mollyToolCharts.css'
-
-const CPU = '#22d3ee'
-const MEM = '#a78bfa'
-const OK = '#34d399'
-const WARN = '#fbbf24'
-const BAD = '#f87171'
 
 function shortName(name: string, max = 18): string {
   if (name.length <= max) return name
@@ -29,10 +15,11 @@ function pct(usage: number | undefined | null, cap: number | undefined | null): 
   return Math.round((usage / cap) * 100)
 }
 
-function tone(p: number): string {
-  if (p >= 85) return BAD
-  if (p >= 70) return WARN
-  return OK
+/** Status tone for a usage percentage; the bar keeps its label, so color is not the only cue. */
+function tone(p: number, theme: ChartTheme): string {
+  if (p >= 85) return theme.status.danger
+  if (p >= 70) return theme.status.warning
+  return theme.status.success
 }
 
 function asRecord(v: unknown): Record<string, unknown> | null {
@@ -41,6 +28,7 @@ function asRecord(v: unknown): Record<string, unknown> | null {
 
 function asNodes(data: unknown): Array<{
   name: string
+  full: string
   cpu: number | null
   mem: number | null
 }> {
@@ -64,10 +52,10 @@ function asNodes(data: unknown): Array<{
         )
       }
     })
-    .filter(Boolean) as Array<{ name: string; cpu: number | null; mem: number | null }>
+    .filter(Boolean) as Array<{ name: string; full: string; cpu: number | null; mem: number | null }>
 }
 
-function asPods(data: unknown): Array<{ name: string; cpuMilli: number; memMi: number }> {
+function asPods(data: unknown): Array<{ name: string; full: string; cpuMilli: number; memMi: number }> {
   const root = asRecord(data)
   const pods = Array.isArray(root?.pods)
     ? root.pods
@@ -84,41 +72,38 @@ function asPods(data: unknown): Array<{ name: string; cpuMilli: number; memMi: n
       const mem = typeof p.memoryUsageBytes === 'number' ? p.memoryUsageBytes : 0
       return {
         name: shortName(p.name, 16),
+        full: p.name,
         cpuMilli: Math.round(cpu * 1000),
         memMi: Math.max(0, Math.round(mem / (1024 * 1024)))
       }
     })
-    .filter(Boolean) as Array<{ name: string; cpuMilli: number; memMi: number }>
+    .filter(Boolean) as Array<{ name: string; full: string; cpuMilli: number; memMi: number }>
 }
 
 function ClusterHealthBars({ data }: { data: unknown }): React.JSX.Element | null {
   const { t } = useTranslation()
+  const theme = useChartTheme()
   const root = asRecord(data)
   if (!root) return null
-  const cpu = pct(
-    typeof root.cpuUsageCores === 'number' ? root.cpuUsageCores : null,
-    typeof root.cpuCapacityCores === 'number' ? root.cpuCapacityCores : null
-  )
-  const mem = pct(
-    typeof root.memoryUsageBytes === 'number' ? root.memoryUsageBytes : null,
-    typeof root.memoryCapacityBytes === 'number' ? root.memoryCapacityBytes : null
-  )
-  const ready = typeof root.readyNodes === 'number' ? root.readyNodes : null
-  const total = typeof root.totalNodes === 'number' ? root.totalNodes : null
-  const running = typeof root.runningPods === 'number' ? root.runningPods : null
-  const pending = typeof root.pendingPods === 'number' ? root.pendingPods : null
-  const failed = typeof root.failedPods === 'number' ? root.failedPods : null
+  const num = (v: unknown): number | null => (typeof v === 'number' ? v : null)
+  const cpu = pct(num(root.cpuUsageCores), num(root.cpuCapacityCores))
+  const mem = pct(num(root.memoryUsageBytes), num(root.memoryCapacityBytes))
+  const ready = num(root.readyNodes)
+  const total = num(root.totalNodes)
+  const running = num(root.runningPods)
+  const pending = num(root.pendingPods)
+  const failed = num(root.failedPods)
 
-  const usageRows = [
-    cpu != null ? { key: 'CPU', value: cpu, fill: tone(cpu) } : null,
-    mem != null ? { key: 'RAM', value: mem, fill: tone(mem) } : null
-  ].filter(Boolean) as Array<{ key: string; value: number; fill: string }>
+  const usageRows: BarRow[] = [
+    cpu != null ? { label: 'CPU', value: cpu, color: tone(cpu, theme) } : null,
+    mem != null ? { label: 'RAM', value: mem, color: tone(mem, theme) } : null
+  ].filter((r): r is NonNullable<typeof r> => r != null)
 
-  const podRows = [
-    running != null ? { key: t('molly.charts.running'), value: running, fill: OK } : null,
-    pending != null ? { key: t('molly.charts.pending'), value: pending, fill: WARN } : null,
-    failed != null ? { key: t('molly.charts.failed'), value: failed, fill: BAD } : null
-  ].filter(Boolean) as Array<{ key: string; value: number; fill: string }>
+  const podRows: BarRow[] = [
+    running != null ? { label: t('molly.charts.running'), value: running, color: theme.status.success } : null,
+    pending != null ? { label: t('molly.charts.pending'), value: pending, color: theme.status.info } : null,
+    failed != null ? { label: t('molly.charts.failed'), value: failed, color: theme.status.danger } : null
+  ].filter((r): r is NonNullable<typeof r> => r != null)
 
   if (usageRows.length === 0 && podRows.length === 0 && ready == null) return null
 
@@ -135,53 +120,14 @@ function ClusterHealthBars({ data }: { data: unknown }): React.JSX.Element | nul
             ) : null}
           </div>
           {usageRows.length > 0 && (
-            <ResponsiveContainer width="100%" height={96}>
-              <BarChart data={usageRows} layout="vertical" margin={{ left: 4, right: 16, top: 4, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(148,163,184,0.25)" />
-                <XAxis type="number" domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 10 }} unit="%" />
-                <YAxis type="category" dataKey="key" width={40} tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <Tooltip
-                  formatter={(v) => [`${v}%`, '']}
-                  contentStyle={{
-                    background: '#0f172a',
-                    border: '1px solid #334155',
-                    borderRadius: 8,
-                    fontSize: 12
-                  }}
-                />
-                <Bar dataKey="value" radius={[0, 4, 4, 0]}>
-                  {usageRows.map((r) => (
-                    <Cell key={r.key} fill={r.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <BarRows rows={usageRows} seriesName={t('molly.charts.clusterUsage')} ariaLabel={t('molly.charts.clusterUsage')} max={100} format={(v) => `${v}%`} />
           )}
         </div>
       )}
       {podRows.length > 0 && (
         <div className="ml-molly-chart-card">
           <div className="ml-molly-chart-card__title">{t('molly.charts.pods')}</div>
-          <ResponsiveContainer width="100%" height={96}>
-            <BarChart data={podRows} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148,163,184,0.25)" />
-              <XAxis dataKey="key" tick={{ fill: '#94a3b8', fontSize: 10 }} />
-              <YAxis allowDecimals={false} tick={{ fill: '#94a3b8', fontSize: 10 }} width={36} />
-              <Tooltip
-                contentStyle={{
-                  background: '#0f172a',
-                  border: '1px solid #334155',
-                  borderRadius: 8,
-                  fontSize: 12
-                }}
-              />
-              <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                {podRows.map((r) => (
-                  <Cell key={r.key} fill={r.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <BarRows rows={podRows} seriesName={t('molly.charts.pods')} ariaLabel={t('molly.charts.pods')} orientation="vertical" height={120} />
         </div>
       )}
     </div>
@@ -192,54 +138,22 @@ function NodeMetricsCharts({ data }: { data: unknown }): React.JSX.Element | nul
   const { t } = useTranslation()
   const rows = useMemo(() => asNodes(data), [data])
   if (rows.length === 0) return null
-  const cpuData = rows.filter((r) => r.cpu != null).map((r) => ({ name: r.name, value: r.cpu! }))
-  const memData = rows.filter((r) => r.mem != null).map((r) => ({ name: r.name, value: r.mem! }))
-  const height = Math.max(120, rows.length * 22)
+  const cpuData: BarRow[] = rows.filter((r) => r.cpu != null).map((r) => ({ label: r.name, title: r.full, value: r.cpu! }))
+  const memData: BarRow[] = rows.filter((r) => r.mem != null).map((r) => ({ label: r.name, title: r.full, value: r.mem! }))
+  const percent = (v: number): string => `${v}%`
 
   return (
     <div className="ml-molly-charts">
       {cpuData.length > 0 && (
         <div className="ml-molly-chart-card">
           <div className="ml-molly-chart-card__title">{t('molly.charts.nodeCpu')}</div>
-          <ResponsiveContainer width="100%" height={height}>
-            <BarChart data={cpuData} layout="vertical" margin={{ left: 4, right: 16, top: 4, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(148,163,184,0.25)" />
-              <XAxis type="number" domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 10 }} unit="%" />
-              <YAxis type="category" dataKey="name" width={100} tick={{ fill: '#94a3b8', fontSize: 10 }} />
-              <Tooltip
-                formatter={(v) => [`${v}%`, 'CPU']}
-                contentStyle={{
-                  background: '#0f172a',
-                  border: '1px solid #334155',
-                  borderRadius: 8,
-                  fontSize: 12
-                }}
-              />
-              <Bar dataKey="value" fill={CPU} radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <BarRows rows={cpuData} seriesName="CPU" ariaLabel={t('molly.charts.nodeCpu')} max={100} format={percent} slot={0} />
         </div>
       )}
       {memData.length > 0 && (
         <div className="ml-molly-chart-card">
           <div className="ml-molly-chart-card__title">{t('molly.charts.nodeMem')}</div>
-          <ResponsiveContainer width="100%" height={height}>
-            <BarChart data={memData} layout="vertical" margin={{ left: 4, right: 16, top: 4, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(148,163,184,0.25)" />
-              <XAxis type="number" domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 10 }} unit="%" />
-              <YAxis type="category" dataKey="name" width={100} tick={{ fill: '#94a3b8', fontSize: 10 }} />
-              <Tooltip
-                formatter={(v) => [`${v}%`, 'RAM']}
-                contentStyle={{
-                  background: '#0f172a',
-                  border: '1px solid #334155',
-                  borderRadius: 8,
-                  fontSize: 12
-                }}
-              />
-              <Bar dataKey="value" fill={MEM} radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <BarRows rows={memData} seriesName="RAM" ariaLabel={t('molly.charts.nodeMem')} max={100} format={percent} slot={1} />
         </div>
       )}
     </div>
@@ -250,49 +164,28 @@ function PodMetricsCharts({ data }: { data: unknown }): React.JSX.Element | null
   const { t } = useTranslation()
   const rows = useMemo(() => asPods(data), [data])
   if (rows.length === 0) return null
-  const height = Math.max(120, rows.length * 22)
 
   return (
     <div className="ml-molly-charts">
       <div className="ml-molly-chart-card">
         <div className="ml-molly-chart-card__title">{t('molly.charts.podCpu')}</div>
-        <ResponsiveContainer width="100%" height={height}>
-          <BarChart data={rows} layout="vertical" margin={{ left: 4, right: 16, top: 4, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(148,163,184,0.25)" />
-            <XAxis type="number" tick={{ fill: '#94a3b8', fontSize: 10 }} />
-            <YAxis type="category" dataKey="name" width={100} tick={{ fill: '#94a3b8', fontSize: 10 }} />
-            <Tooltip
-              formatter={(v) => [`${v} mCPU`, 'CPU']}
-              contentStyle={{
-                background: '#0f172a',
-                border: '1px solid #334155',
-                borderRadius: 8,
-                fontSize: 12
-              }}
-            />
-              <Bar dataKey="cpuMilli" fill={CPU} radius={[0, 4, 4, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <BarRows
+          rows={rows.map((r) => ({ label: r.name, title: r.full, value: r.cpuMilli }))}
+          seriesName="CPU"
+          ariaLabel={t('molly.charts.podCpu')}
+          format={(v) => `${v} mCPU`}
+          slot={0}
+        />
       </div>
       <div className="ml-molly-chart-card">
         <div className="ml-molly-chart-card__title">{t('molly.charts.podMem')}</div>
-        <ResponsiveContainer width="100%" height={height}>
-          <BarChart data={rows} layout="vertical" margin={{ left: 4, right: 16, top: 4, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(148,163,184,0.25)" />
-            <XAxis type="number" tick={{ fill: '#94a3b8', fontSize: 10 }} unit=" Mi" />
-            <YAxis type="category" dataKey="name" width={100} tick={{ fill: '#94a3b8', fontSize: 10 }} />
-            <Tooltip
-              formatter={(v) => [`${v} Mi`, 'RAM']}
-              contentStyle={{
-                background: '#0f172a',
-                border: '1px solid #334155',
-                borderRadius: 8,
-                fontSize: 12
-              }}
-            />
-            <Bar dataKey="memMi" fill={MEM} radius={[0, 4, 4, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <BarRows
+          rows={rows.map((r) => ({ label: r.name, title: r.full, value: r.memMi }))}
+          seriesName="RAM"
+          ariaLabel={t('molly.charts.podMem')}
+          format={(v) => `${v} Mi`}
+          slot={1}
+        />
       </div>
     </div>
   )
@@ -324,17 +217,13 @@ function ResourceDocument({ data }: { data: unknown }): React.JSX.Element | null
             {payload.kind}
             <span className="ml-molly-chart-card__meta">{payload.total ?? rows.length}</span>
           </div>
-          <div style={{ width: '100%', height: 160 }}>
-            <ResponsiveContainer>
-              <BarChart data={chart} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-24} height={48} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={28} />
-                <Tooltip />
-                <Bar dataKey="value" fill={CPU} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <BarRows
+            rows={chart.map((c) => ({ label: c.name, value: c.value }))}
+            seriesName={payload.kind ?? ''}
+            ariaLabel={payload.kind ?? 'chart'}
+            orientation={chart.length > 6 ? 'horizontal' : 'vertical'}
+            height={chart.length > 6 ? undefined : 160}
+          />
         </div>
       ) : null}
       {rows.length > 0 ? (

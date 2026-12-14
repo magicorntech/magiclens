@@ -13,7 +13,15 @@ export function podMetricsKey(namespace: string, podName: string): string {
   return `${namespace}/${podName}`
 }
 
-const METRICS_POLL_CAP_MS = 5000
+// metrics-server refreshes pod usage every ~15s (its default resolution); polling much faster
+// than that only re-fetches identical numbers for every pod in the cluster.
+const METRICS_POLL_CAP_MS = 10_000
+
+/** The namespace a pod-metrics request is made for (one namespace, or ALL). */
+export function podMetricsNamespace(namespaceSelection: string): string {
+  const param = listNamespaceParam(namespaceSelection)
+  return param && param !== ALL_NAMESPACES ? param : ALL_NAMESPACES
+}
 
 export function podMetricsRefetchInterval(input: {
   isActiveTab: boolean
@@ -42,7 +50,7 @@ export function usePodTableMetrics(
   const interval = useLiveRefreshStore((s) => s.interval)
   const paused = useLiveRefreshStore((s) => s.paused)
   const windowFocused = useIsWindowFocused()
-  // Usage should feel live: follow the global interval, but cap at 5s and keep
+  // Usage should feel live: follow the global interval, but cap at 10s and keep
   // polling even in manual mode. Respect pause and stop when unfocused/inactive.
   const refetchInterval = podMetricsRefetchInterval({
     isActiveTab,
@@ -52,10 +60,7 @@ export function usePodTableMetrics(
     interval
   })
 
-  const namespace = useMemo(() => {
-    const param = listNamespaceParam(namespaceSelection)
-    return param && param !== ALL_NAMESPACES ? param : ALL_NAMESPACES
-  }, [namespaceSelection])
+  const namespace = podMetricsNamespace(namespaceSelection)
 
   const query = useQuery({
     queryKey: ['namespace-pod-metrics', clusterId, namespace],

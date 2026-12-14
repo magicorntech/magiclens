@@ -18,7 +18,6 @@ export const ko: TranslationOverrides = {
     namespacesSelected: '네임스페이스 {{count}}개',
     total: '전체',
     clusters: '클러스터',
-    vpn: 'VPN',
     favorites: '즐겨찾기',
     cancel: '취소',
     close: '닫기'
@@ -27,9 +26,6 @@ export const ko: TranslationOverrides = {
     searchPlaceholder: '클러스터, 리소스, 네임스페이스 검색…',
     manageClusters: '클러스터 관리',
     clustersMeta: '{{total}} 전체 · {{connected}} 연결됨',
-    vpnTooltip: 'VPN 프로필 (OpenVPN, Pritunl, WireGuard)',
-    vpnConnected: '연결됨 · {{name}}',
-    vpnConnecting: '연결 중 · {{name}}',
     searchFavorites: '즐겨찾기 검색',
     searchWorkspaces: '워크스페이스 검색…',
     noWorkspaceMatch: '일치하는 워크스페이스 없음',
@@ -47,7 +43,6 @@ export const ko: TranslationOverrides = {
       general: '일반',
       updates: '업데이트',
       display: '표시',
-      vpnExtensions: 'VPN 확장',
       portForwarding: '포트 포워딩',
       keyboard: '키보드',
       appearance: '모양',
@@ -209,10 +204,6 @@ export const ko: TranslationOverrides = {
           label: '클러스터로 이동',
           description: '클러스터 목록 열기'
         },
-        goToVpn: {
-          label: 'VPN으로 이동',
-          description: 'VPN 프로필 페이지 열기'
-        },
         toggleSidebar: {
           label: '사이드바 전환',
           description: '왼쪽 사이드바 접기 또는 펼치기'
@@ -226,8 +217,6 @@ export const ko: TranslationOverrides = {
     },
     appearance: {
       intro: '프리셋을 고르거나 나만의 강조 색을 선택하세요. 사이드바, 리소스 메뉴, 패널은 활성 테마를 따릅니다. 라이트 / 다크 모드는 헤더 토글을 사용하세요.',
-      groupClassic: '클래식',
-      groupWorlds: '월드 — 애니 & 히어로',
       customAccent: '사용자 지정 강조색',
       customAccentHint: '사이드바, 버튼, 하이라이트 및 차트 강조색에 적용됩니다.',
       customSwatch: '나만의 강조 색',
@@ -236,6 +225,20 @@ export const ko: TranslationOverrides = {
       modeLight: '밝게',
       modeDark: '어둡게',
       modeSystem: '시스템',
+      themesTitle: '테마',
+      themesHint: '라이트 테마와 다크 테마를 하나씩 고르세요. 어느 쪽을 표시할지는 모드가 정합니다.',
+      lightThemes: '라이트 테마',
+      darkThemes: '다크 테마',
+      themeActive: '사용 중',
+      themeUsedFor: '{{mode}} 모드에서 사용',
+      customThemesTitle: '사용자 지정',
+      customThemesHint: '{{mode}} 모드용 강조색과 표면색입니다. 상태 및 텍스트 색은 테마 값을 유지합니다.',
+      presetCloud: '중립적인 차가운 흰색과 Lens 블루. 긴 작업에도 가장 읽기 쉽습니다.',
+      presetSlate: '눈부심을 줄인 회색 바탕과 더 깊은 파랑. 밝은 공간과 종일 사용에 적합합니다.',
+      presetLavender: '부드러운 보라색 라이트 테마. 상태 색은 그대로입니다.',
+      presetMidnight: '앱 아이콘에서 가져온 짙은 남색과 Lens 블루.',
+      presetGraphite: '푸른 기가 없는 중립 차콜. 색은 브랜드와 상태에만 씁니다.',
+      presetOcean: '깊은 청록색과 시안 강조색. 야간 근무를 위한 차분한 배경.',
       colorTitle: '색상',
       colorHint: '{{mode}} 모드에서 사용됩니다. 다른 팔레트는 위에서 모드를 바꿔 편집하세요.'
     },
@@ -243,62 +246,6 @@ export const ko: TranslationOverrides = {
       platform: '플랫폼',
       appTitle: '매직렌즈',
       appHint: '데스크톱 Kubernetes 클라이언트 - 이 설치에 대한 버전 및 런타임 세부 정보입니다.'
-    },
-    vpnExtensions: {
-      intro: 'PIN + MFA 터널에 필요한 VPN CLI 도구를 설치하고 확인하세요. OpenVPN Connect는 지원되지 않습니다.',
-      platformLabel: '감지된 플랫폼: {{platform}}',
-      platformHint: {
-        darwin: 'macOS에서는 Homebrew로 OpenVPN / WireGuard CLI를 설치합니다. Tunnelblick과 WireGuard.app은 선택적 대안입니다.',
-        win32:
-          'Windows에서는 winget으로 OpenVPN Community CLI와 WireGuard를 설치합니다(대체: Chocolatey/Scoop). OpenVPN Connect는 사용하지 마세요.',
-        linux: 'Linux에서는 배포판 패키지(apt/dnf/pacman/zypper)를 우선합니다. 실패 시 Homebrew로 대체합니다.',
-        other: '이 플랫폼에서는 자동 설치가 제한될 수 있습니다. 아래 수동 명령을 사용하세요.'
-      },
-      statusTitle: '감지된 도구',
-      ready: '준비됨',
-      missing: '없음',
-      rescan: '도구 다시 검색',
-      installTitle: 'MagicLens로 설치',
-      installHint: '비밀번호 / UAC 승인이 필요할 수 있습니다. 설치에 몇 분이 걸릴 수 있습니다.',
-      installOpenVpn: 'OpenVPN CLI 설치',
-      installWireGuard: 'WireGuard 설치',
-      installSuccess: '{{tool}} 설치 완료',
-      installFailed: '설치 실패',
-      packagesTitle: '패키지 / 명령',
-      packagesHint: '수동 설치를 위해 터미널에 이 명령을 복사하세요.',
-      manualTitle: '수동 설치 단계',
-      manual: {
-        darwin: [
-          '필요하면 https://brew.sh 에서 Homebrew를 설치하세요.',
-          '실행: brew install openvpn',
-          '선택: brew install wireguard-tools',
-          '선택 GUI: brew install --cask tunnelblick 또는 WireGuard.app',
-          'MagicLens를 다시 시작한 뒤 PIN + MFA로 연결하세요.'
-        ],
-        win32: [
-          'PowerShell 또는 터미널을 엽니다.',
-          'Community OpenVPN 설치(Connect 아님): winget install -e --id OpenVPNTechnologies.OpenVPN',
-          'WireGuard 설치: winget install -e --id WireGuard.WireGuard',
-          '대체: choco install openvpn -y  /  choco install wireguard -y',
-          'Program Files\\OpenVPN\\bin의 openvpn.exe를 찾도록 MagicLens를 다시 시작하세요.'
-        ],
-        linux: [
-          'Debian/Ubuntu: sudo apt-get install -y openvpn wireguard-tools',
-          'Fedora/RHEL: sudo dnf install -y openvpn wireguard-tools',
-          'Arch: sudo pacman -Sy openvpn wireguard-tools',
-          '또는 Homebrew: brew install openvpn wireguard-tools',
-          'MagicLens를 다시 시작한 뒤 PIN + MFA로 연결하세요.'
-        ],
-        other: [
-          'OS용 OpenVPN community CLI를 설치하세요.',
-          'WireGuard 프로필을 쓰면 wg-quick 도구를 설치하세요.',
-          'MagicLens를 다시 시작하고 다시 연결하세요.'
-        ]
-      },
-      connectNote: '도구가 준비되면 VPN 페이지로 돌아가 연결하세요. 도구가 없으면 연결 시 자동 설치도 시도합니다.',
-      copyCmd: '복사',
-      copied: '클립보드에 복사됨',
-      copyFailed: '복사 실패'
     },
     subtitle: 'MagicLens 기본 설정',
     navGroups: {
@@ -309,7 +256,6 @@ export const ko: TranslationOverrides = {
       general: '언어, 새로 고침 주기, kubeconfig 스캔 경로 및 클러스터 관리.',
       updates: 'MagicLens가 업데이트를 확인하고 설치하는 방법을 제어합니다.',
       display: '세부정보가 열리는 위치, 터미널/YAML이 도킹되는 위치, 사이드바에 표시되는 내용.',
-      vpnExtensions: 'VPN 프로필에서 사용되는 OpenVPN 및 WireGuard 도우미를 설치하거나 복구합니다.',
       portForwarding: '모든 클러스터에서 열려 있는 포트 포워딩을 확인하고, 유휴 상태인 포워딩이 닫힐 때까지의 시간을 설정합니다.',
       keyboard: '전역 바로가기를 사용자 정의하세요. 충돌하는 바인딩은 자동으로 교체됩니다.',
       appearance: '전체 앱에 대한 밝은/어두운 모드 및 색상 테마.',
@@ -376,157 +322,6 @@ export const ko: TranslationOverrides = {
         '멈춤을 보고할 때 최신 diagnostics-*.json(및 필요 시 .dmp)을 첨부하세요.'
     }
   },
-  vpn: {
-    brandEyebrow: 'MagicLens',
-    title: 'VPN',
-    heroSubtitle: '프라이빗 클러스터와 원격 접속을 위한 보안 터널.',
-    heroEyebrow: '보안 터널',
-    status: {
-      connected: '연결됨',
-      connecting: '연결 중',
-      error: '오류',
-      disconnected: '연결 끊김'
-    },
-    tunnelsUp: '터널 {{count}}개 가동 중',
-    noActiveProfile: '활성 프로필 없음',
-    disconnect: '연결 끊기',
-    connect: '연결',
-    edit: '편집',
-    disconnectedToast: '연결이 끊겼습니다',
-    connectedToast: '연결되었습니다',
-    openedExternalToast: '시스템 VPN 앱에서 열림',
-    connectFailed: '연결 실패',
-    removedToast: '삭제됨',
-    noToolsTitle: 'VPN 도구를 찾을 수 없음',
-    noToolsDesc:
-      'PIN + MFA에는 OpenVPN Community CLI(또는 WireGuard 도구)가 필요합니다. 설정 → VPN 확장에서 설치하거나 수동 단계를 따르세요. OpenVPN Connect는 지원되지 않습니다.',
-    openVpnExtensions: 'VPN 확장',
-    connectHelpTitle: '연결할 수 없음',
-    connectHelpDesc: '도구가 없거나 설치에 실패했다면 VPN 확장을 열어 OpenVPN / WireGuard를 설치하고 OS별 단계를 확인하세요.',
-    profilesTitle: 'VPN 프로필',
-    addToStart: '시작하려면 구성을 추가하세요',
-    filteredCount: '{{filtered}} / {{total}}',
-    searchPlaceholder: '프로필 검색…',
-    addFile: '파일 추가',
-    paste: '붙여넣기',
-    refresh: '새로고침',
-    emptyDesc: '.ovpn 또는 WireGuard .conf 추가',
-    chooseFile: '파일 선택',
-    noMatch: '“{{query}}”와 일치하는 프로필 없음',
-    live: '활성',
-    usernameNotSet: '사용자 이름 미설정',
-    noServerSet: '서버 미설정',
-    moreActions: '추가 작업',
-    menu: {
-      editProfile: '프로필 편집',
-      revealFile: '파일 보기',
-      openExternally: '외부에서 열기',
-      delete: '삭제'
-    },
-    draft: {
-      editTitle: 'VPN 프로필 편집',
-      reviewTitle: 'VPN 프로필 검토',
-      correctFields: '자동 감지된 필드 수정',
-      correctFieldsDesc: '사용자 이름 / 조직 / 서버는 .ovpn에서 파싱되며 자주 잘못됩니다 — 저장 전에 편집하세요.',
-      name: '이름',
-      provider: '제공자',
-      username: '사용자 이름',
-      usernameRequired: 'VPN 사용자 이름을 입력하세요',
-      organization: '조직',
-      organizationPlaceholder: '조직 이름',
-      serverName: '서버 이름',
-      serverHost: '서버 호스트',
-      protocol: '프로토콜',
-      protocolPlaceholder: 'udp / tcp',
-      saveChanges: '변경 저장',
-      saveProfile: '프로필 저장',
-      updated: '프로필이 업데이트되었습니다',
-      updateFailed: '업데이트 실패',
-      missingConfig: '구성이 없습니다',
-      added: 'VPN 프로필이 추가되었습니다',
-      providers: {
-        openvpn: 'OpenVPN (.ovpn)',
-        pritunl: 'Pritunl (.ovpn)',
-        wireguard: 'WireGuard (.conf)',
-        generic: '자동 감지'
-      }
-    },
-    auth: {
-      title: '연결 · {{name}}',
-      pinMfaOnly: 'PIN + MFA만',
-      pinMfaDesc: '사용자 이름 / 서버 / 조직은 프로필에서 가져옵니다. 잘못되면 편집을 사용하세요.',
-      user: '사용자:',
-      server: '서버:',
-      organization: '조직:',
-      notSetEdit: '미설정 — 프로필 편집',
-      setUsernameFirst: '먼저 편집에서 사용자 이름을 설정하거나 아래에 입력하세요',
-      pin: 'PIN',
-      pinRequired: 'PIN을 입력하세요',
-      pinPlaceholder: 'VPN PIN',
-      mfa: 'MFA / OTP 코드',
-      mfaRequired: 'MFA/OTP 코드를 입력하세요',
-      mfaPlaceholder: '6자리 코드',
-      editFields: '프로필 필드 편집'
-    },
-    pasteModal: {
-      title: 'VPN 구성 붙여넣기',
-      namePlaceholder: '사무실 VPN',
-      config: '구성',
-      configPlaceholder: '.ovpn 또는 WireGuard 구성 붙여넣기',
-      continue: '계속 — 필드 검토'
-    },
-    panel: {
-      connectionStatus: '연결 상태',
-      healthyTunnel: '정상 터널',
-      verifying: '연결됨 — 확인 중',
-      connecting: '연결 중…',
-      error: '오류',
-      disconnected: '연결 끊김',
-      tunnel: 'VPN 터널',
-      opening: '여는 중…',
-      server: 'VPN 서버',
-      privateNetwork: '사설 네트워크',
-      clusterEndpoints: '클러스터 엔드포인트',
-      local: '로컬',
-      download: '다운로드',
-      upload: '업로드',
-      total: '합계 {{size}}',
-      checkProcess: 'VPN 프로세스 실행 중',
-      checkInterface: 'IP가 있는 터널 인터페이스',
-      checkTraffic: '트래픽 흐름',
-      falsePositive: '연결됨으로 표시되지만 아직 터널 IP가 없습니다 — 경로가 준비될 때까지 사설 클러스터가 시간 초과됩니다.',
-      providerLine: '제공자: {{provider}}',
-      connectedAgo: '{{uptime}} 전에 연결됨',
-      connectionFailed: '연결 실패'
-    },
-    session: {
-      titleForCluster: '{{cluster}}용 VPN',
-      titleConnect: 'VPN 연결 · {{name}}',
-      alertTitle: 'VPN 세션',
-      pinKnownDesc: 'PIN은 약 5시간 동안 기억됩니다. 터널을 열려면 새 MFA 코드를 입력하세요. 연결 후 터널이 유지되는 동안 클러스터 전환 시 다시 묻지 않습니다.',
-      pinUnknownDesc: 'VPN마다 한 번 인증하세요. MagicLens는 터널을 유지합니다(Pritunl과 유사). 약 5시간 동안 클러스터 전환 시 재로그인이 필요 없습니다.',
-      profile: '프로필:',
-      user: '사용자:',
-      pin: 'PIN',
-      pinPlaceholder: 'VPN PIN',
-      mfa: 'MFA / OTP',
-      mfaPlaceholder: '6자리 코드',
-      connectContinue: '연결하고 계속'
-    },
-    badge: {
-      missing: 'VPN 없음',
-      missingTooltip: '연결된 VPN 프로필을 찾을 수 없습니다 — 클러스터 편집에서 다시 지정하세요',
-      connected: 'VPN 연결됨 · {{name}}',
-      connecting: 'VPN 연결 중 · {{name}}',
-      autoConnect: '자동 연결 · {{name}}'
-    },
-    clusterLink: {
-      title: 'VPN 프로필 (자동 연결)',
-      placeholder: 'VPN 없음 — 수동 연결',
-      empty: '먼저 VPN 페이지에서 프로필을 추가하세요',
-      hint: '이 클러스터 탭으로 전환하면 MagicLens가 이 VPN에 자동 연결합니다. PIN과 MFA는 첫 성공 연결 후 하루 동안 프로필별로 기억됩니다.'
-    }
-  },
   tour: {
     skip: '건너뛰기',
     back: '뒤로',
@@ -540,7 +335,7 @@ export const ko: TranslationOverrides = {
       welcome: {
         eyebrow: '환영합니다',
         title: 'Kubernetes용 MagicLens',
-        body: '클러스터, 리소스, VPN, 로그, 터미널을 한곳에서 관리하는 빠른 데스크톱 클라이언트 — 오프라인 우선.'
+        body: '클러스터, 리소스, 로그, 터미널을 한곳에서 관리하는 빠른 데스크톱 클라이언트 — 오프라인 우선.'
       },
       clusters: {
         eyebrow: '클러스터',
@@ -566,11 +361,6 @@ export const ko: TranslationOverrides = {
         eyebrow: '토폴로지',
         title: '앱 연결을 한눈에',
         body: 'Deployment, Service, Ingress를 그래프로 매핑 — 비정상 Pod를 찾고 상세를 연 뒤 애플리케이션에서 의존성 맵으로 이동하세요.'
-      },
-      vpn: {
-        eyebrow: 'VPN',
-        title: '프라이빗 클러스터와 터널',
-        body: 'OpenVPN / Pritunl / WireGuard 프로필을 추가하고 클러스터에 연결한 뒤 여러 터널을 유지하세요.'
       },
       sparks: {
         eyebrow: 'Sparks',
@@ -759,7 +549,38 @@ export const ko: TranslationOverrides = {
     hiddenHint: '설정 → 디스플레이 → 노드 페이지 레이아웃에서 섹션을 활성화합니다.',
     hotspots: '핫스팟',
     hotspotsCount: '{{count}}개의 통찰력',
-    topConsumers: '상위 소비자'
+    topConsumers: '상위 소비자',
+    usage: {
+      cpu: 'CPU',
+      memory: '메모리',
+      pods: 'Pod 슬롯',
+      of: '/ {{capacity}}',
+      unavailable: '메트릭을 사용할 수 없음'
+    },
+    charts: {
+      pods: 'Pod 상태',
+      running: '실행 중',
+      pending: '대기 중',
+      failed: '실패',
+      noMetrics: '이 노드들의 메트릭을 사용할 수 없습니다',
+      historyRange: '기록',
+      range1h: '1시간',
+      range6h: '6시간',
+      range24h: '24시간',
+      cpuHistory: '시간별 CPU',
+      memoryHistory: '시간별 메모리',
+      historyHint: '노드별 사용률입니다. 값은 마우스를 올려 확인하고, 선을 클릭하면 노드가 열립니다.',
+      noHistory: '기록을 보려면 node-exporter가 있는 Prometheus가 필요합니다.',
+      utilization: '노드별 사용률',
+      utilizationHint: '할당 가능량 대비 CPU와 메모리, 가장 찬 디스크입니다. 노드를 클릭하면 열립니다.',
+      busiestOf: '노드 {{total}}개 중 사용량 상위 {{count}}개입니다. 노드를 클릭하면 열립니다.',
+      cpuShort: 'CPU',
+      memoryShort: '메모리',
+      diskShort: '디스크',
+      podsOfCapacity: '{{count}} / {{capacity}}',
+      podCapacity: '사용 중인 Pod 용량',
+      clickPods: '상태를 클릭하면 Pods가 열립니다.'
+    }
   },
   clusterOverview: {
     title: '클러스터 개요',
@@ -824,59 +645,6 @@ export const ko: TranslationOverrides = {
     hpaList: '수평형 포드 자동 확장 처리',
     noHpas: '정의된 HPA 없음'
   },
-  clustersHub: {
-    brandEyebrow: 'MagicLens',
-    title: '클러스터',
-    subtitle: '모든 Kubernetes 클러스터를 한 곳에서 추가, 연결, 관리하세요.',
-    add: '클러스터 추가',
-    addFirst: '첫 번째 클러스터 추가',
-    statTotal: '총',
-    statConnected: '연결됨',
-    statFavorites: '즐겨찾기',
-    statIssues: '주의가 필요함',
-    searchPlaceholder: '이름, 컨텍스트, 엔드포인트, 네임스페이스, 버전으로 검색하세요.',
-    empty: '아직 클러스터가 없습니다. 시작하려면 첫 번째 클러스터를 추가하세요.',
-    noMatch: '검색 또는 필터와 일치하는 클러스터가 없습니다.',
-    filters: {
-      all: '모두',
-      favorites: '즐겨찾기',
-      connected: '연결됨',
-      disconnected: '연결이 끊김',
-      error: '오류',
-      recent: '최근 오픈'
-    }
-  },
-  addCluster: {
-    title: '클러스터 추가',
-    detected: '이 컴퓨터에서 감지됨',
-    rescan: '다시 스캔',
-    scanPath: '스캔 중: {{경로}}',
-    mergeExisting: '목록의 중복 항목 병합',
-    mergeNone: '클러스터 목록에 중복된 항목이 없습니다.',
-    mergeDone: '{{groups}} 그룹을 병합하고 {{removed}} 삭제했습니다.',
-    modeFile: 'kubeconfig 파일 선택',
-    modePaste: 'kubeconfig YAML 붙여넣기',
-    modeFolder: '폴더 스캔',
-    chooseFile: '파일 선택...',
-    chooseFolder: '스캔할 폴더 선택...',
-    pastePlaceholder: '여기에 kubeconfig YAML을 붙여넣으세요.',
-    parse: '구문 분석',
-    uniqueContexts: '{{count}}개의 고유한 컨텍스트',
-    mergedHint: '(중복 구성에서 {{count}}개 병합됨)',
-    alreadyInList: '{{count}}개가 이미 클러스터 목록에 있습니다.',
-    selectAllNew: '모두 새로 선택',
-    tagMerged: '병합됨',
-    tagAlready: '이미 추가됨',
-    matches: '"{{이름}}"과(와) 일치합니다',
-    dupSkip: '건너뛰기(이미 존재함)',
-    dupRename: '새 이름으로 추가',
-    newNamePlaceholder: '새 표시 이름',
-    noneToAdd: '추가할 항목 없음 - 중복 항목이 건너뛰도록 설정되어 있거나 선택된 항목이 없습니다.',
-    skipped: '{{count}}개의 클러스터를 건너뛰었습니다. 이미 목록에 있습니다.',
-    added: '{{count}}개의 클러스터를 추가했습니다.',
-    addCount: '{{count}}개의 클러스터 추가',
-    allAlready: '감지된 모든 컨텍스트는 이미 클러스터 목록에 있습니다. 두 번째 사본을 보관하려면 “새 이름으로 추가”를 선택하세요.'
-  },
   clusterActions: {
     open: '열려 있는',
     disconnect: '연결 끊기',
@@ -937,7 +705,6 @@ export const ko: TranslationOverrides = {
     disconnectedTitle: '클러스터 연결이 끊어졌습니다.',
     disconnectedBody: '이 클러스터의 로드 네임스페이스 및 리소스에 연결합니다.',
     connect: '연결하다',
-    connectingVpn: 'VPN 연결 중…',
     connecting: '연결 중…'
   },
   clusterAdd: {
@@ -967,10 +734,14 @@ export const ko: TranslationOverrides = {
     apiSettings: 'API 설정',
     hideApiSettings: 'API 설정 숨기기',
     continueOffline: '오프라인으로 계속',
-    syncedToast: '동기화된 {{kubeconfigs}} 클러스터 컨텍스트 및 {{vpn}} VPN 프로필',
+    syncedToast: '동기화된 {{kubeconfigs}} 클러스터 컨텍스트',
     syncFailedToast: '로그인했지만 동기화에 실패했습니다. {{오류}}'
   },
   search: {
+    all: '전체',
+    navigate: '이동',
+    open: '열기',
+    close: '닫기',
     placeholder: '클러스터, 포드 검색…',
     searching: '수색…',
     noResults: '결과 없음',
@@ -984,17 +755,15 @@ export const ko: TranslationOverrides = {
   },
   onboarding: {
     title: '귀하에게 할당된 리소스',
-    body: '이 기기에 동기화할 조직 kubeconfigs 및 VPN 프로필을 선택하세요.',
+    body: '이 기기에 동기화할 조직 kubeconfigs를 선택하세요.',
     syncSelected: '이 기기에 동기화가 선택되었습니다.',
     notNow: '지금은 아님',
     kubeconfigs: 'Kubeconfig',
-    vpnProfiles: 'VPN 프로필',
     empty: '아직 과제가 없습니다.'
   },
   profile: {
     title: '윤곽',
     assignedClusters: '할당된 클러스터',
-    assignedVpn: '할당된 VPN 프로필',
     syncAssignments: '할당 동기화',
     adminConsole: '관리 콘솔',
     updatePassword: '비밀번호 업데이트',
@@ -1003,7 +772,6 @@ export const ko: TranslationOverrides = {
     fullAccess: '전체 액세스',
     readOnly: '읽기 전용',
     noClusters: '아직 할당된 클러스터가 없습니다.',
-    noVpn: 'VPN 프로필이 할당되지 않았습니다.',
     noNotifications: '알림 없음',
     currentPassword: '현재 비밀번호',
     newPassword: '새 비밀번호',
@@ -1018,7 +786,6 @@ export const ko: TranslationOverrides = {
       users: '사용자',
       teams: '팀',
       kubeconfigs: 'Kubeconfig',
-      vpn: 'VPN',
       permissions: '권한',
       invitations: '초대장',
       audit: '심사'

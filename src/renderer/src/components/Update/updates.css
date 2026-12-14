@@ -1,0 +1,394 @@
+/*
+ * Update UI: Settings → Updates status card and the floating "update available" card.
+ * Tokens only. Tone follows the status palette: info = something to do or happening,
+ * success = up to date / ready to install, warning = check failed, danger = download/install failed.
+ */
+.ml-update-status,
+.ml-update-banner {
+  --ml-update-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-update-status {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+
+/* —— Tone variables —— */
+.ml-update-hero,
+.ml-update-banner {
+  --tone-solid: var(--ml-text-tertiary);
+  --tone-bg: color-mix(in srgb, var(--ml-text) 4%, transparent);
+  --tone-border: var(--ml-border-secondary);
+}
+
+.ml-update-hero.is-info,
+.ml-update-banner.is-info {
+  --tone-solid: var(--ml-primary);
+  --tone-bg: color-mix(in srgb, var(--ml-primary) 8%, var(--ml-bg-container));
+  --tone-border: color-mix(in srgb, var(--ml-primary) 30%, var(--ml-border-secondary));
+}
+
+.ml-update-hero.is-success,
+.ml-update-banner.is-success {
+  --tone-solid: var(--ml-status-success-solid);
+  --tone-bg: color-mix(in srgb, var(--ml-status-success-solid) 7%, var(--ml-bg-container));
+  --tone-border: color-mix(in srgb, var(--ml-status-success-solid) 30%, var(--ml-border-secondary));
+}
+
+.ml-update-hero.is-warning,
+.ml-update-banner.is-warning {
+  --tone-solid: var(--ml-status-warning-solid);
+  --tone-bg: color-mix(in srgb, var(--ml-status-warning-solid) 7%, var(--ml-bg-container));
+  --tone-border: color-mix(in srgb, var(--ml-status-warning-solid) 32%, var(--ml-border-secondary));
+}
+
+.ml-update-hero.is-danger,
+.ml-update-banner.is-danger {
+  --tone-solid: var(--ml-status-danger-solid);
+  --tone-bg: color-mix(in srgb, var(--ml-status-danger-solid) 7%, var(--ml-bg-container));
+  --tone-border: color-mix(in srgb, var(--ml-status-danger-solid) 32%, var(--ml-border-secondary));
+}
+
+/* —— Status card —— */
+.ml-update-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 16px;
+  row-gap: 14px;
+  align-items: center;
+  padding: 20px;
+  border: 1px solid var(--tone-border);
+  border-radius: 12px;
+  background: var(--tone-bg);
+  transition:
+    background-color 220ms var(--ml-update-ease),
+    border-color 220ms var(--ml-update-ease);
+}
+
+.ml-update-hero__mark {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  align-self: start;
+}
+
+.ml-update-hero__mark img {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  box-shadow: 0 0 0 1px var(--ml-border-secondary);
+  -webkit-user-drag: none;
+}
+
+/* State glyph on the logo's corner, in the tone colour. */
+.ml-update-hero__state {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--tone-solid);
+  color: var(--ml-bg-container);
+  box-shadow: 0 0 0 3px var(--ml-bg-container);
+}
+
+.ml-update-hero.is-neutral .ml-update-hero__state {
+  background: var(--ml-bg-container);
+  color: var(--ml-text-secondary);
+  box-shadow: 0 0 0 1px var(--ml-border), 0 0 0 3px var(--ml-bg-container);
+}
+
+.ml-update-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ml-update-hero__title {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ml-text);
+  line-height: 1.25;
+}
+
+.ml-update-hero__versions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-update-version {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 999px;
+  background: var(--ml-bg-container);
+  color: var(--ml-text-secondary);
+  font-family: var(--ml-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-update-version.is-new {
+  border-color: color-mix(in srgb, var(--tone-solid) 45%, transparent);
+  background: color-mix(in srgb, var(--tone-solid) 14%, var(--ml-bg-container));
+  color: var(--ml-text);
+  font-weight: 600;
+}
+
+.ml-update-hero__arrow {
+  color: var(--ml-text-tertiary);
+}
+
+.ml-update-hero__date {
+  margin-left: 4px;
+  font-size: 12px;
+}
+
+.ml-update-hero__desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ml-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.ml-update-hero__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+}
+
+/* —— Download progress (spans the card) —— */
+.ml-update-progress {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ml-update-progress__track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ml-text) 9%, transparent);
+  overflow: hidden;
+}
+
+.ml-update-progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tone-solid);
+  transition: width 300ms var(--ml-update-ease);
+}
+
+.ml-update-progress__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ml-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-update-progress__pct {
+  font-weight: 600;
+  color: var(--ml-text);
+}
+
+/* —— Secondary links row —— */
+.ml-update-hero__links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: -4px -8px -8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--tone-border) 70%, transparent);
+}
+
+.ml-update-hero__links .ant-btn {
+  color: var(--ml-text-secondary);
+}
+
+.ml-update-hero__links .ant-btn:hover {
+  color: var(--ml-text);
+}
+
+/* —— Release notes / what's new —— */
+.ml-update-notes {
+  padding: 16px 18px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 12px;
+  background: var(--ml-bg-container);
+}
+
+.ml-update-notes__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ml-text);
+}
+
+.ml-update-notes__head > svg {
+  color: var(--ml-primary);
+}
+
+.ml-update-notes.is-current .ml-update-notes__head > svg {
+  color: var(--ml-status-success-solid);
+}
+
+.ml-update-notes__sub {
+  font-weight: 400;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-update-notes__list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 280px;
+  margin: 0;
+  padding: 0 4px 0 18px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ml-text-secondary);
+}
+
+.ml-update-notes__list li::marker {
+  color: var(--ml-text-tertiary);
+}
+
+@media (max-width: 640px) {
+  .ml-update-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .ml-update-hero__actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* —— Floating card, bottom-right —— */
+.ml-update-banner {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1200;
+  width: 368px;
+  max-width: calc(100vw - 40px);
+  padding: 14px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 14px;
+  background: var(--ml-bg-elevated);
+  color: var(--ml-text);
+  box-shadow: var(--ml-shadow-lg);
+  transform-origin: bottom right;
+  overflow: hidden;
+}
+
+/* Tone stripe along the top edge. */
+.ml-update-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--tone-solid);
+}
+
+.ml-update-banner__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ml-update-banner__mark {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+}
+
+.ml-update-banner__mark img {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px var(--ml-border-secondary);
+  -webkit-user-drag: none;
+}
+
+.ml-update-banner__mark .ml-update-hero__state {
+  right: -4px;
+  bottom: -4px;
+  width: 17px;
+  height: 17px;
+  box-shadow: 0 0 0 2px var(--ml-bg-elevated);
+}
+
+.ml-update-banner__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ml-update-banner__title {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.ml-update-banner__desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ml-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.ml-update-banner__close.ant-btn {
+  margin: -4px -6px 0 0;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-update-banner .ml-update-progress {
+  margin-top: 12px;
+}
+
+.ml-update-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding-left: 48px;
+}
+
+.ml-update-banner__actions .ant-btn-text {
+  color: var(--ml-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-update-hero,
+  .ml-update-progress__fill {
+    transition: none;
+  }
+}

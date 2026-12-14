@@ -1,0 +1,375 @@
+/* Clusters page: list, compact and card views. Tokens only. */
+
+.ml-clusters .ml-hub-hero {
+  margin-bottom: 16px;
+}
+
+.ml-clusters__header {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  padding: 24px 28px 14px;
+  border-bottom: 1px solid var(--ml-border-secondary);
+}
+
+/* —— Toolbar —— */
+.ml-clusters__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.ml-clusters__search {
+  flex: 1 1 240px;
+  max-width: 380px;
+}
+
+.ml-clusters__filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--ml-bg-spotlight);
+}
+
+.ml-clusters__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ml-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-clusters__filter:hover {
+  color: var(--ml-text);
+}
+
+.ml-clusters__filter.is-active {
+  background: var(--ml-bg-container);
+  color: var(--ml-text);
+  box-shadow: var(--ml-shadow-sm);
+}
+
+.ml-clusters__filter:focus-visible {
+  outline: 2px solid var(--ml-primary);
+  outline-offset: 1px;
+}
+
+.ml-clusters__count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--ml-bg-hover);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+  color: var(--ml-text-secondary);
+}
+
+.ml-clusters__filter.is-alert .ml-clusters__count {
+  background: var(--ml-status-danger-bg);
+  color: var(--ml-status-danger-fg);
+}
+
+.ml-clusters__view-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ml-clusters__sort {
+  min-width: 150px;
+}
+
+.ml-clusters__view-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 2px;
+}
+
+.ml-clusters__body {
+  padding: 16px 28px 28px;
+}
+
+/* —— List + compact (one grid) —— */
+.ml-clusters__table {
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 10px;
+  background: var(--ml-bg-container);
+  overflow: hidden;
+}
+
+.ml-clusters__row {
+  display: grid;
+  /* Fixed action column: "Open" and "Connect" differ in width and every row is its own grid. */
+  grid-template-columns: minmax(220px, 2.2fr) minmax(140px, 1.3fr) 150px minmax(160px, 1.4fr) 120px 184px;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--ml-border-secondary);
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Nobody has opened a cluster yet: a column of dashes says nothing, so it goes. */
+.ml-clusters__table.no-opened .ml-clusters__row {
+  grid-template-columns: minmax(220px, 2.2fr) minmax(140px, 1.3fr) 150px minmax(160px, 1.4fr) 184px;
+}
+
+.ml-clusters__table.no-opened .ml-clusters__row > div:nth-child(5) {
+  display: none;
+}
+
+.ml-clusters__row:last-child {
+  border-bottom: 0;
+}
+
+.ml-clusters__row:not(.ml-clusters__row--head):hover {
+  background: var(--ml-bg-hover);
+}
+
+.ml-clusters__row > div {
+  min-width: 0;
+}
+
+.ml-clusters__row--head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 34px;
+  padding-block: 0;
+  background: var(--ml-bg-container);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-clusters__table.is-compact .ml-clusters__row:not(.ml-clusters__row--head) {
+  min-height: 38px;
+  padding-block: 4px;
+}
+
+.ml-clusters__table.is-compact .ml-clusters__context {
+  display: none;
+}
+
+.ml-clusters__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ml-clusters__names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ml-clusters__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ml-text);
+}
+
+.ml-clusters__context,
+.ml-clusters__endpoint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ml-font-mono);
+  font-size: 11.5px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-clusters__tag {
+  padding: 0 5px;
+  border: 1px solid var(--ml-border);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-clusters__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ml-clusters__facts span {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--ml-bg-spotlight);
+  font-family: var(--ml-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  color: var(--ml-text-secondary);
+  white-space: nowrap;
+}
+
+.ml-clusters__time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text-tertiary);
+  white-space: nowrap;
+}
+
+.ml-clusters__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.ml-clusters__fav {
+  color: var(--ml-text-tertiary) !important;
+}
+
+.ml-clusters__fav.is-on {
+  color: var(--ml-primary) !important;
+}
+
+/* —— Cards —— */
+.ml-clusters__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.ml-clusters__card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 10px;
+  background: var(--ml-bg-container);
+  transition:
+    border-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-clusters__card:hover {
+  border-color: var(--ml-border);
+  box-shadow: var(--ml-shadow-md);
+}
+
+.ml-clusters__card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ml-clusters__card-head .ml-clusters__identity {
+  flex: 1;
+}
+
+.ml-clusters__card-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--ml-bg-spotlight);
+}
+
+.ml-clusters__card-facts div {
+  min-width: 0;
+}
+
+.ml-clusters__card-facts dt {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-clusters__card-facts dd {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ml-font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text);
+}
+
+.ml-clusters__card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* Narrower windows: drop the least useful columns first. */
+@media (max-width: 1280px) {
+  .ml-clusters__row,
+  .ml-clusters__table.no-opened .ml-clusters__row {
+    grid-template-columns: minmax(200px, 2fr) minmax(120px, 1.2fr) 140px minmax(140px, 1.2fr) 184px;
+  }
+
+  .ml-clusters__row > div:nth-child(5) {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .ml-clusters__row,
+  .ml-clusters__table.no-opened .ml-clusters__row {
+    grid-template-columns: minmax(180px, 2fr) 140px 184px;
+  }
+
+  .ml-clusters__row > div:nth-child(2),
+  .ml-clusters__row > div:nth-child(4) {
+    display: none;
+  }
+
+  .ml-clusters__view-controls {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-clusters__row,
+  .ml-clusters__card,
+  .ml-clusters__filter {
+    transition: none;
+  }
+}
+
+/* Open and Connect share one width so the star and menu stay put from row to row. */
+.ml-clusters__actions .ant-btn:not(.ant-btn-icon-only) {
+  min-width: 96px;
+}

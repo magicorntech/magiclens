@@ -36,7 +36,6 @@ const store = new Store<StoreSchema>({
 function normalizeActiveView(view: unknown): PersistedUiState['activeView'] {
   return view === 'admin' ||
     view === 'profile' ||
-    view === 'vpn' ||
     view === 'notes' ||
     view === 'molly' ||
     view === 'tabs' ||

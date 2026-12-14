@@ -47,8 +47,13 @@ export function NodeMetricUsageBar({
   const bar =
     variant === 'table' ? (
       <div className="ml-node-metric-cell ml-node-metric-cell--table">
-        <ProgressBar label="" percent={percent} accent={metric === 'memory' ? '#6366f1' : 'var(--ml-primary)'} size="sm" />
-        <span className="ml-node-metric-cell-pct">{percent !== undefined ? `${Math.round(percent)}%` : '—'}</span>
+        <ProgressBar
+          label=""
+          percent={percent}
+          showPercent={false}
+          size="sm"
+        />
+        <span className={`ml-node-metric-cell-pct${percent !== undefined && percent > 100 ? ' is-over' : ''}`}>{percent !== undefined ? `${Math.round(percent)}%` : '—'}</span>
         <span className="ml-node-metric-cell-detail">
           {usage !== undefined ? `${formatValue(usage)} / ${formatValue(total)}` : '—'}
         </span>
@@ -59,7 +64,6 @@ export function NodeMetricUsageBar({
         label={label ?? ''}
         percent={percent}
         detail={usage !== undefined ? `${formatValue(usage)} / ${formatValue(total)}` : '—'}
-        accent={metric === 'memory' ? '#6366f1' : 'var(--ml-primary)'}
       />
     )
 

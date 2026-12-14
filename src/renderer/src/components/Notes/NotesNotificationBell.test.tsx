@@ -62,7 +62,8 @@ describe('Notifications bell', () => {
 
   it('uses the Notifications label and lists spark and cluster items', () => {
     render(<NotesNotificationBell />)
-    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+    // The bell's name carries the unread count, so screen readers hear it too.
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications (2 unread)' }))
     expect(screen.getByText('Notifications')).toBeTruthy()
     expect(screen.getByText('Standup reminder')).toBeTruthy()
     expect(screen.getByText('web is crash looping')).toBeTruthy()

@@ -19,9 +19,7 @@ import { registerUpdateHandlers } from './update.handlers'
 import { registerWorkloadHandlers } from './workload.handlers'
 import { registerSearchHandlers } from './search.handlers'
 import { registerEnterpriseHandlers } from './enterprise.handlers'
-import { registerVpnHandlers } from './vpn.handlers'
 import { registerSessionHandlers } from './session.handlers'
-import { registerClusterVpnHandlers } from './clusterVpn.handlers'
 import { registerClusterGroupsHandlers } from './clusterGroups.handlers'
 import { registerNotesHandlers } from './notes.handlers'
 import { registerTopologyHandlers } from './topology.handlers'
@@ -41,7 +39,6 @@ export function registerIpcHandlers(): void {
   registerTlsCertHandlers()
   registerAlertsHandlers()
   registerClusterStoreHandlers()
-  registerClusterVpnHandlers()
   registerClusterGroupsHandlers()
   registerNotesHandlers()
   registerUiStateHandlers()
@@ -61,7 +58,6 @@ export function registerIpcHandlers(): void {
   registerUpdateHandlers()
   registerSearchHandlers()
   registerEnterpriseHandlers()
-  registerVpnHandlers()
   registerTopologyHandlers()
   registerVisualizerHandlers()
   registerClusterAppsHandlers()

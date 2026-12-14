@@ -26,17 +26,21 @@ export function UpdateAvailableBadge({
   const openReleasePage = useUpdateStore((s) => s.openReleasePage)
 
   const phase = state?.phase
-  const pending = phase === 'available' || phase === 'downloading' || phase === 'downloaded'
+  const pending =
+    phase === 'available' || phase === 'downloading' || phase === 'downloaded' || phase === 'installing'
   if (!pending) return null
 
   const ready = phase === 'downloaded'
-  const label = ready
+  const label = phase === 'installing'
+    ? `Installing v${state?.latestVersion} — MagicLens will restart`
+    : ready
     ? `MagicLens v${state?.latestVersion} is ready to install`
     : phase === 'downloading'
       ? `Downloading v${state?.latestVersion}…`
       : `MagicLens v${state?.latestVersion} is available`
 
   const handleInstall = (): void => {
+    if (phase === 'installing') return
     if (ready) {
       install()
       return
@@ -75,7 +79,7 @@ export function UpdateAvailableBadge({
           type="button"
           // `is-ready` switches the amber "there is something to fetch" cue to the theme's
           // success colour once the download has landed and the only step left is restarting.
-          className={`ml-update-badge${showLabel ? ' ml-update-badge--labeled' : ''}${ready ? ' is-ready' : ''}${phase === 'downloading' ? ' is-busy' : ''}`}
+          className={`ml-update-badge${showLabel ? ' ml-update-badge--labeled' : ''}${ready ? ' is-ready' : ''}${phase === 'downloading' || phase === 'installing' ? ' is-busy' : ''}`}
           aria-label={label}
         >
           <Icon icon={ArrowDown} variant="micro" />

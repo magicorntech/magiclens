@@ -102,12 +102,17 @@ export interface SecurityVulnerability {
   description: string
   recommendation: string
   exploitation: string
+  /**
+   * Found in a platform namespace (kube-system, kube-public, kube-node-lease).
+   * Listed, but left out of the score and attack paths: these components are run by the provider.
+   */
+  system?: boolean
 }
 
 export interface SecurityEntryPoint {
   name: string
   namespace: string
-  type: 'LoadBalancer' | 'NodePort'
+  type: 'LoadBalancer' | 'NodePort' | 'Ingress'
   ports: string
   age: string | null
   status: 'Active' | 'Pending'
@@ -155,6 +160,24 @@ export interface SecurityReport {
   vulnerabilities: SecurityVulnerability[]
   entryPoints: SecurityEntryPoint[]
   vectors: SecurityVector[]
+  /** What the scan could cover. Missing in reports saved before this field existed. */
+  coverage?: SecurityScanCoverage
+}
+
+/** Object groups the scanner lists besides pods and services. */
+export type SecurityCheckArea = 'networkPolicies' | 'rbac' | 'ingresses'
+
+export interface SecuritySkippedCheck {
+  area: SecurityCheckArea
+  /** Short cause, e.g. "HTTP 403". */
+  reason: string
+}
+
+export interface SecurityScanCoverage {
+  /** Workloads (Deployments, DaemonSets, bare pods…) outside platform namespaces; the score's denominator. */
+  workloads: number
+  /** Checks that did not run because their objects could not be listed. */
+  skipped: SecuritySkippedCheck[]
 }
 
 export interface SecurityScanRequest {

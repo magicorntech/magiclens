@@ -1,11 +1,12 @@
 /** MagicLens design tokens — crisp desktop UI (GitHub Desktop / VS Code scale). */
+/** Controls 6, small chips 4, cards/panels 8-10. Square edges were the pre-v0.1.37 look. */
 export const radius = {
-  xs: 0,
-  sm: 0,
-  md: 0,
-  lg: 0,
-  xl: 0,
-  full: 0
+  xs: 4,
+  sm: 6,
+  md: 8,
+  lg: 10,
+  xl: 12,
+  full: 999
 } as const
 
 export const iconSize = {
@@ -17,6 +18,21 @@ export const iconSize = {
 } as const
 
 export const iconStroke = 1.8 as const
+
+/**
+ * Stroke for a lucide icon (24-unit viewBox) at a given pixel size. One fixed stroke scales down
+ * with the icon: 1.8 at 14px draws a ~1px line, which looks grey and blurry on 1x screens. This
+ * keeps the drawn line about 1.2-1.5px at every size, so small icons stay as crisp as large ones.
+ */
+export function iconStrokeFor(size: number): number {
+  if (size <= 12) return 2.25
+  if (size <= 14) return 2.1
+  if (size <= 16) return 2
+  if (size <= 18) return 1.9
+  if (size <= 20) return 1.8
+  if (size <= 24) return 1.75
+  return 1.6
+}
 export const iconLabelGap = 8 as const
 
 export const spacing = {
@@ -53,6 +69,3 @@ export const elevation = {
   lg: 'var(--ml-shadow-lg)',
   glass: 'var(--ml-glass-bg)'
 } as const
-
-/** Default MagicLens coral accent */
-export const brandAccent = '#FF5F6D' as const

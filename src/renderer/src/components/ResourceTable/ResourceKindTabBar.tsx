@@ -1,10 +1,9 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { Dropdown, type MenuProps } from 'antd'
-import { Reorder, useDragControls } from 'framer-motion'
+import { LayoutGroup, Reorder, useDragControls } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import {
   Columns2,
-  GripVertical,
   PanelLeft,
   PanelRight,
   Pin,
@@ -15,6 +14,7 @@ import {
 import type { ResourceKind } from '@shared/resourceKinds'
 import type { VirtualPageKey } from '@shared/types/navigation'
 import { motion as motionTokens } from '../../design-system/tokens'
+import { TabIndicator } from '../ui/motion/primitives'
 import { virtualPageIcons } from '../../icons/resourceKindIcons'
 import { VIRTUAL_PAGE_LABELS } from '../../resourceConfig/virtualPageLabels'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
@@ -239,12 +239,19 @@ function TabBarItem({
         transition={{ layout: { duration: motionTokens.normal, ease: 'easeOut' } }}
         className={`ml-resource-tab-bar__item${active ? ' ml-resource-tab-bar__item--active' : ''}`}
         whileDrag={{
-          scale: 1.05,
+          scale: 1.02,
           zIndex: 20,
-          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)',
+          boxShadow: 'var(--ml-shadow-md)',
           cursor: 'grabbing'
         }}
         onClick={onSelect}
+        onPointerDown={(e) => startTabDrag(e, dragControls)}
+        onAuxClick={(e) => {
+          if (e.button === 1 && closable) {
+            e.preventDefault()
+            onClose(kind)
+          }
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
@@ -266,15 +273,11 @@ function TabBarItem({
           pinned={pinned}
           favorite={favorite}
           closable={closable}
-          reorderable
-          onDragHandlePointerDown={(e) => {
-            e.stopPropagation()
-            dragControls.start(e)
-          }}
           onTogglePin={onTogglePin}
           onToggleFavorite={onToggleFavorite}
           onClose={onClose}
         />
+        {active ? <TabIndicator layoutId="ml-resource-tab" variant="topline" /> : null}
       </Reorder.Item>
     </Dropdown>
   )
@@ -358,7 +361,9 @@ function TabReorderGroup({
   onClose,
   contextActions
 }: TabGroupProps): React.JSX.Element {
+  const layoutScope = useId()
   return (
+    <LayoutGroup id={layoutScope}>
     <Reorder.Group
       axis="x"
       values={ids}
@@ -401,6 +406,7 @@ function TabReorderGroup({
         )
       })}
     </Reorder.Group>
+    </LayoutGroup>
   )
 }
 
@@ -485,6 +491,14 @@ function virtualTabContextMenuHandler(
   }
 }
 
+/** Browser-style: the whole tab is the drag handle (primary button only, not on its buttons).
+ *  framer-motion waits for a few pixels of movement, so a plain click still selects. */
+function startTabDrag(e: React.PointerEvent, controls: ReturnType<typeof useDragControls>): void {
+  if (e.button !== 0) return
+  if ((e.target as HTMLElement).closest('.ml-resource-tab-action')) return
+  controls.start(e)
+}
+
 function VirtualTabItem({
   id,
   page,
@@ -524,12 +538,19 @@ function VirtualTabItem({
       tabIndex={active ? 0 : -1}
       className={`ml-resource-tab-bar__item${active ? ' ml-resource-tab-bar__item--active' : ''}`}
       whileDrag={{
-        scale: 1.05,
+        scale: 1.02,
         zIndex: 20,
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.18)',
+        boxShadow: 'var(--ml-shadow-md)',
         cursor: 'grabbing'
       }}
       onClick={onSelect}
+      onPointerDown={(e) => startTabDrag(e, dragControls)}
+      onAuxClick={(e) => {
+        if (e.button === 1) {
+          e.preventDefault()
+          onClose()
+        }
+      }}
       onContextMenu={menu ? (e) => e.stopPropagation() : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -539,18 +560,6 @@ function VirtualTabItem({
       }}
     >
       <span className="ml-resource-tab-label">
-        <button
-          type="button"
-          className="ml-resource-tab-drag-handle"
-          aria-label="Drag to reorder tab"
-          onPointerDown={(e) => {
-            e.stopPropagation()
-            dragControls.start(e)
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Icon icon={GripVertical} variant="micro" />
-        </button>
         {showIcons ? (
           <span className="ml-resource-tab-label-icon">
             <Icon icon={virtualPageIcons[page]} variant="micro" />
@@ -581,6 +590,7 @@ function VirtualTabItem({
           </span>
         </span>
       </span>
+      {active ? <TabIndicator layoutId="ml-resource-tab" variant="topline" /> : null}
     </Reorder.Item>
   )
   if (!menu) return item

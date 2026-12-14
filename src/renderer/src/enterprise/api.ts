@@ -23,16 +23,6 @@ export interface MeResponse {
     updatedAt?: string
     hasConfig?: boolean
   }>
-  vpnProfiles?: Array<{
-    id: string
-    name: string
-    description: string | null
-    provider: string
-    serverHost: string | null
-    protocol: string | null
-    updatedAt?: string
-    hasConfig?: boolean
-  }>
   unreadNotifications?: number
   /** Magiclens resource access: full | readonly | custom (with hidden kinds) */
   accessMode?: 'full' | 'readonly' | 'custom'

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Empty, Input, Modal, Spin, Typography } from 'antd'
 import type { InputRef } from 'antd'
-import { Bell, Box, Cloud, FileText, HardDrive, Layers, Lock, Rocket, Search, Share2, ShieldAlert, Sparkles } from 'lucide-react'
+import { Bell, Box, CornerDownLeft, Cloud, FileText, HardDrive, Layers, Lock, Rocket, Search, Share2, ShieldAlert, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../ui/Icon'
+import { StatusBadge, statusTextToVariant, type StatusBadgeVariant } from '../ui/StatusBadge'
 import type { ResourceKind } from '@shared/resourceKinds'
 import {
   GLOBAL_SEARCH_TYPE_KEYWORDS,
@@ -74,12 +75,19 @@ function shortDisplayName(name: string): string {
   return trimmed
 }
 
-function statusTone(status: string): 'ok' | 'warn' | 'err' | 'idle' {
-  const s = status.toLowerCase()
-  if (/(connected|ready|running|active|deployed|healthy|pass)/.test(s)) return 'ok'
-  if (/(connecting|pending|progress|warning|degraded)/.test(s)) return 'warn'
-  if (/(error|fail|denied|critical|crash|offline|disconnected)/.test(s)) return 'err'
-  return 'idle'
+const CLUSTER_STATUS: Record<string, { key: string; variant: StatusBadgeVariant }> = {
+  connected: { key: 'common.connected', variant: 'running' },
+  connecting: { key: 'common.connecting', variant: 'pending' },
+  error: { key: 'common.connectionError', variant: 'failed' },
+  disconnected: { key: 'common.disconnected', variant: 'default' },
+  idle: { key: 'common.idle', variant: 'default' }
+}
+
+function severityVariant(severity: string): StatusBadgeVariant {
+  const s = severity.toLowerCase()
+  if (s === 'critical' || s === 'high') return 'failed'
+  if (s === 'medium') return 'warning'
+  return 'info'
 }
 
 function sparkSnippet(body: string, query: string): string | undefined {
@@ -490,6 +498,7 @@ export function GlobalSearchModal(): React.JSX.Element {
   )
 
   const flatResults = useMemo(() => allGroups.flatMap((g) => g.results), [allGroups])
+  const groupCounts = useMemo(() => new Map(allGroups.map((g) => [g.type, g.results.length])), [allGroups])
 
   useEffect(() => {
     setActiveIndex(0)
@@ -617,24 +626,49 @@ export function GlobalSearchModal(): React.JSX.Element {
           onKeyDown={handleInputKeyDown}
           variant="borderless"
           allowClear
+          aria-controls="global-search-results"
         />
+        <button type="button" className="global-search-esc" onClick={closeSearch} aria-label={t('search.close')}>
+          Esc
+        </button>
       </div>
 
-      <div className="global-search-filters" role="listbox" aria-label={t('search.filterAria')}>
+      <div
+        className="global-search-filters"
+        role="listbox"
+        aria-label={t('search.filterAria')}
+        onWheel={(e) => {
+          // Let a plain mouse wheel scroll the chip row sideways.
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
+        }}
+      >
+        <button
+          type="button"
+          role="option"
+          aria-selected={typeFilter === null}
+          className={`global-search-filter-chip${typeFilter === null ? ' is-active' : ''}`}
+          onClick={() => typeFilter && toggleTypeFilter(typeFilter)}
+        >
+          {t('search.all')}
+          {flatResults.length > 0 ? <span className="global-search-filter-chip__count">{flatResults.length}</span> : null}
+        </button>
+        <span className="global-search-filters__sep" aria-hidden />
         {GLOBAL_SEARCH_TYPES.filter((type) => enabledSet.has(type)).map((type) => {
           const active = typeFilter === type
           const primaryKw = GLOBAL_SEARCH_TYPE_KEYWORDS[type][0]
+          const count = groupCounts.get(type) ?? 0
           return (
             <button
               key={type}
               type="button"
               role="option"
               aria-selected={active}
-              className={`global-search-filter-chip${active ? ' is-active' : ''}`}
+              className={`global-search-filter-chip${active ? ' is-active' : ''}${count > 0 ? ' has-results' : ''}`}
               onClick={() => toggleTypeFilter(type)}
               title={`${GLOBAL_SEARCH_TYPE_LABELS[type]} — ${primaryKw}:`}
             >
               {GLOBAL_SEARCH_TYPE_LABELS[type]}
+              {count > 0 ? <span className="global-search-filter-chip__count">{count}</span> : null}
             </button>
           )
         })}
@@ -642,7 +676,7 @@ export function GlobalSearchModal(): React.JSX.Element {
 
       {loading && flatResults.length > 0 ? <div className="global-search-loading-bar" /> : null}
 
-      <div className="global-search-body" ref={listRef}>
+      <div className="global-search-body" ref={listRef} id="global-search-results">
         {showSearching && (
           <div className="global-search-loading">
             <Spin />
@@ -660,9 +694,11 @@ export function GlobalSearchModal(): React.JSX.Element {
           <div className="global-search-hint">
             <p className="global-search-hint__lead">{t('search.typeHint')}</p>
             <p className="global-search-hint__examples">
-              <code>pod:nginx</code>
-              <code>@deploy api</code>
-              <code>spark:todo</code>
+              {['pod:nginx', '@deploy api', 'spark:todo'].map((example) => (
+                <button key={example} type="button" className="global-search-example" onClick={() => setQuery(example)}>
+                  {example}
+                </button>
+              ))}
             </p>
             {recent.length > 0 ? (
               <div className="global-search-recent">
@@ -700,6 +736,7 @@ export function GlobalSearchModal(): React.JSX.Element {
           return (
             <div key={group.type} className="global-search-group">
               <div className="global-search-group-title">
+                <span className="global-search-group-title__icon">{groupIcon(group.type)}</span>
                 <span>{group.label}</span>
                 <span className="global-search-group-title__count">{group.results.length}</span>
               </div>
@@ -720,6 +757,9 @@ export function GlobalSearchModal(): React.JSX.Element {
                       query={parsed.text}
                       icon={result.type === 'builtin' ? builtinIcon(result.kind) : groupIcon(group.type)}
                     />
+                    <span className="global-search-item-enter" aria-hidden>
+                      <Icon icon={CornerDownLeft} variant="micro" />
+                    </span>
                   </button>
                 )
               })}
@@ -729,7 +769,21 @@ export function GlobalSearchModal(): React.JSX.Element {
       </div>
 
       <div className="global-search-footer">
-        <span className="global-search-footer__hint">{t('search.hint')}</span>
+        <span className="global-search-footer__keys">
+          <span className="global-search-footer__key-wrap">
+            <kbd>↑</kbd>
+            <kbd>↓</kbd>
+            {t('search.navigate')}
+          </span>
+          <span className="global-search-footer__key-wrap">
+            <kbd>↵</kbd>
+            {t('search.open')}
+          </span>
+          <span className="global-search-footer__key-wrap">
+            <kbd>Esc</kbd>
+            {t('search.close')}
+          </span>
+        </span>
         <span className="global-search-footer__shortcut">
           {searchShortcutParts.map((part, i) => (
             <span key={`${part}-${i}`} className="global-search-footer__key-wrap">
@@ -753,6 +807,38 @@ function ClusterMark({ name }: { name: string }): React.JSX.Element | null {
   )
 }
 
+function RowLayout({
+  icon,
+  title,
+  sub,
+  badge,
+  cluster,
+  titleHint
+}: {
+  icon: React.ReactNode
+  title: React.ReactNode
+  sub?: React.ReactNode
+  badge?: React.ReactNode
+  cluster?: string
+  titleHint?: string
+}): React.JSX.Element {
+  return (
+    <>
+      <span className="global-search-item-icon">{icon}</span>
+      <span className="global-search-item-main">
+        <span className="global-search-item-title" title={titleHint}>
+          {title}
+        </span>
+        {sub ? <span className="global-search-item-sub">{sub}</span> : null}
+      </span>
+      {badge ? <span className="global-search-item-badge">{badge}</span> : null}
+      {cluster ? <ClusterMark name={cluster} /> : null}
+    </>
+  )
+}
+
+const join = (parts: Array<string | undefined | null | false>): string => parts.filter(Boolean).join(' · ')
+
 function ResultRow({
   result,
   query,
@@ -762,153 +848,97 @@ function ResultRow({
   query: string
   icon: React.ReactNode
 }): React.JSX.Element {
+  const { t } = useTranslation()
   switch (result.type) {
     case 'cluster': {
       const title = shortDisplayName(result.clusterName)
+      const status = CLUSTER_STATUS[result.status] ?? { key: '', variant: 'default' as const }
       return (
-        <>
-          <span className="global-search-item-icon">{icon}</span>
-          <span className="global-search-item-main">
-            <span className="global-search-item-title" title={result.clusterName}>
-              <HighlightText text={title} query={query} />
-            </span>
-            <span className="global-search-item-sub" title={result.contextName}>
-              {result.contextName !== title ? `${result.contextName} · ` : null}
-              <span className={`global-search-status global-search-status--${statusTone(result.status)}`}>
-                {result.status}
-              </span>
-            </span>
-          </span>
-        </>
+        <RowLayout
+          icon={icon}
+          titleHint={result.clusterName}
+          title={<HighlightText text={title} query={query} />}
+          sub={result.contextName !== title ? result.contextName : undefined}
+          badge={<StatusBadge label={status.key ? t(status.key) : result.status} variant={status.variant} />}
+        />
       )
     }
     case 'spark':
       return (
-        <>
-          <span className="global-search-item-icon">{icon}</span>
-          <span className="global-search-item-main">
-            <span className="global-search-item-title">
-              <HighlightText text={result.title} query={query} />
-            </span>
-            <span className="global-search-item-sub">
-              {[result.folder, result.snippet ?? result.path].filter(Boolean).join(' · ')}
-            </span>
-          </span>
-        </>
+        <RowLayout
+          icon={icon}
+          title={<HighlightText text={result.title} query={query} />}
+          sub={join([result.folder, result.snippet ?? result.path])}
+        />
       )
     case 'builtin':
       return (
-        <>
-          <span className="global-search-item-icon">{icon}</span>
-          <span className="global-search-item-main">
-            <span className="global-search-item-title">
-              <HighlightText text={result.name} query={query} />
-            </span>
-            <span className="global-search-item-sub">
-              {[result.namespace, result.kind, result.subtitle].filter(Boolean).join(' · ')}
-            </span>
-          </span>
-          <ClusterMark name={result.clusterName} />
-        </>
+        <RowLayout
+          icon={icon}
+          title={<HighlightText text={result.name} query={query} />}
+          sub={join([result.namespace, result.kind, result.subtitle])}
+          cluster={result.clusterName}
+        />
       )
     case 'helm-release':
       return (
-        <>
-          <span className="global-search-item-icon">{icon}</span>
-          <span className="global-search-item-main">
-            <span className="global-search-item-title">
-              <HighlightText text={result.name} query={query} />
-            </span>
-            <span className="global-search-item-sub">
-              {result.namespace} · {result.chartName} ·{' '}
-              <span className={`global-search-status global-search-status--${statusTone(result.status)}`}>
-                {result.status}
-              </span>
-            </span>
-          </span>
-          <ClusterMark name={result.clusterName} />
-        </>
+        <RowLayout
+          icon={icon}
+          title={<HighlightText text={result.name} query={query} />}
+          sub={join([result.namespace, result.chartName])}
+          badge={<StatusBadge label={result.status} variant={statusTextToVariant(result.status)} />}
+          cluster={result.clusterName}
+        />
       )
     case 'crd':
       return (
-        <>
-          <span className="global-search-item-icon">{icon}</span>
-          <span className="global-search-item-main">
-            <span className="global-search-item-title">
-              <HighlightText text={result.name} query={query} />
-            </span>
-            <span className="global-search-item-sub">
-              {result.kind} · {result.group}
-            </span>
-          </span>
-          <ClusterMark name={result.clusterName} />
-        </>
+        <RowLayout
+          icon={icon}
+          title={<HighlightText text={result.name} query={query} />}
+          sub={join([result.kind, result.group])}
+          cluster={result.clusterName}
+        />
       )
     case 'custom-resource':
       return (
-        <>
-          <span className="global-search-item-icon">{icon}</span>
-          <span className="global-search-item-main">
-            <span className="global-search-item-title">
-              <HighlightText text={result.name} query={query} />
-            </span>
-            <span className="global-search-item-sub">
-              {[result.namespace, result.kind, result.apiVersion].filter(Boolean).join(' · ')}
-            </span>
-          </span>
-          <ClusterMark name={result.clusterName} />
-        </>
+        <RowLayout
+          icon={icon}
+          title={<HighlightText text={result.name} query={query} />}
+          sub={join([result.namespace, result.kind, result.apiVersion])}
+          cluster={result.clusterName}
+        />
       )
     case 'event':
       return (
-        <>
-          <span className="global-search-item-icon">{icon}</span>
-          <span className="global-search-item-main">
-            <span className="global-search-item-title">
-              <HighlightText text={result.reason} query={query} />
-            </span>
-            <span className="global-search-item-sub">
-              {[
-                result.involvedObjectKind,
-                result.namespace,
-                result.involvedObjectName ?? result.name,
-                result.message.slice(0, 100)
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-          </span>
-          <ClusterMark name={result.clusterName} />
-        </>
+        <RowLayout
+          icon={icon}
+          title={<HighlightText text={result.reason} query={query} />}
+          sub={join([
+            result.involvedObjectKind,
+            result.namespace,
+            result.involvedObjectName ?? result.name,
+            result.message.slice(0, 100)
+          ])}
+          cluster={result.clusterName}
+        />
       )
     case 'security':
       return (
-        <>
-          <span className="global-search-item-icon">{icon}</span>
-          <span className="global-search-item-main">
-            <span className="global-search-item-title">
-              <HighlightText text={result.title} query={query} />
-            </span>
-            <span className="global-search-item-sub">
-              {result.kind === 'finding' ? (
-                <>
-                  <span className={`global-search-status global-search-status--${statusTone(result.severity)}`}>
-                    {result.severity}
-                  </span>
-                  {' · '}
-                  {[result.ruleId, result.namespace, result.workload].filter(Boolean).join(' · ')}
-                </>
-              ) : (
-                [result.ruleId, result.snippet].filter(Boolean).join(' · ')
-              )}
-            </span>
-          </span>
-          {result.kind === 'finding' ? (
-            <span className="global-search-item-meta" title={result.clusterName}>
-              {shortDisplayName(result.clusterName)}
-            </span>
-          ) : null}
-        </>
+        <RowLayout
+          icon={icon}
+          title={<HighlightText text={result.title} query={query} />}
+          sub={
+            result.kind === 'finding'
+              ? join([result.ruleId, result.namespace, result.workload])
+              : join([result.ruleId, result.snippet])
+          }
+          badge={
+            result.kind === 'finding' ? (
+              <StatusBadge label={result.severity} variant={severityVariant(result.severity)} />
+            ) : undefined
+          }
+          cluster={result.kind === 'finding' ? result.clusterName : undefined}
+        />
       )
   }
 }

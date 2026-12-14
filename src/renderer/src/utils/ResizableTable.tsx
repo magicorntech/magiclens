@@ -78,6 +78,24 @@ function defaultColumnWidth(key: string, col: ColumnType<unknown>): number {
   }
 }
 
+/**
+ * Narrowest a column may be dragged (or restored from storage). Usage bars need room for the bar
+ * and the percentage; anything else may shrink to a sliver.
+ */
+function minColumnWidth(key: string): number {
+  switch (key) {
+    case 'cpu-metric':
+    case 'memory-metric':
+      return 120
+    case 'name':
+      return 120
+    case 'restarts':
+      return 64
+    default:
+      return 48
+  }
+}
+
 type ResizableHeaderCellProps = React.ThHTMLAttributes<HTMLTableCellElement> & {
   width?: number
   onResize?: (width: number) => void
@@ -152,7 +170,10 @@ function buildWidthsForColumns<T extends object>(
   for (const col of columns) {
     const key = columnKey(col)
     if (!key) continue
-    next[key] = stored[key] ?? defaultColumnWidth(key, col as ColumnType<unknown>)
+    next[key] = Math.max(
+      minColumnWidth(key),
+      stored[key] ?? defaultColumnWidth(key, col as ColumnType<unknown>)
+    )
   }
   return next
 }
@@ -206,7 +227,7 @@ function useResizableColumns<T extends object>(
         onHeaderCell: () => ({
           width,
           onResize: (nextWidth: number) => {
-            setWidths((prev) => ({ ...prev, [key]: nextWidth }))
+            setWidths((prev) => ({ ...prev, [key]: Math.max(minColumnWidth(key), nextWidth) }))
           },
           onResizeEnd: persist
         })
@@ -395,6 +416,18 @@ export function ResizableTable<T extends object>({
         columns={resizable ? resizedColumns : columns}
         components={mergedComponents}
         scroll={finalScroll}
+        // Fit-page tables grow with their rows and the page body scrolls instead, so without a
+        // sticky header the column titles scroll away and rows slide under the toolbar.
+        sticky={
+          rest.sticky ??
+          (fitPageSize
+            ? {
+                getContainer: () =>
+                  (wrapRef.current?.closest('.ml-resource-page-body') as HTMLElement | null) ??
+                  window
+              }
+            : undefined)
+        }
         virtual={useVirtual}
         tableLayout={resizable ? (tableLayout ?? 'fixed') : tableLayout}
       />

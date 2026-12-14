@@ -149,3 +149,22 @@ export function hydrateCustomPalette(
         : derived.resourceSiderLight
   }
 }
+
+/** WCAG contrast ratio between two #rrggbb colors. */
+export function contrastRatio(a: string, b: string): number {
+  const lum = (hex: string): number => {
+    const { r, g, b } = hexToRgb(hex)
+    const f = (v: number): number => {
+      const c = v / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    }
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+  }
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/** The candidate with the highest contrast on `bg` (text on a solid fill). */
+export function readableOn(bg: string, candidates: string[]): string {
+  return candidates.reduce((best, c) => (contrastRatio(c, bg) > contrastRatio(best, bg) ? c : best))
+}

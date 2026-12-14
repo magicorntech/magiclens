@@ -11,10 +11,21 @@ interface UseResizableDrawerWidthOptions {
   /** Widest the panel may grow, as a fraction of the window width. */
   maxRatio?: number
   /**
+   * Pixels of window width that must stay free for the rest of the layout (rails + content),
+   * so a docked panel can never squeeze the main view below a usable width.
+   */
+  reservePx?: number
+  /**
    * Which edge of the window the panel is docked on.
    * Left-docked rails grow when the handle is dragged right; right-docked drawers grow left.
    */
   edge?: 'left' | 'right'
+  /**
+   * Paints the width while dragging without a React render. Return true when the panel was
+   * resized directly; the state update then waits for pointer-up, so the parent tree (and
+   * everything below it) re-renders once per drag instead of once per frame.
+   */
+  applyLiveWidth?: (handle: HTMLElement, px: number) => boolean
 }
 
 interface ResizeHandleProps {
@@ -22,6 +33,8 @@ interface ResizeHandleProps {
   onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => void
   onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => void
   onPointerCancel: (e: React.PointerEvent<HTMLButtonElement>) => void
+  /** Capture lost without a pointer-up (window blur, another pointer): end the drag anyway. */
+  onLostPointerCapture: (e: React.PointerEvent<HTMLButtonElement>) => void
   onDoubleClick: (e: React.MouseEvent<HTMLButtonElement>) => void
 }
 
@@ -53,15 +66,20 @@ export function useResizableDrawerWidth({
   minWidth = 360,
   maxWidth,
   maxRatio = 0.7,
-  edge = 'right'
+  reservePx = 0,
+  edge = 'right',
+  applyLiveWidth
 }: UseResizableDrawerWidthOptions): ResizableDrawerWidth {
+  const applyLiveRef = useRef(applyLiveWidth)
+  applyLiveRef.current = applyLiveWidth
   const clamp = useCallback(
     (px: number): number => {
       const ratioCap = Math.max(minWidth, Math.floor(window.innerWidth * maxRatio))
-      const max = Math.max(minWidth, Math.min(ratioCap, maxWidth ?? ratioCap))
+      const reserveCap = reservePx > 0 ? window.innerWidth - reservePx : ratioCap
+      const max = Math.max(minWidth, Math.min(ratioCap, reserveCap, maxWidth ?? ratioCap))
       return Math.min(max, Math.max(minWidth, Math.round(px)))
     },
-    [minWidth, maxWidth, maxRatio]
+    [minWidth, maxWidth, maxRatio, reservePx]
   )
 
   const [width, setWidth] = useState(() => clamp(readStoredWidth(storageKey) ?? defaultWidth))
@@ -73,6 +91,7 @@ export function useResizableDrawerWidth({
     startWidth: number
     latest: number
     wrapper: HTMLElement | null
+    handle: HTMLElement
     frame: number
   } | null>(null)
 
@@ -119,6 +138,7 @@ export function useResizableDrawerWidth({
         startWidth: widthRef.current,
         latest: widthRef.current,
         wrapper: wrapper ?? null,
+        handle: e.currentTarget,
         frame: 0
       }
       setResizing(true)
@@ -143,6 +163,7 @@ export function useResizableDrawerWidth({
         const current = dragRef.current
         if (!current) return
         current.frame = 0
+        if (applyLiveRef.current?.(current.handle, current.latest)) return
         setWidth(current.latest)
       })
     },
@@ -189,6 +210,7 @@ export function useResizableDrawerWidth({
       onPointerMove,
       onPointerUp: endResize,
       onPointerCancel: endResize,
+      onLostPointerCapture: endResize,
       onDoubleClick
     }
   }

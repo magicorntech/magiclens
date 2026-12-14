@@ -1,0 +1,1787 @@
+{
+  "$comment": "MagicLens theme presets v1. Single source of truth for theme colors (app + brand skill). Every preset has the same keys. Check contrast: node .claude/skills/magiclens-brand-system/check-contrast.cjs",
+  "themes": {
+    "cloud": {
+      "name": "Cloud",
+      "family": "light",
+      "description": "Default light. Neutral cool white, Lens Blue accent. Maximum legibility for long sessions.",
+      "brand": {
+        "primary": "#2563EB",
+        "primaryHover": "#1D4ED8",
+        "primaryActive": "#1E40AF",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0E7490",
+        "accent": "#0891B2",
+        "focus": "#2563EB"
+      },
+      "surface": {
+        "background": "#F7F8FA",
+        "backgroundSecondary": "#EFF1F4",
+        "sidebar": "#F2F4F7",
+        "header": "#F7F8FA",
+        "surface": "#FFFFFF",
+        "surfaceHover": "#F3F5F8",
+        "surfaceActive": "#E9ECF1",
+        "surfaceElevated": "#FFFFFF",
+        "surfaceOverlay": "rgba(15, 23, 42, 0.40)",
+        "surfaceSelected": "#E8F0FE"
+      },
+      "text": {
+        "primary": "#0F172A",
+        "secondary": "#384356",
+        "muted": "#566175",
+        "disabled": "#98A1B0",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#DCE0E7",
+        "subtle": "#E9ECF1",
+        "strong": "#818A99",
+        "focus": "#2563EB"
+      },
+      "interactive": {
+        "hover": "rgba(15, 23, 42, 0.04)",
+        "active": "rgba(15, 23, 42, 0.08)",
+        "selected": "#E8F0FE",
+        "focusRing": "#2563EB",
+        "disabled": "#EEF0F3"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E6F5EE",
+          "border": "#A6DCC3",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#FDF3E1",
+          "border": "#F2CB8B",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#FDECEC",
+          "border": "#F4B4B4",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#E5F2FA",
+          "border": "#A5D2EE",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#475569",
+          "bg": "#EEF1F5",
+          "border": "#CDD3DC",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#E9ECF1",
+        "axis": "#566175",
+        "tooltipBg": "#0F172A",
+        "tooltipFg": "#F8FAFC"
+      }
+    },
+    "slate": {
+      "name": "Slate",
+      "family": "light",
+      "description": "Low-glare light. Cool gray paper, deeper blue accent. For bright rooms and all-day use.",
+      "brand": {
+        "primary": "#2B5FD9",
+        "primaryHover": "#234FBA",
+        "primaryActive": "#1D4299",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#475569",
+        "accent": "#0E7490",
+        "focus": "#2B5FD9"
+      },
+      "surface": {
+        "background": "#ECEFF3",
+        "backgroundSecondary": "#E4E8EE",
+        "sidebar": "#E7EBF0",
+        "header": "#ECEFF3",
+        "surface": "#F8FAFC",
+        "surfaceHover": "#EFF2F6",
+        "surfaceActive": "#E2E7EE",
+        "surfaceElevated": "#FFFFFF",
+        "surfaceOverlay": "rgba(15, 26, 43, 0.45)",
+        "surfaceSelected": "#E1E9F8"
+      },
+      "text": {
+        "primary": "#0F1A2B",
+        "secondary": "#334055",
+        "muted": "#4F5C6F",
+        "disabled": "#959FAE",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#D1D7E0",
+        "subtle": "#DFE4EB",
+        "strong": "#7A8494",
+        "focus": "#2B5FD9"
+      },
+      "interactive": {
+        "hover": "rgba(15, 26, 43, 0.05)",
+        "active": "rgba(15, 26, 43, 0.09)",
+        "selected": "#E1E9F8",
+        "focusRing": "#2B5FD9",
+        "disabled": "#E4E8EE"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#046C4E",
+          "bg": "#E1F1EA",
+          "border": "#9FD3BB",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#954108",
+          "bg": "#F9EEDB",
+          "border": "#EBC582",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#AA1A1A",
+          "bg": "#F9E7E7",
+          "border": "#EBADAD",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#035F92",
+          "bg": "#E0EEF7",
+          "border": "#9CCAE6",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#434F60",
+          "bg": "#E6EAF0",
+          "border": "#C7CED8",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#DFE4EB",
+        "axis": "#4F5C6F",
+        "tooltipBg": "#0F1A2B",
+        "tooltipFg": "#F8FAFC"
+      }
+    },
+    "lavender": {
+      "name": "Lavender",
+      "family": "light",
+      "description": "Soft violet light. The one preset with a hue-shifted accent; semantics unchanged.",
+      "brand": {
+        "primary": "#6741D9",
+        "primaryHover": "#5835C2",
+        "primaryActive": "#4A2BA6",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#2563EB",
+        "accent": "#8B5CF6",
+        "focus": "#6741D9"
+      },
+      "surface": {
+        "background": "#F7F6FC",
+        "backgroundSecondary": "#EFEDF8",
+        "sidebar": "#F2F0FA",
+        "header": "#F7F6FC",
+        "surface": "#FFFFFF",
+        "surfaceHover": "#F5F3FC",
+        "surfaceActive": "#EBE7F7",
+        "surfaceElevated": "#FFFFFF",
+        "surfaceOverlay": "rgba(27, 21, 48, 0.40)",
+        "surfaceSelected": "#EEE9FF"
+      },
+      "text": {
+        "primary": "#1B1530",
+        "secondary": "#3D3656",
+        "muted": "#5C5575",
+        "disabled": "#A19CB5",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#E0DCEE",
+        "subtle": "#ECE9F5",
+        "strong": "#87819D",
+        "focus": "#6741D9"
+      },
+      "interactive": {
+        "hover": "rgba(27, 21, 48, 0.04)",
+        "active": "rgba(27, 21, 48, 0.08)",
+        "selected": "#EEE9FF",
+        "focusRing": "#6741D9",
+        "disabled": "#EFEDF5"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E6F5EE",
+          "border": "#A6DCC3",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#FDF3E1",
+          "border": "#F2CB8B",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#FDECEC",
+          "border": "#F4B4B4",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#E5F2FA",
+          "border": "#A5D2EE",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#4F4A63",
+          "bg": "#EFEDF5",
+          "border": "#D3CFE0",
+          "solid": "#6E6886",
+          "solidHover": "#4F4A63"
+        }
+      },
+      "chart": {
+        "series": [
+          "#6A4CE2",
+          "#F47230",
+          "#0A8CA8",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#00B894",
+          "#257DE0"
+        ],
+        "grid": "#ECE9F5",
+        "axis": "#5C5575",
+        "tooltipBg": "#1B1530",
+        "tooltipFg": "#F8F7FC"
+      }
+    },
+    "midnight": {
+      "name": "Midnight",
+      "family": "dark",
+      "description": "Default dark. Deep navy from the app icon, Lens Blue accent.",
+      "brand": {
+        "primary": "#5B93FF",
+        "primaryHover": "#7AA8FF",
+        "primaryActive": "#4A80EE",
+        "onPrimary": "#06101F",
+        "secondary": "#22D3EE",
+        "accent": "#38BDF8",
+        "focus": "#7AA8FF"
+      },
+      "surface": {
+        "background": "#0A1020",
+        "backgroundSecondary": "#0E1528",
+        "sidebar": "#0C1324",
+        "header": "#0A1020",
+        "surface": "#111A2E",
+        "surfaceHover": "#172238",
+        "surfaceActive": "#1D2943",
+        "surfaceElevated": "#162036",
+        "surfaceOverlay": "rgba(2, 6, 23, 0.62)",
+        "surfaceSelected": "#1A2B50"
+      },
+      "text": {
+        "primary": "#E7EBF3",
+        "secondary": "#B3BCCD",
+        "muted": "#8C97AD",
+        "disabled": "#566078",
+        "inverse": "#0A1020"
+      },
+      "border": {
+        "default": "#243049",
+        "subtle": "#1A2338",
+        "strong": "#5E6B87",
+        "focus": "#7AA8FF"
+      },
+      "interactive": {
+        "hover": "rgba(231, 235, 243, 0.05)",
+        "active": "rgba(231, 235, 243, 0.09)",
+        "selected": "#1A2B50",
+        "focusRing": "#7AA8FF",
+        "disabled": "#161E31"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#4ADE95",
+          "bg": "#0F2925",
+          "border": "#1F5747",
+          "solid": "#34D399",
+          "solidHover": "#6EE7B7"
+        },
+        "warning": {
+          "fg": "#FBBF24",
+          "bg": "#2A2213",
+          "border": "#5C4716",
+          "solid": "#F59E0B",
+          "solidHover": "#FBBF24"
+        },
+        "danger": {
+          "fg": "#FC8181",
+          "bg": "#311720",
+          "border": "#6B2A33",
+          "solid": "#F87171",
+          "solidHover": "#FCA5A5"
+        },
+        "info": {
+          "fg": "#56C6F5",
+          "bg": "#0C2438",
+          "border": "#1D4E6E",
+          "solid": "#38BDF8",
+          "solidHover": "#7DD3FC"
+        },
+        "neutral": {
+          "fg": "#A0ABBF",
+          "bg": "#1A2234",
+          "border": "#334058",
+          "solid": "#8C97AD",
+          "solidHover": "#B3BCCD"
+        }
+      },
+      "chart": {
+        "series": [
+          "#338CED",
+          "#E76624",
+          "#00A888",
+          "#D28E05",
+          "#E24D8B",
+          "#B8742A",
+          "#9887EF",
+          "#1AA3C2"
+        ],
+        "grid": "#1A2338",
+        "axis": "#8C97AD",
+        "tooltipBg": "#E7EBF3",
+        "tooltipFg": "#0A1020"
+      }
+    },
+    "graphite": {
+      "name": "Graphite",
+      "family": "dark",
+      "description": "Neutral charcoal with no blue cast. Color is reserved for brand and status.",
+      "brand": {
+        "primary": "#6B9BFF",
+        "primaryHover": "#88AFFF",
+        "primaryActive": "#5687F0",
+        "onPrimary": "#0B0B0D",
+        "secondary": "#A1A1AA",
+        "accent": "#7DD3FC",
+        "focus": "#88AFFF"
+      },
+      "surface": {
+        "background": "#0F0F11",
+        "backgroundSecondary": "#131315",
+        "sidebar": "#111113",
+        "header": "#0F0F11",
+        "surface": "#17171A",
+        "surfaceHover": "#1E1E22",
+        "surfaceActive": "#25252A",
+        "surfaceElevated": "#1B1B1F",
+        "surfaceOverlay": "rgba(0, 0, 0, 0.62)",
+        "surfaceSelected": "#1D2536"
+      },
+      "text": {
+        "primary": "#EDEDEF",
+        "secondary": "#B8B8BF",
+        "muted": "#8F8F98",
+        "disabled": "#5B5B63",
+        "inverse": "#0F0F11"
+      },
+      "border": {
+        "default": "#2A2A30",
+        "subtle": "#202024",
+        "strong": "#6A6A74",
+        "focus": "#88AFFF"
+      },
+      "interactive": {
+        "hover": "rgba(237, 237, 239, 0.05)",
+        "active": "rgba(237, 237, 239, 0.09)",
+        "selected": "#1D2536",
+        "focusRing": "#88AFFF",
+        "disabled": "#1B1B1F"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#4ADE95",
+          "bg": "#112420",
+          "border": "#22513F",
+          "solid": "#34D399",
+          "solidHover": "#6EE7B7"
+        },
+        "warning": {
+          "fg": "#FBBF24",
+          "bg": "#262012",
+          "border": "#574415",
+          "solid": "#F59E0B",
+          "solidHover": "#FBBF24"
+        },
+        "danger": {
+          "fg": "#FC8181",
+          "bg": "#2C171B",
+          "border": "#652A31",
+          "solid": "#F87171",
+          "solidHover": "#FCA5A5"
+        },
+        "info": {
+          "fg": "#56C6F5",
+          "bg": "#0F2130",
+          "border": "#1F4B66",
+          "solid": "#38BDF8",
+          "solidHover": "#7DD3FC"
+        },
+        "neutral": {
+          "fg": "#A6A6AE",
+          "bg": "#1E1E22",
+          "border": "#38383F",
+          "solid": "#8F8F98",
+          "solidHover": "#B8B8BF"
+        }
+      },
+      "chart": {
+        "series": [
+          "#338CED",
+          "#E76624",
+          "#00A888",
+          "#D28E05",
+          "#E24D8B",
+          "#B8742A",
+          "#9887EF",
+          "#1AA3C2"
+        ],
+        "grid": "#202024",
+        "axis": "#8F8F98",
+        "tooltipBg": "#EDEDEF",
+        "tooltipFg": "#0F0F11"
+      }
+    },
+    "ocean": {
+      "name": "Ocean",
+      "family": "dark",
+      "description": "Deep teal-blue dark with a cyan accent. Calm, lower-contrast backgrounds for night shifts.",
+      "brand": {
+        "primary": "#2CC0E8",
+        "primaryHover": "#5BD0F0",
+        "primaryActive": "#15A6CF",
+        "onPrimary": "#04161F",
+        "secondary": "#5B93FF",
+        "accent": "#7DD3FC",
+        "focus": "#5BD0F0"
+      },
+      "surface": {
+        "background": "#06171F",
+        "backgroundSecondary": "#081D27",
+        "sidebar": "#071A23",
+        "header": "#06171F",
+        "surface": "#0B232E",
+        "surfaceHover": "#0F2B38",
+        "surfaceActive": "#143443",
+        "surfaceElevated": "#0E2834",
+        "surfaceOverlay": "rgba(1, 10, 14, 0.62)",
+        "surfaceSelected": "#0F3748"
+      },
+      "text": {
+        "primary": "#E2F0F4",
+        "secondary": "#A8C4CC",
+        "muted": "#7FA0AA",
+        "disabled": "#4C6A74",
+        "inverse": "#06171F"
+      },
+      "border": {
+        "default": "#173745",
+        "subtle": "#102E3B",
+        "strong": "#4D7584",
+        "focus": "#5BD0F0"
+      },
+      "interactive": {
+        "hover": "rgba(226, 240, 244, 0.05)",
+        "active": "rgba(226, 240, 244, 0.09)",
+        "selected": "#0F3748",
+        "focusRing": "#5BD0F0",
+        "disabled": "#0E2632"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#4ADE80",
+          "bg": "#0C2A22",
+          "border": "#1D5640",
+          "solid": "#4ADE80",
+          "solidHover": "#86EFAC"
+        },
+        "warning": {
+          "fg": "#FBBF24",
+          "bg": "#22231A",
+          "border": "#544818",
+          "solid": "#F59E0B",
+          "solidHover": "#FBBF24"
+        },
+        "danger": {
+          "fg": "#FB8A9B",
+          "bg": "#2A1822",
+          "border": "#652C3D",
+          "solid": "#FB7185",
+          "solidHover": "#FDA4AF"
+        },
+        "info": {
+          "fg": "#93C5FD",
+          "bg": "#0E2440",
+          "border": "#25497A",
+          "solid": "#60A5FA",
+          "solidHover": "#93C5FD"
+        },
+        "neutral": {
+          "fg": "#93B0B9",
+          "bg": "#112C38",
+          "border": "#2B4D5A",
+          "solid": "#7FA0AA",
+          "solidHover": "#A8C4CC"
+        }
+      },
+      "chart": {
+        "series": [
+          "#338CED",
+          "#E76624",
+          "#00A888",
+          "#D28E05",
+          "#E24D8B",
+          "#B8742A",
+          "#9887EF",
+          "#1AA3C2"
+        ],
+        "grid": "#102E3B",
+        "axis": "#7FA0AA",
+        "tooltipBg": "#E2F0F4",
+        "tooltipFg": "#06171F"
+      }
+    },
+    "dune": {
+      "name": "Dune",
+      "family": "light",
+      "description": "Warm paper tones with an indigo accent. Softer on the eyes in long sessions.",
+      "brand": {
+        "primary": "#4F46E5",
+        "primaryHover": "#443CC5",
+        "primaryActive": "#3A34A9",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0E7490",
+        "accent": "#0E7490",
+        "focus": "#4F46E5"
+      },
+      "surface": {
+        "background": "#F6F3EE",
+        "backgroundSecondary": "#EEEBE6",
+        "sidebar": "#F0ECE5",
+        "header": "#F6F3EE",
+        "surface": "#FFFDF9",
+        "surfaceHover": "#F7F5F1",
+        "surfaceActive": "#EFEDE9",
+        "surfaceElevated": "#FFFDF9",
+        "surfaceOverlay": "rgba(28, 25, 23, 0.40)",
+        "surfaceSelected": "#EDEBF7"
+      },
+      "text": {
+        "primary": "#1C1917",
+        "secondary": "#4E4B49",
+        "muted": "#6D6A67",
+        "disabled": "#A4A29F",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#E1DFDC",
+        "subtle": "#EDEBE7",
+        "strong": "#8E8B88",
+        "focus": "#4F46E5"
+      },
+      "interactive": {
+        "hover": "rgba(28, 25, 23, 0.04)",
+        "active": "rgba(28, 25, 23, 0.08)",
+        "selected": "#EDEBF7",
+        "focusRing": "#4F46E5",
+        "disabled": "#EEEBE6"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E6F3EB",
+          "border": "#9BD4BF",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#FBF0E1",
+          "border": "#F0C798",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#FCE8E4",
+          "border": "#F1A7A5",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#E6F1F4",
+          "border": "#9ACDE5",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#475569",
+          "bg": "#F0EFEE",
+          "border": "#C1C6CD",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#EDEBE7",
+        "axis": "#6D6A67",
+        "tooltipBg": "#1C1917",
+        "tooltipFg": "#FFFDF9"
+      }
+    },
+    "arctic": {
+      "name": "Arctic",
+      "family": "light",
+      "description": "Crisp, cool whites with a deep cyan accent. Clean and bright.",
+      "brand": {
+        "primary": "#0B6A88",
+        "primaryHover": "#095B75",
+        "primaryActive": "#084E65",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0E7490",
+        "accent": "#0369A1",
+        "focus": "#0B6A88"
+      },
+      "surface": {
+        "background": "#F1F6F8",
+        "backgroundSecondary": "#E9EEF1",
+        "sidebar": "#E9F1F4",
+        "header": "#F1F6F8",
+        "surface": "#FFFFFF",
+        "surfaceHover": "#F6F7F8",
+        "surfaceActive": "#EEEFF0",
+        "surfaceElevated": "#FFFFFF",
+        "surfaceOverlay": "rgba(11, 31, 42, 0.40)",
+        "surfaceSelected": "#E7F0F3"
+      },
+      "text": {
+        "primary": "#0B1F2A",
+        "secondary": "#415059",
+        "muted": "#5C6A71",
+        "disabled": "#9DA5AA",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#DFE2E3",
+        "subtle": "#EBEDEE",
+        "strong": "#858F95",
+        "focus": "#0B6A88"
+      },
+      "interactive": {
+        "hover": "rgba(11, 31, 42, 0.04)",
+        "active": "rgba(11, 31, 42, 0.08)",
+        "selected": "#E7F0F3",
+        "focusRing": "#0B6A88",
+        "disabled": "#E9EEF1"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E6F5F0",
+          "border": "#9BD5C3",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#FBF1E6",
+          "border": "#F0C99B",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#FCE9E9",
+          "border": "#F1A8A8",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#E6F3F9",
+          "border": "#9ACEE9",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#475569",
+          "bg": "#F0F1F3",
+          "border": "#C1C7D1",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#EBEDEE",
+        "axis": "#5C6A71",
+        "tooltipBg": "#0B1F2A",
+        "tooltipFg": "#FFFFFF"
+      }
+    },
+    "contrast": {
+      "name": "Contrast",
+      "family": "light",
+      "description": "Pure white, black text and firm borders. For accessibility and projectors.",
+      "brand": {
+        "primary": "#1D4ED8",
+        "primaryHover": "#1943BA",
+        "primaryActive": "#153AA0",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0E7490",
+        "accent": "#0891B2",
+        "focus": "#1D4ED8"
+      },
+      "surface": {
+        "background": "#FFFFFF",
+        "backgroundSecondary": "#F6F6F6",
+        "sidebar": "#F4F4F5",
+        "header": "#FFFFFF",
+        "surface": "#FFFFFF",
+        "surfaceHover": "#F6F6F6",
+        "surfaceActive": "#EDEDED",
+        "surfaceElevated": "#FFFFFF",
+        "surfaceOverlay": "rgba(0, 0, 0, 0.40)",
+        "surfaceSelected": "#E8EDFB"
+      },
+      "text": {
+        "primary": "#000000",
+        "secondary": "#383838",
+        "muted": "#666666",
+        "disabled": "#999999",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#B3B3B3",
+        "subtle": "#D1D1D1",
+        "strong": "#616161",
+        "focus": "#1D4ED8"
+      },
+      "interactive": {
+        "hover": "rgba(0, 0, 0, 0.04)",
+        "active": "rgba(0, 0, 0, 0.08)",
+        "selected": "#E8EDFB",
+        "focusRing": "#1D4ED8",
+        "disabled": "#F6F6F6"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E6F5F0",
+          "border": "#9BD5C3",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#FBF1E6",
+          "border": "#F0C99B",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#FCE9E9",
+          "border": "#F1A8A8",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#E6F3F9",
+          "border": "#9ACEE9",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#475569",
+          "bg": "#F0F1F3",
+          "border": "#C1C7D1",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#D1D1D1",
+        "axis": "#666666",
+        "tooltipBg": "#000000",
+        "tooltipFg": "#FFFFFF"
+      }
+    },
+    "onyx": {
+      "name": "Onyx",
+      "family": "dark",
+      "description": "True black for OLED screens, with crisp white text.",
+      "brand": {
+        "primary": "#7AA7FF",
+        "primaryHover": "#8DB3FF",
+        "primaryActive": "#6E96E6",
+        "onPrimary": "#000000",
+        "secondary": "#22D3EE",
+        "accent": "#38BDF8",
+        "focus": "#8DB3FF"
+      },
+      "surface": {
+        "background": "#000000",
+        "backgroundSecondary": "#050505",
+        "sidebar": "#050506",
+        "header": "#000000",
+        "surface": "#0B0B0C",
+        "surfaceHover": "#161616",
+        "surfaceActive": "#1F1F20",
+        "surfaceElevated": "#121213",
+        "surfaceOverlay": "rgba(0, 0, 0, 0.62)",
+        "surfaceSelected": "#212A3D"
+      },
+      "text": {
+        "primary": "#F5F5F5",
+        "secondary": "#BDBDBD",
+        "muted": "#939393",
+        "disabled": "#5F5F60",
+        "inverse": "#000000"
+      },
+      "border": {
+        "default": "#303031",
+        "subtle": "#202021",
+        "strong": "#727273",
+        "focus": "#8DB3FF"
+      },
+      "interactive": {
+        "hover": "rgba(245, 245, 245, 0.05)",
+        "active": "rgba(245, 245, 245, 0.09)",
+        "selected": "#212A3D",
+        "focusRing": "#8DB3FF",
+        "disabled": "#121213"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#4ADE95",
+          "bg": "#10251E",
+          "border": "#19513D",
+          "solid": "#34D399",
+          "solidHover": "#6EE7B7"
+        },
+        "warning": {
+          "fg": "#FBBF24",
+          "bg": "#291E0C",
+          "border": "#5D3E0C",
+          "solid": "#F59E0B",
+          "solidHover": "#FBBF24"
+        },
+        "danger": {
+          "fg": "#FC8181",
+          "bg": "#2A1819",
+          "border": "#5E2F2F",
+          "solid": "#F87171",
+          "solidHover": "#FCA5A5"
+        },
+        "info": {
+          "fg": "#56C6F5",
+          "bg": "#11222B",
+          "border": "#1B495F",
+          "solid": "#38BDF8",
+          "solidHover": "#7DD3FC"
+        },
+        "neutral": {
+          "fg": "#A0ABBF",
+          "bg": "#1C1D21",
+          "border": "#383C44",
+          "solid": "#8C97AD",
+          "solidHover": "#B3BCCD"
+        }
+      },
+      "chart": {
+        "series": [
+          "#338CED",
+          "#E76624",
+          "#00A888",
+          "#D28E05",
+          "#E24D8B",
+          "#B8742A",
+          "#9887EF",
+          "#1AA3C2"
+        ],
+        "grid": "#202021",
+        "axis": "#939393",
+        "tooltipBg": "#F5F5F5",
+        "tooltipFg": "#000000"
+      }
+    },
+    "plum": {
+      "name": "Plum",
+      "family": "dark",
+      "description": "Deep aubergine with a soft violet accent.",
+      "brand": {
+        "primary": "#B197FC",
+        "primaryHover": "#BCA6FC",
+        "primaryActive": "#9F88E3",
+        "onPrimary": "#0C0912",
+        "secondary": "#22D3EE",
+        "accent": "#C4B5FD",
+        "focus": "#BCA6FC"
+      },
+      "surface": {
+        "background": "#140F1E",
+        "backgroundSecondary": "#181322",
+        "sidebar": "#17111F",
+        "header": "#140F1E",
+        "surface": "#1C1529",
+        "surfaceHover": "#251E32",
+        "surfaceActive": "#2E273B",
+        "surfaceElevated": "#221B2F",
+        "surfaceOverlay": "rgba(0, 0, 0, 0.62)",
+        "surfaceSelected": "#3A2F53"
+      },
+      "text": {
+        "primary": "#EEE8F7",
+        "secondary": "#BCB5C6",
+        "muted": "#A59EAF",
+        "disabled": "#686173",
+        "inverse": "#140F1E"
+      },
+      "border": {
+        "default": "#352E42",
+        "subtle": "#2B2437",
+        "strong": "#70697B",
+        "focus": "#BCA6FC"
+      },
+      "interactive": {
+        "hover": "rgba(238, 232, 247, 0.05)",
+        "active": "rgba(238, 232, 247, 0.09)",
+        "selected": "#3A2F53",
+        "focusRing": "#BCA6FC",
+        "disabled": "#221B2F"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#4ADE95",
+          "bg": "#1F2E38",
+          "border": "#245850",
+          "solid": "#34D399",
+          "solidHover": "#6EE7B7"
+        },
+        "warning": {
+          "fg": "#FBBF24",
+          "bg": "#382725",
+          "border": "#68451F",
+          "solid": "#F59E0B",
+          "solidHover": "#FBBF24"
+        },
+        "danger": {
+          "fg": "#FC8181",
+          "bg": "#392132",
+          "border": "#693542",
+          "solid": "#F87171",
+          "solidHover": "#FCA5A5"
+        },
+        "info": {
+          "fg": "#56C6F5",
+          "bg": "#202B44",
+          "border": "#265071",
+          "solid": "#38BDF8",
+          "solidHover": "#7DD3FC"
+        },
+        "neutral": {
+          "fg": "#A0ABBF",
+          "bg": "#2B263A",
+          "border": "#434357",
+          "solid": "#8C97AD",
+          "solidHover": "#B3BCCD"
+        }
+      },
+      "chart": {
+        "series": [
+          "#338CED",
+          "#E76624",
+          "#00A888",
+          "#D28E05",
+          "#E24D8B",
+          "#B8742A",
+          "#9887EF",
+          "#1AA3C2"
+        ],
+        "grid": "#2B2437",
+        "axis": "#A59EAF",
+        "tooltipBg": "#EEE8F7",
+        "tooltipFg": "#140F1E"
+      }
+    },
+    "espresso": {
+      "name": "Espresso",
+      "family": "dark",
+      "description": "Warm coffee-brown dark with a calm blue accent. Easy at night.",
+      "brand": {
+        "primary": "#82B1F2",
+        "primaryHover": "#94BCF4",
+        "primaryActive": "#759FDA",
+        "onPrimary": "#0D0A08",
+        "secondary": "#22D3EE",
+        "accent": "#7DD3FC",
+        "focus": "#94BCF4"
+      },
+      "surface": {
+        "background": "#15110E",
+        "backgroundSecondary": "#191512",
+        "sidebar": "#18140F",
+        "header": "#15110E",
+        "surface": "#1E1915",
+        "surfaceHover": "#27221E",
+        "surfaceActive": "#302B26",
+        "surfaceElevated": "#241F1B",
+        "surfaceOverlay": "rgba(0, 0, 0, 0.62)",
+        "surfaceSelected": "#323741"
+      },
+      "text": {
+        "primary": "#F1EAE2",
+        "secondary": "#BEB8B1",
+        "muted": "#A7A19B",
+        "disabled": "#6A645F",
+        "inverse": "#15110E"
+      },
+      "border": {
+        "default": "#37322E",
+        "subtle": "#2D2823",
+        "strong": "#726D67",
+        "focus": "#94BCF4"
+      },
+      "interactive": {
+        "hover": "rgba(241, 234, 226, 0.05)",
+        "active": "rgba(241, 234, 226, 0.09)",
+        "selected": "#323741",
+        "focusRing": "#94BCF4",
+        "disabled": "#241F1B"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#4ADE95",
+          "bg": "#213126",
+          "border": "#265A43",
+          "solid": "#34D399",
+          "solidHover": "#6EE7B7"
+        },
+        "warning": {
+          "fg": "#FBBF24",
+          "bg": "#3A2A14",
+          "border": "#694812",
+          "solid": "#F59E0B",
+          "solidHover": "#FBBF24"
+        },
+        "danger": {
+          "fg": "#FC8181",
+          "bg": "#3A2421",
+          "border": "#6A3835",
+          "solid": "#F87171",
+          "solidHover": "#FCA5A5"
+        },
+        "info": {
+          "fg": "#56C6F5",
+          "bg": "#212E33",
+          "border": "#275264",
+          "solid": "#38BDF8",
+          "solidHover": "#7DD3FC"
+        },
+        "neutral": {
+          "fg": "#A0ABBF",
+          "bg": "#2C2929",
+          "border": "#45454A",
+          "solid": "#8C97AD",
+          "solidHover": "#B3BCCD"
+        }
+      },
+      "chart": {
+        "series": [
+          "#338CED",
+          "#E76624",
+          "#00A888",
+          "#D28E05",
+          "#E24D8B",
+          "#B8742A",
+          "#9887EF",
+          "#1AA3C2"
+        ],
+        "grid": "#2D2823",
+        "axis": "#A7A19B",
+        "tooltipBg": "#F1EAE2",
+        "tooltipFg": "#15110E"
+      }
+    },
+    "peach": {
+      "name": "Peach",
+      "family": "light",
+      "description": "Soft apricot pastel with an indigo-violet accent.",
+      "brand": {
+        "primary": "#5B4BC4",
+        "primaryHover": "#4E41A9",
+        "primaryActive": "#433891",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0E7490",
+        "accent": "#0E7490",
+        "focus": "#5B4BC4"
+      },
+      "surface": {
+        "background": "#FFF3EA",
+        "backgroundSecondary": "#F8EBE2",
+        "sidebar": "#FCEADC",
+        "header": "#FFF3EA",
+        "surface": "#FFFAF6",
+        "surfaceHover": "#F8F2EE",
+        "surfaceActive": "#F0EAE6",
+        "surfaceElevated": "#FFFAF6",
+        "surfaceOverlay": "rgba(43, 26, 18, 0.40)",
+        "surfaceSelected": "#EFE9F1"
+      },
+      "text": {
+        "primary": "#2B1A12",
+        "secondary": "#5A4B44",
+        "muted": "#72655E",
+        "disabled": "#AAA09B",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#E3DDD8",
+        "subtle": "#EEE8E4",
+        "strong": "#958A84",
+        "focus": "#5B4BC4"
+      },
+      "interactive": {
+        "hover": "rgba(43, 26, 18, 0.04)",
+        "active": "rgba(43, 26, 18, 0.08)",
+        "selected": "#EFE9F1",
+        "focusRing": "#5B4BC4",
+        "disabled": "#F8EBE2"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E6F0E8",
+          "border": "#9BD2BE",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#FBEDDE",
+          "border": "#F0C696",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#FCE5E1",
+          "border": "#F1A5A3",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#E6EEF1",
+          "border": "#9ACBE3",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#475569",
+          "bg": "#F0EDEB",
+          "border": "#C1C4CB",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#EEE8E4",
+        "axis": "#72655E",
+        "tooltipBg": "#2B1A12",
+        "tooltipFg": "#FFFAF6"
+      }
+    },
+    "mint": {
+      "name": "Mint",
+      "family": "light",
+      "description": "Cool mint pastel with a calm blue accent. Fresh, not loud.",
+      "brand": {
+        "primary": "#1E6FA8",
+        "primaryHover": "#1A5F90",
+        "primaryActive": "#16527C",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0E7490",
+        "accent": "#0369A1",
+        "focus": "#1E6FA8"
+      },
+      "surface": {
+        "background": "#EDF8F2",
+        "backgroundSecondary": "#E5F1EA",
+        "sidebar": "#E1F2E8",
+        "header": "#EDF8F2",
+        "surface": "#F8FDFA",
+        "surfaceHover": "#F0F5F2",
+        "surfaceActive": "#E8EEEA",
+        "surfaceElevated": "#F8FDFA",
+        "surfaceOverlay": "rgba(16, 36, 27, 0.40)",
+        "surfaceSelected": "#E2EFF2"
+      },
+      "text": {
+        "primary": "#10241B",
+        "secondary": "#43544C",
+        "muted": "#5D6C65",
+        "disabled": "#9BA6A1",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#DAE1DD",
+        "subtle": "#E5ECE8",
+        "strong": "#84918B",
+        "focus": "#1E6FA8"
+      },
+      "interactive": {
+        "hover": "rgba(16, 36, 27, 0.04)",
+        "active": "rgba(16, 36, 27, 0.08)",
+        "selected": "#E2EFF2",
+        "focusRing": "#1E6FA8",
+        "disabled": "#E5F1EA"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E0F3EC",
+          "border": "#97D4C0",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#F5F0E2",
+          "border": "#ECC798",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#F5E8E5",
+          "border": "#EDA7A5",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#DFF1F5",
+          "border": "#96CDE6",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#475569",
+          "bg": "#E9EFEF",
+          "border": "#BDC6CE",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#E5ECE8",
+        "axis": "#5D6C65",
+        "tooltipBg": "#10241B",
+        "tooltipFg": "#F8FDFA"
+      }
+    },
+    "sky": {
+      "name": "Sky",
+      "family": "light",
+      "description": "Airy light blue pastel with a clear blue accent.",
+      "brand": {
+        "primary": "#2C5FD0",
+        "primaryHover": "#2652B3",
+        "primaryActive": "#21469A",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0E7490",
+        "accent": "#0891B2",
+        "focus": "#2C5FD0"
+      },
+      "surface": {
+        "background": "#EDF4FD",
+        "backgroundSecondary": "#E5EDF6",
+        "sidebar": "#E0ECFA",
+        "header": "#EDF4FD",
+        "surface": "#F8FBFF",
+        "surfaceHover": "#F0F3F8",
+        "surfaceActive": "#E8ECF1",
+        "surfaceElevated": "#F8FBFF",
+        "surfaceOverlay": "rgba(14, 30, 51, 0.40)",
+        "surfaceSelected": "#E4EBFA"
+      },
+      "text": {
+        "primary": "#0E1E33",
+        "secondary": "#414F60",
+        "muted": "#5C6777",
+        "disabled": "#9AA3AD",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#DADEE4",
+        "subtle": "#E5E9EF",
+        "strong": "#838D99",
+        "focus": "#2C5FD0"
+      },
+      "interactive": {
+        "hover": "rgba(14, 30, 51, 0.04)",
+        "active": "rgba(14, 30, 51, 0.08)",
+        "selected": "#E4EBFA",
+        "focusRing": "#2C5FD0",
+        "disabled": "#E5EDF6"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E0F1F0",
+          "border": "#97D3C3",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#F5EEE6",
+          "border": "#ECC69B",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#F5E6E9",
+          "border": "#EDA6A8",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#DFEFF9",
+          "border": "#96CBE9",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#475569",
+          "bg": "#E9EEF3",
+          "border": "#BDC5D1",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#E5E9EF",
+        "axis": "#5C6777",
+        "tooltipBg": "#0E1E33",
+        "tooltipFg": "#F8FBFF"
+      }
+    },
+    "rose": {
+      "name": "Rose",
+      "family": "light",
+      "description": "Blush pink pastel with an orchid accent.",
+      "brand": {
+        "primary": "#A23C8A",
+        "primaryHover": "#8B3477",
+        "primaryActive": "#782C66",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0E7490",
+        "accent": "#7C3AED",
+        "focus": "#A23C8A"
+      },
+      "surface": {
+        "background": "#FDF0F4",
+        "backgroundSecondary": "#F6E8ED",
+        "sidebar": "#F8E2EA",
+        "header": "#FDF0F4",
+        "surface": "#FFF8FA",
+        "surfaceHover": "#F8F0F2",
+        "surfaceActive": "#F0E8EB",
+        "surfaceElevated": "#FFF8FA",
+        "surfaceOverlay": "rgba(42, 21, 32, 0.40)",
+        "surfaceSelected": "#F6E5EF"
+      },
+      "text": {
+        "primary": "#2A1520",
+        "secondary": "#594750",
+        "muted": "#716168",
+        "disabled": "#AA9DA3",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#E3DADE",
+        "subtle": "#EEE6E9",
+        "strong": "#95878D",
+        "focus": "#A23C8A"
+      },
+      "interactive": {
+        "hover": "rgba(42, 21, 32, 0.04)",
+        "active": "rgba(42, 21, 32, 0.08)",
+        "selected": "#F6E5EF",
+        "focusRing": "#A23C8A",
+        "disabled": "#F6E8ED"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E6EEEC",
+          "border": "#9BD1C0",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#FBEBE2",
+          "border": "#F0C498",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#FCE3E5",
+          "border": "#F1A4A5",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#E6ECF5",
+          "border": "#9ACAE6",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#475569",
+          "bg": "#F0EBEF",
+          "border": "#C1C3CE",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#EEE6E9",
+        "axis": "#716168",
+        "tooltipBg": "#2A1520",
+        "tooltipFg": "#FFF8FA"
+      }
+    },
+    "butter": {
+      "name": "Butter",
+      "family": "light",
+      "description": "Pale butter-yellow pastel with a cornflower accent. Warm and bright.",
+      "brand": {
+        "primary": "#3E5BB8",
+        "primaryHover": "#354E9E",
+        "primaryActive": "#2E4388",
+        "onPrimary": "#FFFFFF",
+        "secondary": "#0E7490",
+        "accent": "#0E7490",
+        "focus": "#3E5BB8"
+      },
+      "surface": {
+        "background": "#FFF9E8",
+        "backgroundSecondary": "#F7F1E1",
+        "sidebar": "#FAF1D2",
+        "header": "#FFF9E8",
+        "surface": "#FFFDF5",
+        "surfaceHover": "#F7F5ED",
+        "surfaceActive": "#F0EEE5",
+        "surfaceElevated": "#FFFDF5",
+        "surfaceOverlay": "rgba(38, 32, 18, 0.40)",
+        "surfaceSelected": "#ECEDEF"
+      },
+      "text": {
+        "primary": "#262012",
+        "secondary": "#565144",
+        "muted": "#6E695E",
+        "disabled": "#A8A59A",
+        "inverse": "#FFFFFF"
+      },
+      "border": {
+        "default": "#E3E0D7",
+        "subtle": "#EEEBE3",
+        "strong": "#938F84",
+        "focus": "#3E5BB8"
+      },
+      "interactive": {
+        "hover": "rgba(38, 32, 18, 0.04)",
+        "active": "rgba(38, 32, 18, 0.08)",
+        "selected": "#ECEDEF",
+        "focusRing": "#3E5BB8",
+        "disabled": "#F7F1E1"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#047857",
+          "bg": "#E6F3E7",
+          "border": "#9BD4BD",
+          "solid": "#059669",
+          "solidHover": "#047857"
+        },
+        "warning": {
+          "fg": "#A1470A",
+          "bg": "#FBF0DD",
+          "border": "#F0C795",
+          "solid": "#D97706",
+          "solidHover": "#B45309"
+        },
+        "danger": {
+          "fg": "#B91C1C",
+          "bg": "#FCE8E0",
+          "border": "#F1A7A2",
+          "solid": "#DC2626",
+          "solidHover": "#B91C1C"
+        },
+        "info": {
+          "fg": "#0369A1",
+          "bg": "#E6F1F0",
+          "border": "#9ACDE3",
+          "solid": "#0284C7",
+          "solidHover": "#0369A1"
+        },
+        "neutral": {
+          "fg": "#475569",
+          "bg": "#F0EFEA",
+          "border": "#C1C6CB",
+          "solid": "#64748B",
+          "solidHover": "#475569"
+        }
+      },
+      "chart": {
+        "series": [
+          "#257DE0",
+          "#F47230",
+          "#00B894",
+          "#F2A600",
+          "#EE7FAC",
+          "#B5651D",
+          "#6A4CE2",
+          "#0A8CA8"
+        ],
+        "grid": "#EEEBE3",
+        "axis": "#6E695E",
+        "tooltipBg": "#262012",
+        "tooltipFg": "#FFFDF5"
+      }
+    },
+    "dusk": {
+      "name": "Dusk",
+      "family": "dark",
+      "description": "A softer dark: muted slate-blue instead of near-black, with a periwinkle accent.",
+      "brand": {
+        "primary": "#94B5FF",
+        "primaryHover": "#A3BFFF",
+        "primaryActive": "#85A3E6",
+        "onPrimary": "#12151E",
+        "secondary": "#22D3EE",
+        "accent": "#A5B4FC",
+        "focus": "#A3BFFF"
+      },
+      "surface": {
+        "background": "#1E2332",
+        "backgroundSecondary": "#222736",
+        "sidebar": "#212737",
+        "header": "#1E2332",
+        "surface": "#262C3E",
+        "surfaceHover": "#2F3546",
+        "surfaceActive": "#363C4D",
+        "surfaceElevated": "#2C3243",
+        "surfaceOverlay": "rgba(0, 0, 0, 0.62)",
+        "surfaceSelected": "#3C4765"
+      },
+      "text": {
+        "primary": "#E8EBF4",
+        "secondary": "#B9BDC8",
+        "muted": "#B4B7C3",
+        "disabled": "#6C7180",
+        "inverse": "#1E2332"
+      },
+      "border": {
+        "default": "#3D4354",
+        "subtle": "#34394B",
+        "strong": "#747887",
+        "focus": "#A3BFFF"
+      },
+      "interactive": {
+        "hover": "rgba(232, 235, 244, 0.05)",
+        "active": "rgba(232, 235, 244, 0.09)",
+        "selected": "#3C4765",
+        "focusRing": "#A3BFFF",
+        "disabled": "#2C3243"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#4ADE95",
+          "bg": "#28424A",
+          "border": "#2B665E",
+          "solid": "#34D399",
+          "solidHover": "#6EE7B7"
+        },
+        "warning": {
+          "fg": "#FBBF24",
+          "bg": "#413B37",
+          "border": "#6E542C",
+          "solid": "#F59E0B",
+          "solidHover": "#FBBF24"
+        },
+        "danger": {
+          "fg": "#FC8181",
+          "bg": "#413545",
+          "border": "#704450",
+          "solid": "#F87171",
+          "solidHover": "#FCA5A5"
+        },
+        "info": {
+          "fg": "#56C6F5",
+          "bg": "#283F56",
+          "border": "#2C5F7F",
+          "solid": "#38BDF8",
+          "solidHover": "#7DD3FC"
+        },
+        "neutral": {
+          "fg": "#A0ABBF",
+          "bg": "#333A4C",
+          "border": "#4A5165",
+          "solid": "#8C97AD",
+          "solidHover": "#B3BCCD"
+        }
+      },
+      "chart": {
+        "series": [
+          "#338CED",
+          "#E76624",
+          "#00A888",
+          "#D28E05",
+          "#E24D8B",
+          "#B8742A",
+          "#9887EF",
+          "#1AA3C2"
+        ],
+        "grid": "#34394B",
+        "axis": "#B4B7C3",
+        "tooltipBg": "#E8EBF4",
+        "tooltipFg": "#1E2332"
+      }
+    }
+  }
+}

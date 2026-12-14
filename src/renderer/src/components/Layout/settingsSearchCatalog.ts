@@ -115,14 +115,6 @@ export const SETTINGS_SEARCH: Array<{ section: SettingsSection; keys: string[] }
     ]
   },
   {
-    section: 'vpnExtensions',
-    keys: [
-      'settings.sections.vpnExtensions',
-      'settings.vpnExtensions.statusTitle',
-      'settings.vpnExtensions.installTitle'
-    ]
-  },
-  {
     section: 'portForwarding',
     keys: [
       'settings.sections.portForwarding',

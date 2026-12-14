@@ -15,6 +15,7 @@ import {
   type MenuProps
 } from 'antd'
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   Folder,
@@ -194,7 +195,7 @@ export function SidebarWorkspaces({
           (c) =>
             matchesQuery(c.customName, q) ||
             matchesQuery(c.contextName, q) ||
-            matchesQuery(c.endpoint, q)
+            matchesQuery(c.endpoint ?? '', q)
         )
 
         if (!nameHit && matchedMembers.length === 0) return null
@@ -488,7 +489,7 @@ export function SidebarWorkspaces({
             className="ml-sidebar-compact-mark"
             aria-label={t('workspaces.compactTooltip')}
           >
-            <Icon icon={Folder} variant="action" strokeWidth={1.5} />
+            <Icon icon={Folder} variant="action" />
           </span>
         </Tooltip>
         <div
@@ -521,11 +522,14 @@ export function SidebarWorkspaces({
                           const live =
                             cluster.status === 'connected' &&
                             (active || openedTabs.includes(cluster.id))
+                          const statusLabel = t(`common.${cluster.status}`)
                           return (
                             <button
                               key={cluster.id}
                               type="button"
                               role="menuitem"
+                              aria-current={active ? 'true' : undefined}
+                              title={`${cluster.customName || cluster.contextName} · ${statusLabel}`}
                               className={`ml-resource-nav-flyout-item${active ? ' is-active' : ''}${live ? ' is-session-live' : ''}`}
                               onClick={() => {
                                 openClusterTab(cluster.id)
@@ -547,6 +551,15 @@ export function SidebarWorkspaces({
                                   text={cluster.customName || cluster.contextName}
                                   query={query}
                                 />
+                              </span>
+                              <span
+                                className={`ml-ws-flyout-status ml-ws-flyout-status--${cluster.status}`}
+                              >
+                                <span className="ml-ws-flyout-status__dot" aria-hidden />
+                                <span className="ml-ws-flyout-status__label">{statusLabel}</span>
+                              </span>
+                              <span className="ml-ws-flyout-check" aria-hidden>
+                                {active ? <Icon icon={Check} variant="micro" strokeWidth={2.25} /> : null}
                               </span>
                             </button>
                           )
@@ -678,7 +691,7 @@ export function SidebarWorkspaces({
           aria-expanded={sectionExpanded}
           onClick={onToggleSection}
         >
-          <Icon icon={sectionExpanded ? ChevronDown : ChevronRight} variant="micro" strokeWidth={1.5} />
+          <Icon icon={sectionExpanded ? ChevronDown : ChevronRight} variant="micro" />
           <span className="ml-sidebar-section-chrome__copy">
             <span className="ml-sidebar-section-chrome__label">{t('workspaces.title')}</span>
           </span>
@@ -691,7 +704,7 @@ export function SidebarWorkspaces({
               aria-label={t('workspaces.new')}
               onClick={openCreate}
             >
-              <Icon icon={FolderPlus} variant="detail" strokeWidth={1.5} />
+              <Icon icon={FolderPlus} variant="detail" />
             </button>
           </Tooltip>
         </div>
@@ -766,7 +779,6 @@ export function SidebarWorkspaces({
                             <Icon
                               icon={isCollapsed ? Folder : FolderOpen}
                               variant="detail"
-                              strokeWidth={1.5}
                             />
                           )}
                         </span>
@@ -789,7 +801,7 @@ export function SidebarWorkspaces({
                           className="ml-ws-group__menu"
                           aria-label={t('workspaces.edit')}
                         >
-                          <Icon icon={MoreHorizontal} variant="detail" strokeWidth={1.5} />
+                          <Icon icon={MoreHorizontal} variant="detail" />
                         </button>
                       </Dropdown>
                     </div>
@@ -920,7 +932,7 @@ export function SidebarWorkspaces({
                                         aria-label={t('clusterActions.edit')}
                                         onClick={(e) => e.stopPropagation()}
                                       >
-                                        <Icon icon={MoreHorizontal} variant="detail" strokeWidth={1.5} />
+                                        <Icon icon={MoreHorizontal} variant="detail" />
                                       </button>
                                     </Dropdown>
                                   </div>

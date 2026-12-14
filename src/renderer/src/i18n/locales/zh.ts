@@ -18,7 +18,6 @@ export const zh: TranslationOverrides = {
     namespacesSelected: '{{count}} 个命名空间',
     total: '总计',
     clusters: '集群',
-    vpn: 'VPN',
     favorites: '收藏',
     cancel: '取消',
     close: '关闭'
@@ -27,9 +26,6 @@ export const zh: TranslationOverrides = {
     searchPlaceholder: '搜索集群、资源、命名空间…',
     manageClusters: '管理集群',
     clustersMeta: '共 {{total}} · {{connected}} 已连接',
-    vpnTooltip: 'VPN 配置（OpenVPN、Pritunl、WireGuard）',
-    vpnConnected: '已连接 · {{name}}',
-    vpnConnecting: '正在连接 · {{name}}',
     searchFavorites: '搜索收藏',
     searchWorkspaces: '搜索工作区…',
     noWorkspaceMatch: '没有匹配的工作区',
@@ -47,7 +43,6 @@ export const zh: TranslationOverrides = {
       general: '通用',
       updates: '更新',
       display: '显示',
-      vpnExtensions: 'VPN 扩展',
       portForwarding: '端口转发',
       keyboard: '键盘',
       appearance: '外观',
@@ -208,10 +203,6 @@ export const zh: TranslationOverrides = {
           label: '转到集群',
           description: '打开集群列表'
         },
-        goToVpn: {
-          label: '转到 VPN',
-          description: '打开 VPN 配置页面'
-        },
         toggleSidebar: {
           label: '切换侧边栏',
           description: '折叠或展开左侧边栏'
@@ -225,8 +216,6 @@ export const zh: TranslationOverrides = {
     },
     appearance: {
       intro: '选择预设或自定义强调色。侧边栏、资源菜单和面板都会跟随当前主题。使用标题栏开关切换浅色 / 深色模式。',
-      groupClassic: '经典',
-      groupWorlds: '世界 — 动漫与英雄',
       customAccent: '自定义强调色',
       customAccentHint: '应用于侧边栏、按钮、高亮与图表强调色。',
       customSwatch: '你自己的强调色',
@@ -235,6 +224,20 @@ export const zh: TranslationOverrides = {
       modeLight: '浅色',
       modeDark: '深色',
       modeSystem: '系统',
+      themesTitle: '主题',
+      themesHint: '选择一个浅色主题和一个深色主题，由模式决定显示哪一个。',
+      lightThemes: '浅色主题',
+      darkThemes: '深色主题',
+      themeActive: '使用中',
+      themeUsedFor: '用于{{mode}}模式',
+      customThemesTitle: '自定义',
+      customThemesHint: '{{mode}}模式下你自己的强调色和表面色。状态色和文字色保持主题原值。',
+      presetCloud: '中性冷白配 Lens 蓝，长时间使用也清晰易读。',
+      presetSlate: '低眩光灰色背景配更深的蓝色，适合明亮环境和全天使用。',
+      presetLavender: '柔和紫色浅色主题，状态色不变。',
+      presetMidnight: '取自应用图标的深海军蓝配 Lens 蓝。',
+      presetGraphite: '不带蓝调的中性炭灰，颜色只用于品牌和状态。',
+      presetOcean: '深青蓝配青色强调，夜班使用更柔和。',
       colorTitle: '颜色',
       colorHint: '用于{{mode}}模式。切换上方模式以编辑另一套配色。'
     },
@@ -242,62 +245,6 @@ export const zh: TranslationOverrides = {
       platform: '平台',
       appTitle: '魔镜',
       appHint: '桌面 Kubernetes 客户端 — 此安装的版本和运行时详细信息。'
-    },
-    vpnExtensions: {
-      intro: '安装并检查 MagicLens 进行 PIN + MFA 隧道所需的 VPN CLI 工具。不支持 OpenVPN Connect。',
-      platformLabel: '检测到的平台：{{platform}}',
-      platformHint: {
-        darwin: 'macOS 通过 Homebrew 安装 OpenVPN / WireGuard CLI。Tunnelblick 与 WireGuard.app 为可选备用。',
-        win32:
-          'Windows 通过 winget 安装 OpenVPN Community CLI 与 WireGuard（备用：Chocolatey/Scoop）。请勿使用 OpenVPN Connect。',
-        linux: 'Linux 优先使用发行版软件包（apt/dnf/pacman/zypper）。失败时回退到 Homebrew。',
-        other: '此平台上自动安装可能受限。请使用下方手动命令。'
-      },
-      statusTitle: '已检测工具',
-      ready: '就绪',
-      missing: '缺失',
-      rescan: '重新扫描工具',
-      installTitle: '用 MagicLens 安装',
-      installHint: '可能会要求输入密码 / UAC 批准。安装可能需要几分钟。',
-      installOpenVpn: '安装 OpenVPN CLI',
-      installWireGuard: '安装 WireGuard',
-      installSuccess: '{{tool}} 安装成功',
-      installFailed: '安装失败',
-      packagesTitle: '软件包 / 命令',
-      packagesHint: '可复制这些命令在终端中手动安装。',
-      manualTitle: '手动安装步骤',
-      manual: {
-        darwin: [
-          '如需要，请从 https://brew.sh 安装 Homebrew。',
-          '运行：brew install openvpn',
-          '可选：brew install wireguard-tools',
-          '可选 GUI：brew install --cask tunnelblick 或 WireGuard.app',
-          '重启 MagicLens，然后使用 PIN + MFA 重新连接。'
-        ],
-        win32: [
-          '打开 PowerShell 或终端。',
-          '安装 Community OpenVPN（不是 Connect）：winget install -e --id OpenVPNTechnologies.OpenVPN',
-          '安装 WireGuard：winget install -e --id WireGuard.WireGuard',
-          '备选：choco install openvpn -y  /  choco install wireguard -y',
-          '重启 MagicLens，以便在 Program Files\\OpenVPN\\bin 下找到 openvpn.exe。'
-        ],
-        linux: [
-          'Debian/Ubuntu：sudo apt-get install -y openvpn wireguard-tools',
-          'Fedora/RHEL：sudo dnf install -y openvpn wireguard-tools',
-          'Arch：sudo pacman -Sy openvpn wireguard-tools',
-          '或使用 Homebrew：brew install openvpn wireguard-tools',
-          '重启 MagicLens，然后使用 PIN + MFA 连接。'
-        ],
-        other: [
-          '为你的操作系统安装 OpenVPN community CLI。',
-          '若使用 WireGuard 配置，请安装 wg-quick 工具。',
-          '重启 MagicLens 并重试连接。'
-        ]
-      },
-      connectNote: '工具就绪后，返回 VPN 页面进行连接。若工具缺失，连接时也会尝试自动安装。',
-      copyCmd: '复制',
-      copied: '已复制到剪贴板',
-      copyFailed: '复制失败'
     },
     subtitle: 'MagicLens 的偏好设置',
     navGroups: {
@@ -308,7 +255,6 @@ export const zh: TranslationOverrides = {
       general: '语言、刷新节奏、kubeconfig 扫描路径和集群管理。',
       updates: '控制 MagicLens 检查和安装更新的方式。',
       display: '详细信息打开的位置、终端/YAML 停靠的位置以及侧边栏显示的内容。',
-      vpnExtensions: '安装或修复 VPN 配置文件使用的 OpenVPN 和 WireGuard 帮助程序。',
       portForwarding: '查看所有集群中已打开的端口转发，并设置空闲转发的自动关闭时长。',
       keyboard: '自定义全局快捷方式。冲突的绑定会自动交换。',
       appearance: '整个应用程序的浅色/深色模式和颜色主题。',
@@ -374,157 +320,6 @@ export const zh: TranslationOverrides = {
       diagnosticsShareHint: '报告卡死时请附上最新的 diagnostics-*.json（以及近期的 .dmp）。'
     }
   },
-  vpn: {
-    brandEyebrow: 'MagicLens',
-    title: 'VPN',
-    heroSubtitle: '面向私有集群与远程访问的安全隧道。',
-    heroEyebrow: '安全隧道',
-    status: {
-      connected: '已连接',
-      connecting: '正在连接',
-      error: '错误',
-      disconnected: '未连接'
-    },
-    tunnelsUp: '{{count}} 条隧道已启动',
-    noActiveProfile: '无活动配置',
-    disconnect: '断开',
-    connect: '连接',
-    edit: '编辑',
-    disconnectedToast: '已断开',
-    connectedToast: '已连接',
-    openedExternalToast: '已在系统 VPN 应用中打开',
-    connectFailed: '连接失败',
-    removedToast: '已删除',
-    noToolsTitle: '未检测到 VPN 工具',
-    noToolsDesc:
-      'PIN + MFA 需要 OpenVPN Community CLI（或 WireGuard 工具）。请打开设置 → VPN 扩展进行安装，或按手动步骤操作。不支持 OpenVPN Connect。',
-    openVpnExtensions: 'VPN 扩展',
-    connectHelpTitle: '无法连接',
-    connectHelpDesc: '若工具缺失或安装失败，请打开 VPN 扩展以安装 OpenVPN / WireGuard，并查看对应系统步骤。',
-    profilesTitle: 'VPN 配置',
-    addToStart: '添加配置以开始使用',
-    filteredCount: '{{filtered}} / {{total}}',
-    searchPlaceholder: '搜索配置…',
-    addFile: '添加文件',
-    paste: '粘贴',
-    refresh: '刷新',
-    emptyDesc: '添加 .ovpn 或 WireGuard .conf',
-    chooseFile: '选择文件',
-    noMatch: '没有与“{{query}}”匹配的配置',
-    live: '在线',
-    usernameNotSet: '未设置用户名',
-    noServerSet: '未设置服务器',
-    moreActions: '更多操作',
-    menu: {
-      editProfile: '编辑配置',
-      revealFile: '显示文件',
-      openExternally: '在外部打开',
-      delete: '删除'
-    },
-    draft: {
-      editTitle: '编辑 VPN 配置',
-      reviewTitle: '检查 VPN 配置',
-      correctFields: '更正自动检测的字段',
-      correctFieldsDesc: '用户名 / 组织 / 服务器从 .ovpn 解析，经常不准确 — 保存前请编辑。',
-      name: '名称',
-      provider: '提供商',
-      username: '用户名',
-      usernameRequired: '请输入 VPN 用户名',
-      organization: '组织',
-      organizationPlaceholder: '组织名称',
-      serverName: '服务器名称',
-      serverHost: '服务器主机',
-      protocol: '协议',
-      protocolPlaceholder: 'udp / tcp',
-      saveChanges: '保存更改',
-      saveProfile: '保存配置',
-      updated: '配置已更新',
-      updateFailed: '更新失败',
-      missingConfig: '缺少配置内容',
-      added: '已添加 VPN 配置',
-      providers: {
-        openvpn: 'OpenVPN (.ovpn)',
-        pritunl: 'Pritunl (.ovpn)',
-        wireguard: 'WireGuard (.conf)',
-        generic: '自动检测'
-      }
-    },
-    auth: {
-      title: '连接 · {{name}}',
-      pinMfaOnly: '仅需 PIN + MFA',
-      pinMfaDesc: '用户名 / 服务器 / 组织来自配置。若有误请使用编辑。',
-      user: '用户：',
-      server: '服务器：',
-      organization: '组织：',
-      notSetEdit: '未设置 — 请编辑配置',
-      setUsernameFirst: '请先通过编辑设置用户名，或在下方输入',
-      pin: 'PIN',
-      pinRequired: '请输入 PIN',
-      pinPlaceholder: 'VPN PIN',
-      mfa: 'MFA / OTP 验证码',
-      mfaRequired: '请输入 MFA/OTP 验证码',
-      mfaPlaceholder: '6 位验证码',
-      editFields: '编辑配置字段'
-    },
-    pasteModal: {
-      title: '粘贴 VPN 配置',
-      namePlaceholder: '办公 VPN',
-      config: '配置内容',
-      configPlaceholder: '粘贴 .ovpn 或 WireGuard 配置',
-      continue: '继续 — 检查字段'
-    },
-    panel: {
-      connectionStatus: '连接状态',
-      healthyTunnel: '隧道正常',
-      verifying: '已连接 — 正在验证',
-      connecting: '正在连接…',
-      error: '错误',
-      disconnected: '未连接',
-      tunnel: 'VPN 隧道',
-      opening: '正在打开…',
-      server: 'VPN 服务器',
-      privateNetwork: '专用网络',
-      clusterEndpoints: '集群端点',
-      local: '本地',
-      download: '下载',
-      upload: '上传',
-      total: '总计 {{size}}',
-      checkProcess: 'VPN 进程运行中',
-      checkInterface: '带 IP 的隧道接口',
-      checkTraffic: '流量传输中',
-      falsePositive: '显示已连接但尚无隧道 IP — 路由就绪前专用集群会超时。',
-      providerLine: '提供商：{{provider}}',
-      connectedAgo: '{{uptime}} 前已连接',
-      connectionFailed: '连接失败'
-    },
-    session: {
-      titleForCluster: '{{cluster}} 的 VPN',
-      titleConnect: '连接 VPN · {{name}}',
-      alertTitle: 'VPN 会话',
-      pinKnownDesc: 'PIN 会记住约 5 小时。请输入新的 MFA 验证码以启动隧道。连接后，只要隧道保持，切换集群不会再次询问。',
-      pinUnknownDesc: '每个 VPN 认证一次。MagicLens 会保持隧道（类似 Pritunl），约 5 小时内切换集群无需重新登录。',
-      profile: '配置：',
-      user: '用户：',
-      pin: 'PIN',
-      pinPlaceholder: 'VPN PIN',
-      mfa: 'MFA / OTP',
-      mfaPlaceholder: '6 位验证码',
-      connectContinue: '连接并继续'
-    },
-    badge: {
-      missing: '缺少 VPN',
-      missingTooltip: '未找到关联的 VPN 配置 — 请在编辑集群中重新分配',
-      connected: 'VPN 已连接 · {{name}}',
-      connecting: 'VPN 连接中 · {{name}}',
-      autoConnect: '自动连接 · {{name}}'
-    },
-    clusterLink: {
-      title: 'VPN 配置（自动连接）',
-      placeholder: '无 VPN — 手动连接',
-      empty: '请先在 VPN 页面添加配置',
-      hint: '切换到此集群标签时，MagicLens 会自动连接此 VPN。首次成功连接后，PIN 和 MFA 会按配置在当天内记住。'
-    }
-  },
   tour: {
     skip: '跳过',
     back: '返回',
@@ -538,7 +333,7 @@ export const zh: TranslationOverrides = {
       welcome: {
         eyebrow: '欢迎',
         title: '面向 Kubernetes 的 MagicLens',
-        body: '在一台桌面客户端中管理集群、资源、VPN、日志与终端 — 本机优先的离线体验。'
+        body: '在一台桌面客户端中管理集群、资源、日志与终端 — 本机优先的离线体验。'
       },
       clusters: {
         eyebrow: '集群',
@@ -564,11 +359,6 @@ export const zh: TranslationOverrides = {
         eyebrow: '拓扑',
         title: '看清应用如何连接',
         body: '在一张图中映射 Deployment、Service 与 Ingress — 发现异常 Pod、打开详情，并从应用跳到依赖关系图。'
-      },
-      vpn: {
-        eyebrow: 'VPN',
-        title: '私有集群与隧道',
-        body: '上传 OpenVPN / Pritunl / WireGuard，关联到集群，切换标签时保持多条隧道。'
       },
       sparks: {
         eyebrow: 'Sparks',
@@ -757,7 +547,38 @@ export const zh: TranslationOverrides = {
     hiddenHint: '启用“设置”→“显示”→“节点”页面布局中的部分。',
     hotspots: '热点',
     hotspotsCount: '{{count}} 条见解',
-    topConsumers: '顶级消费者'
+    topConsumers: '顶级消费者',
+    usage: {
+      cpu: 'CPU',
+      memory: '内存',
+      pods: 'Pod 容量',
+      of: '/ {{capacity}}',
+      unavailable: '指标不可用'
+    },
+    charts: {
+      pods: 'Pod 状态',
+      running: '运行中',
+      pending: '等待中',
+      failed: '失败',
+      noMetrics: '这些节点没有可用的指标',
+      historyRange: '历史',
+      range1h: '1 小时',
+      range6h: '6 小时',
+      range24h: '24 小时',
+      cpuHistory: 'CPU 随时间变化',
+      memoryHistory: '内存随时间变化',
+      historyHint: '各节点的使用率。悬停查看数值，点击折线打开节点。',
+      noHistory: '历史数据需要带 node-exporter 的 Prometheus。',
+      utilization: '按节点的使用率',
+      utilizationHint: '占可分配量的 CPU 和内存，以及最满的磁盘。点击节点即可打开。',
+      busiestOf: '{{total}} 个节点中负载最高的 {{count}} 个。点击节点即可打开。',
+      cpuShort: 'CPU',
+      memoryShort: '内存',
+      diskShort: '磁盘',
+      podsOfCapacity: '{{count}} / {{capacity}}',
+      podCapacity: '已用 Pod 容量',
+      clickPods: '点击状态即可打开 Pods。'
+    }
   },
   clusterOverview: {
     title: '集群概览',
@@ -822,59 +643,6 @@ export const zh: TranslationOverrides = {
     hpaList: '水平 Pod 自动缩放器',
     noHpas: '未定义 HPA'
   },
-  clustersHub: {
-    brandEyebrow: 'MagicLens',
-    title: '集群',
-    subtitle: '从一处添加、连接和管理所有 Kubernetes 集群。',
-    add: '添加集群',
-    addFirst: '添加您的第一个集群',
-    statTotal: '全部的',
-    statConnected: '已连接',
-    statFavorites: '收藏夹',
-    statIssues: '需要注意',
-    searchPlaceholder: '按名称、上下文、端点、命名空间、版本搜索...',
-    empty: '还没有集群。添加您的第一个集群即可开始。',
-    noMatch: '没有与您的搜索或过滤器匹配的集群。',
-    filters: {
-      all: '全部',
-      favorites: '收藏夹',
-      connected: '已连接',
-      disconnected: '已断开连接',
-      error: '错误',
-      recent: '最近开业'
-    }
-  },
-  addCluster: {
-    title: '添加集群',
-    detected: '在本机上检测到',
-    rescan: '重新扫描',
-    scanPath: '扫描：{{路径}}',
-    mergeExisting: '合并列表中的重复项',
-    mergeNone: '您的集群列表中没有重复项。',
-    mergeDone: '合并了 {{groups}} 个群组，删除了 {{removed}}。',
-    modeFile: '选择 kubeconfig 文件',
-    modePaste: '粘贴 kubeconfig YAML',
-    modeFolder: '扫描文件夹',
-    chooseFile: '选择文件...',
-    chooseFolder: '选择要扫描的文件夹...',
-    pastePlaceholder: '将 kubeconfig YAML 粘贴到此处',
-    parse: '解析',
-    uniqueContexts: '{{count}} 个独特的上下文',
-    mergedHint: '（{{count}} 从重复的配置中合并）',
-    alreadyInList: '{{count}} 已在您的集群列表中',
-    selectAllNew: '选择全部新建',
-    tagMerged: '合并',
-    tagAlready: '已添加',
-    matches: '匹配“{{name}}”',
-    dupSkip: '跳过（已存在）',
-    dupRename: '添加新名称',
-    newNamePlaceholder: '新显示名称',
-    noneToAdd: '无需添加任何内容 - 重复项设置为跳过，或者未选择任何内容。',
-    skipped: '已跳过 {{count}} 个集群 — 已在您的列表中。',
-    added: '添加了 {{count}} 个集群。',
-    addCount: '添加 {{count}} 个集群',
-    allAlready: '所有检测到的上下文都已在您的集群列表中。选择“使用新名称添加”以保留第二个副本。'
-  },
   clusterActions: {
     open: '打开',
     disconnect: '断开',
@@ -935,7 +703,6 @@ export const zh: TranslationOverrides = {
     disconnectedTitle: '集群断开连接',
     disconnectedBody: '连接以加载此集群的命名空间和资源。',
     connect: '连接',
-    connectingVpn: '正在连接 VPN...',
     connecting: '正在连接…'
   },
   clusterAdd: {
@@ -964,10 +731,14 @@ export const zh: TranslationOverrides = {
     apiSettings: 'API设置',
     hideApiSettings: '隐藏 API 设置',
     continueOffline: '继续离线',
-    syncedToast: '已同步 {{kubeconfigs}} 集群上下文和 {{vpn}} VPN 配置文件',
+    syncedToast: '已同步 {{kubeconfigs}} 集群上下文',
     syncFailedToast: '已登录，但同步失败：{{error}}'
   },
   search: {
+    all: '全部',
+    navigate: '导航',
+    open: '打开',
+    close: '关闭',
     placeholder: '搜索集群、Pod...',
     searching: '正在寻找...',
     noResults: '没有结果',
@@ -981,17 +752,15 @@ export const zh: TranslationOverrides = {
   },
   onboarding: {
     title: 'Resources assigned to you',
-    body: '选择要同步到此设备的组织 kubeconfig 和 VPN 配置文件。',
+    body: '选择要同步到此设备的组织 kubeconfig。',
     syncSelected: '将所选内容同步到该设备',
     notNow: '现在不要',
     kubeconfigs: 'Kube配置',
-    vpnProfiles: 'VPN 配置文件',
     empty: '还没有作业'
   },
   profile: {
     title: '轮廓',
     assignedClusters: '分配的集群',
-    assignedVpn: '分配的 VPN 配置文件',
     syncAssignments: '同步作业',
     adminConsole: '管理控制台',
     updatePassword: '更新密码',
@@ -1000,7 +769,6 @@ export const zh: TranslationOverrides = {
     fullAccess: '完全访问权限',
     readOnly: '只读',
     noClusters: '尚未分配集群',
-    noVpn: '未分配 VPN 配置文件',
     noNotifications: '没有通知',
     currentPassword: '当前密码',
     newPassword: '新密码',
@@ -1015,7 +783,6 @@ export const zh: TranslationOverrides = {
       users: '用户',
       teams: '团队',
       kubeconfigs: 'Kube配置',
-      vpn: 'VPN',
       permissions: '权限',
       invitations: '邀请函',
       audit: '审计'

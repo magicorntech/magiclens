@@ -42,10 +42,6 @@ export const IPC = {
   CLUSTER_STORE_UPSERT_ORG: 'clusterStore:upsertOrg',
   CLUSTER_STORE_SYNC_ORG_IDS: 'clusterStore:syncOrgIds',
 
-  CLUSTER_VPN_LINKS_GET: 'clusterVpn:linksGet',
-  CLUSTER_VPN_LINKS_SET: 'clusterVpn:linksSet',
-  CLUSTER_VPN_LINKS_REMOVE: 'clusterVpn:linksRemove',
-
   CLUSTER_GROUPS_LIST: 'clusterGroups:list',
   CLUSTER_GROUPS_SAVE: 'clusterGroups:save',
   CLUSTER_GROUPS_CREATE: 'clusterGroups:create',
@@ -136,6 +132,8 @@ export const IPC = {
   APP_GET_FULLSCREEN: 'app:getFullscreen',
   APP_TOGGLE_FULLSCREEN: 'app:toggleFullscreen',
   APP_FULLSCREEN_CHANGED: 'app:fullscreenChanged',
+  /** Renderer -> main: recolor the Windows/Linux window-controls overlay to match the theme. */
+  APP_SET_TITLEBAR_OVERLAY: 'app:setTitleBarOverlay',
   /** Main -> renderer: OS resumed from sleep / lid open — reconnect clusters & soft-retry updates. */
   APP_POWER_RESUME: 'app:powerResume',
   APP_GET_PROCESS_METRICS: 'app:getProcessMetrics',
@@ -221,6 +219,7 @@ export const IPC = {
   UPDATE_CHECK: 'update:check',
   UPDATE_DOWNLOAD: 'update:download',
   UPDATE_INSTALL: 'update:install',
+  UPDATE_MOVE_TO_APPLICATIONS: 'update:moveToApplications',
   UPDATE_SKIP_VERSION: 'update:skipVersion',
   UPDATE_REMIND_LATER: 'update:remindLater',
   UPDATE_GET_STATE: 'update:getState',
@@ -232,22 +231,6 @@ export const IPC = {
   SEARCH_RESOURCES: 'search:resources',
 
   ENTERPRISE_HTTP: 'enterprise:http',
-
-  VPN_LIST: 'vpn:list',
-  VPN_ADD: 'vpn:add',
-  VPN_UPDATE: 'vpn:update',
-  VPN_REMOVE: 'vpn:remove',
-  VPN_PICK_FILE: 'vpn:pickFile',
-  VPN_CONNECT: 'vpn:connect',
-  VPN_DISCONNECT: 'vpn:disconnect',
-  VPN_GET_STATUS: 'vpn:getStatus',
-  VPN_SET_FOCUS: 'vpn:setFocus',
-  VPN_STATUS_CHANGED: 'vpn:statusChanged',
-  VPN_REVEAL: 'vpn:reveal',
-  VPN_UPSERT_ORG: 'vpn:upsertOrg',
-  VPN_SYNC_ORG_IDS: 'vpn:syncOrgIds',
-  VPN_GET_CONFIG: 'vpn:getConfig',
-  VPN_INSTALL_TOOL: 'vpn:installTool',
 
   TOPOLOGY_GET_GRAPH: 'topology:getGraph',
   TOPOLOGY_OPEN_WINDOW: 'topology:openWindow',

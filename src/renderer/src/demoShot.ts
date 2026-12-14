@@ -21,7 +21,7 @@ const KINDS = new Set<string>(RESOURCE_KINDS)
 export function installDemoShot(): void {
   window.__mlDemoShot = (rawTarget: string) => {
     // "dark:Nodes" renders the same page in the dark theme; everything else stays light.
-    // "theme:<scheme>:<light|dark>:<target>" picks a colour scheme for that mode first.
+    // "theme:<preset>:<light|dark>:<target>" picks a theme preset (cloud, midnight, ...) first.
     let spec = rawTarget
     if (spec.startsWith('theme:')) {
       const [, scheme, mode, ...rest] = spec.split(':')
@@ -94,11 +94,11 @@ export function installDemoShot(): void {
         break
       }
       case 'variant': {
-        // White on white / Black on black: the two flat schemes the website shows in light and dark mode.
+        // The default presets (Cloud / Midnight) the website shows in light and dark mode.
         window.__mlVariant = arg === 'dark' ? 'dark' : 'light'
         const theme = useThemeStore.getState()
-        theme.setLightScheme('white' as never)
-        theme.setDarkScheme('black' as never)
+        theme.setLightScheme('cloud')
+        theme.setDarkScheme('midnight')
         theme.setMode(arg === 'dark' ? 'dark' : 'light')
         break
       }

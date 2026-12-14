@@ -49,7 +49,7 @@ export function ResourceNavOrderSettings(): React.JSX.Element {
           </li>
         ))}
       </ul>
-      <div className="ml-vpn-ext-actions" style={{ marginTop: 12 }}>
+      <div className="ml-settings-actions" style={{ marginTop: 12 }}>
         <Button icon={<Icon icon={RotateCcw} variant="detail" />} onClick={() => void reset()}>
           {t('settings.display.resourceNavOrderReset')}
         </Button>

@@ -52,7 +52,7 @@ interface ClusterStoreState {
   clusters: ClusterEntry[]
   openedTabs: string[]
   activeClusterId: string | null
-  activeView: 'clusters' | 'tabs' | 'admin' | 'profile' | 'vpn' | 'notes' | 'molly'
+  activeView: 'clusters' | 'tabs' | 'admin' | 'profile' | 'notes' | 'molly'
   splitView: boolean
   splitLeftClusterId: string | null
   splitRightClusterId: string | null
@@ -60,14 +60,24 @@ interface ClusterStoreState {
   leftSidebarCollapsed: boolean
   resourceMenuCollapsed: boolean
   addClusterModalOpen: boolean
+  /** Cluster tabs closed this session, newest last, for "Reopen closed tab". */
+  recentlyClosedTabs: string[]
 
   addCluster: (entry: ClusterEntry) => void
   removeCluster: (id: string) => void
   openClusterTab: (id: string) => void
   closeClusterTab: (id: string) => void
   reorderOpenedTabs: (fromId: string, toId: string) => void
+  /** Close several tabs at once (Close others / to the right / all). */
+  closeClusterTabs: (ids: string[]) => void
+  reopenClosedTab: () => void
+  moveOpenedTab: (id: string, index: number) => void
+  /** Browser Ctrl+Tab: activate the next (1) or previous (-1) tab, wrapping around. */
+  activateAdjacentTab: (direction: 1 | -1) => void
+  /** Show a tab in one split pane, turning split view on if needed. */
+  openInSplitPane: (id: string, pane: 'left' | 'right') => void
   setActiveCluster: (id: string) => void
-  setActiveView: (view: 'clusters' | 'tabs' | 'admin' | 'profile' | 'vpn' | 'notes' | 'molly') => void
+  setActiveView: (view: 'clusters' | 'tabs' | 'admin' | 'profile' | 'notes' | 'molly') => void
   enableSplitView: () => void
   disableSplitView: () => void
   setFocusedSplitPane: (pane: 'left' | 'right') => void
@@ -136,6 +146,52 @@ interface ClusterStoreState {
   hydrateUiState: (uiState: PersistedUiState) => void
 }
 
+/**
+ * Tab state after closing `ids`. Like a browser, the next active tab is the closed one's right
+ * neighbour (else its left one); split panes are refilled, and split ends if fewer than two remain.
+ */
+function closeTabsState(
+  state: Pick<
+    ClusterStoreState,
+    'openedTabs' | 'activeClusterId' | 'splitView' | 'splitLeftClusterId' | 'splitRightClusterId' | 'recentlyClosedTabs'
+  >,
+  ids: string[]
+): Partial<ClusterStoreState> {
+  const closing = new Set(ids.filter((id) => state.openedTabs.includes(id)))
+  if (closing.size === 0) return {}
+  const openedTabs = state.openedTabs.filter((t) => !closing.has(t))
+
+  let activeClusterId = state.activeClusterId
+  if (activeClusterId && closing.has(activeClusterId)) {
+    const at = state.openedTabs.indexOf(activeClusterId)
+    const right = state.openedTabs.slice(at + 1).find((t) => !closing.has(t))
+    const left = [...state.openedTabs.slice(0, at)].reverse().find((t) => !closing.has(t))
+    activeClusterId = right ?? left ?? null
+  }
+
+  let splitLeftClusterId = state.splitLeftClusterId
+  let splitRightClusterId = state.splitRightClusterId
+  if (splitLeftClusterId && closing.has(splitLeftClusterId)) {
+    splitLeftClusterId = openedTabs.find((t) => t !== splitRightClusterId) ?? openedTabs[0] ?? null
+  }
+  if (splitRightClusterId && closing.has(splitRightClusterId)) {
+    splitRightClusterId = openedTabs.find((t) => t !== splitLeftClusterId) ?? null
+  }
+  const canSplit = splitLeftClusterId && splitRightClusterId && splitLeftClusterId !== splitRightClusterId
+
+  const order = state.openedTabs.filter((t) => closing.has(t))
+  const recentlyClosedTabs = [...state.recentlyClosedTabs.filter((t) => !closing.has(t)), ...order].slice(-10)
+
+  return {
+    openedTabs,
+    activeClusterId,
+    splitLeftClusterId: canSplit ? splitLeftClusterId : activeClusterId,
+    splitRightClusterId: canSplit ? splitRightClusterId : null,
+    splitView: state.splitView && !!canSplit,
+    recentlyClosedTabs
+  }
+}
+
 function updateCluster(clusters: ClusterEntry[], id: string, patch: Partial<ClusterEntry>): ClusterEntry[] {
   return clusters.map((c) => (c.id === id ? { ...c, ...patch } : c))
 }
@@ -152,6 +208,7 @@ export const useClusterStore = create<ClusterStoreState>((set) => ({
   leftSidebarCollapsed: false,
   resourceMenuCollapsed: false,
   addClusterModalOpen: false,
+  recentlyClosedTabs: [],
 
   addCluster: (entry) => set((state) => ({ clusters: [...state.clusters, entry] })),
 
@@ -177,30 +234,56 @@ export const useClusterStore = create<ClusterStoreState>((set) => ({
       }
     }),
 
-  closeClusterTab: (id) =>
+  closeClusterTab: (id) => set((state) => closeTabsState(state, [id])),
+
+  closeClusterTabs: (ids) => set((state) => closeTabsState(state, ids)),
+
+  reopenClosedTab: () =>
     set((state) => {
+      const stack = [...state.recentlyClosedTabs]
+      let id = stack.pop()
+      // Skip clusters removed since they were closed.
+      while (id && !state.clusters.some((c) => c.id === id)) id = stack.pop()
+      if (!id) return { recentlyClosedTabs: stack }
+      const openedTabs = state.openedTabs.includes(id) ? state.openedTabs : [...state.openedTabs, id]
+      return { openedTabs, activeClusterId: id, activeView: 'tabs', recentlyClosedTabs: stack }
+    }),
+
+  moveOpenedTab: (id, index) =>
+    set((state) => {
+      const from = state.openedTabs.indexOf(id)
+      if (from < 0) return state
       const openedTabs = state.openedTabs.filter((t) => t !== id)
-      const activeClusterId =
-        state.activeClusterId === id
-          ? (openedTabs.length > 0 ? openedTabs[openedTabs.length - 1] : null)
-          : state.activeClusterId
+      openedTabs.splice(Math.max(0, Math.min(index, openedTabs.length)), 0, id)
+      return { openedTabs }
+    }),
 
-      let splitLeftClusterId = state.splitLeftClusterId
-      let splitRightClusterId = state.splitRightClusterId
-      if (splitLeftClusterId === id) {
-        splitLeftClusterId = openedTabs.find((t) => t !== splitRightClusterId) ?? openedTabs[0] ?? null
-      }
-      if (splitRightClusterId === id) {
-        splitRightClusterId = openedTabs.find((t) => t !== splitLeftClusterId) ?? null
-      }
-      const canSplit = splitLeftClusterId && splitRightClusterId && splitLeftClusterId !== splitRightClusterId
+  activateAdjacentTab: (direction) => {
+    const state = useClusterStore.getState()
+    const tabs = state.openedTabs
+    if (tabs.length < 2) return
+    const current = state.activeClusterId ? tabs.indexOf(state.activeClusterId) : -1
+    const next = tabs[(current + direction + tabs.length) % tabs.length]
+    if (state.activeView !== 'tabs') state.setActiveView('tabs')
+    state.setActiveCluster(next)
+  },
 
+  openInSplitPane: (id, pane) =>
+    set((state) => {
+      if (!state.openedTabs.includes(id)) return state
+      const other = pane === 'left' ? state.splitRightClusterId : state.splitLeftClusterId
+      // The other pane keeps its cluster unless it is this one; then take the active / next tab.
+      const fallback =
+        (state.activeClusterId !== id ? state.activeClusterId : null) ?? state.openedTabs.find((t) => t !== id) ?? null
+      const otherId = state.splitView && other && other !== id ? other : fallback
+      if (!otherId) return state
       return {
-        openedTabs,
-        activeClusterId,
-        splitLeftClusterId: canSplit ? splitLeftClusterId : activeClusterId,
-        splitRightClusterId: canSplit ? splitRightClusterId : null,
-        splitView: state.splitView && !!canSplit
+        splitView: true,
+        activeView: 'tabs',
+        activeClusterId: id,
+        focusedSplitPane: pane,
+        splitLeftClusterId: pane === 'left' ? id : otherId,
+        splitRightClusterId: pane === 'right' ? id : otherId
       }
     }),
 
@@ -575,7 +658,7 @@ export const useClusterStore = create<ClusterStoreState>((set) => ({
       // Cluster tab only — always land on Pods so the content pane is never empty.
       let openResourceKinds = cluster.openResourceKinds.includes('Pods')
         ? cluster.openResourceKinds
-        : [...cluster.openResourceKinds, 'Pods']
+        : [...cluster.openResourceKinds, 'Pods' as const]
       openResourceKinds = sortResourceKinds(openResourceKinds, prefs.pinned)
       const patch: Partial<ClusterEntry> = {
         lastOpenedAt: now,

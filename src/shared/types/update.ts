@@ -1,7 +1,21 @@
-export type UpdatePhase = 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error'
+export type UpdatePhase =
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'not-available'
+  | 'downloading'
+  | 'downloaded'
+  /** The user asked to install; the app is handing the update to the OS installer and will quit. */
+  | 'installing'
+  | 'error'
 
 /** Where an update failure came from — check failures must never look like "an update failed to install". */
-export type UpdateErrorKind = 'check' | 'download'
+export type UpdateErrorKind = 'check' | 'download' | 'install'
+
+/** True for failures that involve a real update package (download or install), i.e. banner-worthy. */
+export function isUpdatePackageFailure(kind: UpdateErrorKind | null | undefined): boolean {
+  return kind === 'download' || kind === 'install'
+}
 
 export interface UpdateProgress {
   percent: number
@@ -25,14 +39,14 @@ export interface UpdateState {
   /** True once the user dismisses the floating banner with "Remind me later" for the current
    * latestVersion; automatically cleared after a delay so the banner reappears. */
   notificationDismissed: boolean
-  /**
-   * True on platforms where in-app automatic download/install is not offered (currently macOS:
-   * without a paid Apple Developer ID certificate, Squirrel.Mac cannot validate updates signed
-   * across different builds, so the update UI instead links out to the GitHub release for a
-   * manual download).
-   */
   /** GitHub release page for the latest version, used for manual download links. */
   releaseUrl: string | null
+  /**
+   * macOS only: the app runs outside /Applications (straight from the DMG, ~/Downloads, or an
+   * App Translocation path). Squirrel.Mac cannot replace a bundle there, so in-app install is
+   * blocked until the app is moved.
+   */
+  needsMoveToApplications?: boolean
 }
 
 export interface UpdateSettings {

@@ -36,13 +36,28 @@ interface TimelinePageProps {
   onNavigateToResource?: (focus: ResourceFocus) => void
 }
 
+/** kubectl short names: one width for every kind, so the resource names line up. */
+const KIND_SHORT: Record<string, string> = {
+  PodDisruptionBudget: 'pdb',
+  HorizontalPodAutoscaler: 'hpa',
+  ReplicaSet: 'rs',
+  StatefulSet: 'sts',
+  DaemonSet: 'ds',
+  Deployment: 'deploy',
+  Service: 'svc',
+  Pod: 'pod',
+  Job: 'job',
+  CronJob: 'cj',
+  Node: 'node',
+  PersistentVolumeClaim: 'pvc',
+  ConfigMap: 'cm',
+  Ingress: 'ing',
+  Namespace: 'ns',
+  App: 'app'
+}
+
 function kindLabel(kind: string): string {
-  if (kind === 'PodDisruptionBudget') return 'PDB'
-  if (kind === 'HorizontalPodAutoscaler') return 'HPA'
-  if (kind === 'ReplicaSet') return 'REPLICASET'
-  if (kind === 'StatefulSet') return 'STATEFULSET'
-  if (kind === 'DaemonSet') return 'DAEMONSET'
-  return kind.toUpperCase()
+  return KIND_SHORT[kind] ?? kind.toLowerCase()
 }
 
 function clusterSingleNamespace(selected: string | undefined): string {
@@ -211,7 +226,12 @@ export function TimelinePage({ clusterId, onNavigateToResource }: TimelinePagePr
     () => densityBuckets(filtered, windowRange.start, windowRange.end, 48),
     [filtered, windowRange]
   )
+  const warningDensity = useMemo(
+    () => densityBuckets(filtered.filter((event) => /warn/i.test(event.type)), windowRange.start, windowRange.end, 48),
+    [filtered, windowRange]
+  )
   const densityMax = Math.max(1, ...density)
+  const bucketMs = (windowRange.end - windowRange.start) / 48
   const densityMinutes = Math.max(
     1,
     Math.round((windowRange.end - windowRange.start) / 48 / 60_000)
@@ -322,6 +342,7 @@ export function TimelinePage({ clusterId, onNavigateToResource }: TimelinePagePr
           <button
             type="button"
             className={`ml-timeline__chip${type === 'all' ? ' is-active' : ''}`}
+            aria-pressed={type === 'all'}
             onClick={() => setType('all')}
           >
             {t('timeline.chipAll')}
@@ -329,7 +350,8 @@ export function TimelinePage({ clusterId, onNavigateToResource }: TimelinePagePr
           </button>
           <button
             type="button"
-            className={`ml-timeline__chip${type === 'warning' ? ' is-active' : ''}`}
+            className={`ml-timeline__chip is-warn${type === 'warning' ? ' is-active' : ''}`}
+            aria-pressed={type === 'warning'}
             onClick={() => setType('warning')}
           >
             {t('timeline.chipWarnings')}
@@ -338,15 +360,12 @@ export function TimelinePage({ clusterId, onNavigateToResource }: TimelinePagePr
           <button
             type="button"
             className={`ml-timeline__chip${type === 'normal' ? ' is-active' : ''}`}
+            aria-pressed={type === 'normal'}
             onClick={() => setType('normal')}
           >
             {t('timeline.chipNormal')}
             <strong>{normalCount}</strong>
           </button>
-          <span className="ml-timeline__chip is-static">
-            {t('timeline.chipResources')}
-            <strong>{resourceCount}</strong>
-          </span>
         </div>
         <div className="ml-timeline__ranges" role="group" aria-label={t('timeline.rangeLabel')}>
           {TIMELINE_RANGES.map((item) => (
@@ -354,6 +373,7 @@ export function TimelinePage({ clusterId, onNavigateToResource }: TimelinePagePr
               key={item.key}
               type="button"
               className={range === item.key ? 'is-active' : undefined}
+              aria-pressed={range === item.key}
               onClick={() => setRange(item.key)}
             >
               {item.key === 'all' ? t('timeline.rangeAll') : item.key}
@@ -416,10 +436,28 @@ export function TimelinePage({ clusterId, onNavigateToResource }: TimelinePagePr
                 <strong>{t('timeline.eventDensity')}</strong>
                 <small>{t('timeline.densityUnit', { minutes: densityMinutes })}</small>
               </div>
-              <div className="ml-timeline__density-plot" aria-hidden>
-                {density.map((value, index) => (
-                  <span key={index} style={{ height: `${Math.max(4, (value / densityMax) * 100)}%` }} />
-                ))}
+              <div className="ml-timeline__density-plot" role="img" aria-label={t('timeline.eventDensity')}>
+                {density.map((value, index) => {
+                  const warn = warningDensity[index] ?? 0
+                  const at = new Date(windowRange.start + index * bucketMs).toLocaleTimeString(i18n.language, {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                  })
+                  return (
+                    <span
+                      key={index}
+                      className="ml-timeline__density-col"
+                      title={t('timeline.densityTip', { time: at, count: value, warnings: warn })}
+                    >
+                      {value > 0 ? (
+                        <span className="ml-timeline__density-bar" style={{ height: `${Math.max(8, (value / densityMax) * 100)}%` }}>
+                          {warn > 0 ? <span className="is-warn" style={{ height: `${(warn / value) * 100}%` }} /> : null}
+                        </span>
+                      ) : null}
+                    </span>
+                  )
+                })}
               </div>
             </div>
           ) : null}
@@ -491,24 +529,16 @@ export function TimelinePage({ clusterId, onNavigateToResource }: TimelinePagePr
                         {row.subtitle ? <span className="ml-timeline__sub">{row.subtitle}</span> : null}
                       </button>
                       <span
-                        className={`ml-timeline__health${row.hasWarning ? ' is-warn' : ' is-ok'}`}
-                        aria-hidden
-                      />
-                      <span className="ml-timeline__count">{row.eventCount}</span>
+                        className={`ml-timeline__count${row.hasWarning ? ' is-warn' : ''}`}
+                        title={row.hasWarning ? t('timeline.legendWarning') : undefined}
+                      >
+                        {row.eventCount}
+                      </span>
                     </div>
                     <div
                       className="ml-timeline__gantt"
                       style={{ ['--lanes' as string]: String(bars[0]?.lanes ?? 1) }}
                     >
-                      {ticks.map((tick) => (
-                        <span
-                          key={tick.t}
-                          className="ml-timeline__gridline"
-                          style={{
-                            left: `${((tick.t - windowRange.start) / Math.max(1, windowRange.end - windowRange.start)) * 100}%`
-                          }}
-                        />
-                      ))}
                       {nowLeft >= 0 && nowLeft <= 100 ? (
                         <span className="ml-timeline__now" style={{ left: `${nowLeft}%` }} />
                       ) : null}
@@ -517,11 +547,14 @@ export function TimelinePage({ clusterId, onNavigateToResource }: TimelinePagePr
                           key={bar.event.id}
                           placement="top"
                           mouseEnterDelay={0.12}
+                          trigger={['hover', 'focus']}
                           classNames={{ root: 'ml-timeline-tip' }}
                           styles={{ container: { padding: 0, background: 'transparent' } }}
                           title={<EventHoverCard event={bar.event} locale={i18n.language} t={t} />}
                         >
                           <span
+                            tabIndex={0}
+                            aria-label={`${bar.event.type}: ${bar.event.reason}`}
                             className={`ml-timeline__bar tone-${bar.tone}${bar.instant ? ' is-instant' : ''}`}
                             style={{
                               left: `${bar.left}%`,

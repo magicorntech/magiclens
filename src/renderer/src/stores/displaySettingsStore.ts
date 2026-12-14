@@ -50,6 +50,7 @@ interface DisplaySettingsState extends DisplaySettings {
   setShowWorkspacesSection: (value: boolean) => Promise<void>
   setShowSidebarLogos: (value: boolean) => Promise<void>
   setWorkspaceDockMagnification: (value: boolean) => Promise<void>
+  setSidebarHubGlow: (value: boolean) => Promise<void>
   setShowClusterNamespace: (value: boolean) => Promise<void>
   setNavIconBrightness: (value: number) => Promise<void>
   setUiTypography: (value: Partial<UiTypographyPrefs>) => Promise<void>
@@ -135,6 +136,10 @@ export const useDisplaySettingsStore = create<DisplaySettingsState>()((set, get)
   },
   setWorkspaceDockMagnification: async (value) => {
     const next = await window.api.app.setDisplaySettings({ workspaceDockMagnification: value })
+    set(applyDisplay(next))
+  },
+  setSidebarHubGlow: async (value) => {
+    const next = await window.api.app.setDisplaySettings({ sidebarHubGlow: value })
     set(applyDisplay(next))
   },
   setShowClusterNamespace: async (value) => {

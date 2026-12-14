@@ -1,0 +1,245 @@
+/*
+ * Window chrome — the 52px cluster-tab strip is the title bar on every platform.
+ *
+ *  - Both navigation rails (left hub rail + resource sider) run up to the window's top edge,
+ *    the way they already did in macOS fullscreen.
+ *  - macOS: the traffic lights sit on the top of the left rail; a drag spacer keeps them clear.
+ *  - Windows/Linux: min/max/close are a native window-controls overlay on the strip's right;
+ *    `env(titlebar-area-*)` tells us how much room it takes.
+ */
+
+/* —— Rails reach the top edge —— */
+.app-layout--browser .ml-cluster-tab-strip {
+  z-index: 1;
+}
+
+.app-layout--browser .ml-cluster-tab-strip--browser::before {
+  opacity: 0;
+}
+
+.app-layout--browser .app-layout-body {
+  position: relative;
+  z-index: 2;
+}
+
+.app-layout--browser .app-layout-body > .ml-sidebar {
+  margin-top: -52px;
+  height: calc(100% + 52px);
+}
+
+.app-layout--browser .ml-sidebar-actions--flush {
+  padding-top: 8px !important;
+}
+
+/* —— macOS traffic lights —— */
+.ml-sidebar-traffic-spacer {
+  display: none;
+  flex: 0 0 auto;
+  height: 40px;
+}
+
+html.ml-platform-mac:not(.ml-fullscreen) .app-layout--browser .ml-sidebar-traffic-spacer {
+  display: block;
+}
+
+/* —— Windows/Linux window-controls overlay —— */
+html.ml-platform-win .ml-cluster-tab-strip--browser,
+html.ml-platform-linux .ml-cluster-tab-strip--browser,
+html.ml-platform-win .mobile-app-bar,
+html.ml-platform-linux .mobile-app-bar {
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)) !important;
+}
+
+/* The overlay is painted with the strip colour; keep the actions' divider from butting into it. */
+html.ml-platform-win .ml-cluster-tab-strip--browser .ml-browser-tabs__actions,
+html.ml-platform-linux .ml-cluster-tab-strip--browser .ml-browser-tabs__actions {
+  padding-right: 8px !important;
+}
+
+/* The resource sider shares the top edge with the hub rail: start its menu at the same
+   height instead of below the (now empty) tab-strip band. */
+html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav--collapsed {
+  padding-top: 11px !important;
+}
+
+html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav {
+  padding-top: 11px !important;
+}
+
+/*
+ * Toolbar groups, right to left: account · notifications · Molly | window tools | search.
+ * Hairline separators instead of extra spacing, so the strip reads as three clusters.
+ */
+.ml-chrome-actions__search {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+}
+
+.ml-chrome-actions__search:not(:last-child) {
+  margin-right: 9px;
+}
+
+.ml-chrome-actions__search:not(:last-child)::after,
+.ml-chrome-actions__divider {
+  content: '';
+  width: 1px;
+  height: 16px;
+  flex: none;
+  align-self: center;
+  background: var(--ml-border);
+}
+
+/* Molly is a labelled pill, not a square icon slot. */
+.ml-chrome-actions .ml-chrome-actions__hit--molly,
+.mobile-app-bar-actions .ml-chrome-actions__hit--molly {
+  width: auto !important;
+}
+
+.ml-chrome-actions__search:not(:last-child)::after {
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+/* The search field keeps its width; tools group gets a hair less gap than the fixed group. */
+.ml-chrome-actions__group {
+  gap: 2px !important;
+}
+
+.ml-chrome-actions__fixed {
+  gap: 8px !important;
+}
+
+/* Theme menu — current choice marked with a check, not only the selection tint. */
+.ml-theme-menu .ml-theme-menu__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 120px;
+}
+
+.ml-theme-menu .ml-theme-menu__check {
+  display: inline-flex;
+  width: 12px;
+  color: var(--ml-primary);
+}
+
+/*
+ * Workspace flyout: which cluster is open, and which are connected, at a glance.
+ * Active = accent bar + tint + check; status = dot + word (never colour alone).
+ */
+.ml-ws-flyout-overlay .ml-resource-nav-flyout {
+  max-width: 360px;
+}
+
+.ml-ws-flyout-overlay .ml-resource-nav-flyout-item {
+  position: relative;
+  gap: 8px;
+}
+
+.ml-ws-flyout-overlay .ml-resource-nav-flyout-item.is-active,
+.ml-ws-flyout-overlay .ml-resource-nav-flyout-item.is-session-live.is-active {
+  background: color-mix(in srgb, var(--ml-primary) 13%, transparent);
+  color: var(--ml-text);
+  font-weight: 600;
+}
+
+.ml-ws-flyout-overlay .ml-resource-nav-flyout-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--ml-primary);
+}
+
+.ml-ws-flyout-overlay .ml-resource-nav-flyout-item.is-active:hover {
+  background: color-mix(in srgb, var(--ml-primary) 18%, transparent);
+}
+
+.ml-ws-flyout-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ml-text-tertiary, var(--ml-text-secondary));
+}
+
+.ml-ws-flyout-status__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ml-text-tertiary, var(--ml-text-secondary));
+  opacity: 0.6;
+}
+
+.ml-ws-flyout-status--connected {
+  color: var(--ml-success);
+}
+
+.ml-ws-flyout-status--connected .ml-ws-flyout-status__dot {
+  background: var(--ml-success);
+  opacity: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-success) 18%, transparent);
+}
+
+.ml-ws-flyout-status--connecting {
+  color: var(--ml-info);
+}
+
+.ml-ws-flyout-status--connecting .ml-ws-flyout-status__dot {
+  background: var(--ml-info);
+  opacity: 1;
+}
+
+.ml-ws-flyout-status--error {
+  color: var(--ml-error);
+}
+
+.ml-ws-flyout-status--error .ml-ws-flyout-status__dot {
+  background: var(--ml-error);
+  opacity: 1;
+}
+
+/* Idle / disconnected stay quiet: grey dot, muted word. */
+.ml-ws-flyout-status--idle .ml-ws-flyout-status__label,
+.ml-ws-flyout-status--disconnected .ml-ws-flyout-status__label {
+  opacity: 0.75;
+}
+
+.ml-ws-flyout-check {
+  display: inline-flex;
+  width: 12px;
+  flex-shrink: 0;
+  color: var(--ml-primary);
+}
+
+/* Molly panel open: stretch the top bar's action area so its left divider sits exactly on the
+   panel's left border (panel width minus the window-controls overlay on the right). Content
+   stays right-aligned; a panel narrower than the actions just leaves the actions as they are. */
+html.ml-has-ai-panel .ml-cluster-tab-strip--browser .ml-browser-tabs__actions {
+  box-sizing: border-box;
+  /* Exact width (not min-width): the actions' natural width is a few px off any panel width.
+     480px floor = actions with the search field at its minimum; a narrower panel can't align. */
+  width: max(480px, calc(var(--ml-ai-panel-w, 0px) - (100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)))) !important;
+  min-width: 0 !important;
+  justify-content: flex-end;
+}
+
+/* The search field absorbs the difference so the icons keep their size. */
+html.ml-has-ai-panel .ml-browser-tabs__actions .ml-chrome-actions,
+html.ml-has-ai-panel .ml-browser-tabs__actions .ml-chrome-actions__group {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+html.ml-has-ai-panel .ml-browser-tabs__actions .ml-chrome-actions__search {
+  flex-shrink: 1;
+  min-width: 160px;
+}

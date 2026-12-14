@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Input, Select, Tooltip } from 'antd'
-import { Bot, Mic, Minimize2, Settings2, Sparkles, Square, Trash2, Send } from 'lucide-react'
+import { ArrowUpRight, Bot, Mic, Minimize2, Plus, Settings2, Sparkles, Square, Trash2, Send } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { VirtualPageKey } from '@shared/types/navigation'
 import { Icon } from '../ui/Icon'
@@ -22,7 +22,10 @@ interface AiAssistantPanelProps {
   selectedVirtualPage: VirtualPageKey | null
 }
 
-const WIDTH_KEY = 'ml.aiAssistantWidth.v3'
+// v4: widths stored by older builds (up to 72% of the window) are dropped.
+const WIDTH_KEY = 'ml.aiAssistantWidth.v4'
+/** Rails (~140px) plus the narrowest table that stays readable next to the panel. */
+const MAIN_VIEW_RESERVE_PX = 760
 const PROMPTS = ['aiChat.promptExplain', 'aiChat.promptLogs', 'aiChat.promptMitigate'] as const
 
 function legacyMessageText(message: AiChatMessage): string {
@@ -119,10 +122,11 @@ export function AiAssistantPanel({
 
   const { width, resizing, handleProps } = useResizableDrawerWidth({
     storageKey: WIDTH_KEY,
-    defaultWidth: 560,
-    minWidth: 360,
-    maxWidth: 980,
-    maxRatio: 0.72,
+    defaultWidth: 420,
+    minWidth: 340,
+    maxWidth: 720,
+    maxRatio: 0.4,
+    reservePx: MAIN_VIEW_RESERVE_PX,
     edge: 'right'
   })
 
@@ -153,13 +157,30 @@ export function AiAssistantPanel({
     adoptLinesIfEmpty(legacyToMollyLines(legacyMessages))
   }, [lines.length, legacyMessages, adoptLinesIfEmpty])
 
+  // Follow new content only: visibleLines is a new array on every render, so depending on it
+  // forced a scroll (and layout) on each keystroke in the composer.
+  const scrollSignature = `${committedLines.length}:${liveDraftUser.length}:${liveDraftAssistant.length}:${sending}`
   useEffect(() => {
     const el = scrollerRef.current
     if (!el) return
     el.scrollTop = el.scrollHeight
-  }, [visibleLines, sending])
+  }, [scrollSignature])
 
-  if (hideAssistant || !panelOpen) return <></>
+  // Lets the top bar's action area end on the panel's left edge, so the divider above the
+  // panel and the panel's own border form one line (see window-chrome.css).
+  const panelVisible = !hideAssistant && panelOpen
+  useEffect(() => {
+    const root = document.documentElement
+    if (!panelVisible) return
+    root.classList.add('ml-has-ai-panel')
+    root.style.setProperty('--ml-ai-panel-w', `${width}px`)
+    return () => {
+      root.classList.remove('ml-has-ai-panel')
+      root.style.removeProperty('--ml-ai-panel-w')
+    }
+  }, [panelVisible, width])
+
+  if (!panelVisible) return <></>
 
   async function submit(text?: string): Promise<void> {
     const value = (text ?? draft).trim()
@@ -196,7 +217,19 @@ export function AiAssistantPanel({
           </span>
           <div>
             <div className="ml-ai-assistant__name">{t('aiChat.title')}</div>
-            <div className="ml-ai-assistant__subtitle">{t('aiChat.subtitle')}</div>
+            <div className="ml-ai-assistant__subtitle">
+              {activeProvider ? (
+                <>
+                  <span
+                    className={`ml-ai-assistant__model-dot${activeProvider.kind === 'LOCAL' ? ' is-local' : ''}`}
+                    aria-hidden
+                  />
+                  {activeProvider.name} · {activeProvider.model}
+                </>
+              ) : (
+                t('aiChat.pickProvider')
+              )}
+            </div>
           </div>
         </div>
         <div className="ml-ai-assistant__header-actions">
@@ -236,36 +269,13 @@ export function AiAssistantPanel({
         ))}
       </div>
 
-      <div className="ml-ai-assistant__provider">
-        <Select
-          size="small"
-          className="ml-ai-assistant__provider-select"
-          value={activeProvider?.id}
-          placeholder={t('aiChat.pickProvider')}
-          options={readyProviders.map((p) => ({
-            value: p.id,
-            label: `${p.name} · ${p.model}${p.kind === 'LOCAL' ? ' (local)' : ''}`
-          }))}
-          onChange={(id) => setDefaultProvider(id)}
-          popupMatchSelectWidth={false}
-        />
-        {activeProvider ? (
-          <div className="ml-ai-assistant__provider-hint">
-            {t('aiChat.usingModel', {
-              name: activeProvider.name,
-              model: activeProvider.model
-            })}
-          </div>
-        ) : null}
-      </div>
-
-      <div className="ml-ai-assistant__chats" aria-label={t('molly.chats')}>
+      <div className="ml-ai-assistant__toolbar" aria-label={t('molly.chats')}>
         <Select
           size="small"
           className="ml-ai-assistant__chat-select"
           showSearch
           value={activeChatId}
-          popupMatchSelectWidth
+          popupMatchSelectWidth={false}
           optionFilterProp="label"
           listHeight={320}
           options={orderedChats.map((chat) => ({
@@ -274,24 +284,40 @@ export function AiAssistantPanel({
           }))}
           onChange={(id) => selectChat(id)}
         />
-        <button type="button" className="ml-btn ml-ai-assistant__chat-new" onClick={() => createChat()}>
-          {t('molly.newChat')}
-        </button>
+        <Tooltip title={t('molly.newChat')}>
+          <button type="button" className="ml-icon-btn" onClick={() => createChat()} aria-label={t('molly.newChat')}>
+            <Icon icon={Plus} variant="micro" />
+          </button>
+        </Tooltip>
+        <Select
+          size="small"
+          className="ml-ai-assistant__provider-select"
+          value={activeProvider?.id}
+          placeholder={t('aiChat.pickProvider')}
+          aria-label={t('aiChat.pickProvider')}
+          options={readyProviders.map((p) => ({
+            value: p.id,
+            label: `${p.name} · ${p.model}${p.kind === 'LOCAL' ? ' (local)' : ''}`
+          }))}
+          onChange={(id) => setDefaultProvider(id)}
+          popupMatchSelectWidth={false}
+        />
       </div>
 
       <div ref={scrollerRef} className="ml-ai-assistant__scroll">
         {visibleLines.length === 0 ? (
           <div className="ml-ai-assistant__empty">
-            <div className="ml-ai-assistant__hero">
-              <p className="ml-ai-assistant__badge">{t('aiChat.badge')}</p>
-              <h2 className="ml-ai-assistant__headline">{t('aiChat.headline')}</h2>
-              <p className="ml-ai-assistant__lead">{t('aiChat.lead')}</p>
-            </div>
+            <span className="ml-ai-assistant__empty-mark" aria-hidden>
+              <Icon icon={Sparkles} variant="action" />
+            </span>
+            <h2 className="ml-ai-assistant__headline">{t('aiChat.headline')}</h2>
+            <p className="ml-ai-assistant__lead">{t('aiChat.lead')}</p>
             <p className="ml-ai-assistant__prompts-label">{t('aiChat.tryPrompts')}</p>
             <div className="ml-ai-assistant__prompts">
               {PROMPTS.map((key) => (
                 <button key={key} type="button" className="ml-ai-assistant__prompt" onClick={() => void submit(t(key))}>
-                  {t(key)}
+                  <span>{t(key)}</span>
+                  <Icon icon={ArrowUpRight} variant="micro" />
                 </button>
               ))}
             </div>
@@ -344,6 +370,7 @@ export function AiAssistantPanel({
         )}
       </div>
 
+      {listening || voiceActive || orbState === 'speaking' || hudPhase === 'error' ? (
       <div className="ml-ai-assistant__stage">
         <MollyVoiceHud
           variant="dock"
@@ -358,6 +385,7 @@ export function AiAssistantPanel({
           onStop={() => stopAll()}
         />
       </div>
+      ) : null}
 
       <footer className="ml-ai-assistant__composer">
         <div className="ml-ai-assistant__composer-shell">
@@ -397,14 +425,13 @@ export function AiAssistantPanel({
                   <span>{t('molly.sendVoice')}</span>
                 </button>
               )}
-              <button
-                type="button"
-                className="ml-btn"
-                onClick={() => stopAll()}
-                disabled={!listening && !voiceActive && !sending && orbState !== 'speaking'}
-              >
-                <Icon icon={Square} variant="micro" />
-              </button>
+              {listening || voiceActive || sending || orbState === 'speaking' ? (
+                <Tooltip title={t('molly.stopAll')}>
+                  <button type="button" className="ml-icon-btn" onClick={() => stopAll()} aria-label={t('molly.stopAll')}>
+                    <Icon icon={Square} variant="micro" />
+                  </button>
+                </Tooltip>
+              ) : null}
               <Button
                 type="primary"
                 icon={<Icon icon={Send} variant="micro" />}
@@ -431,18 +458,27 @@ export function AiAssistantToggleButton(): React.JSX.Element | null {
   const togglePanel = useAiAgentStore((s) => s.togglePanel)
   const setPanelOpen = useAiAgentStore((s) => s.setPanelOpen)
   const openSettings = useSettingsUiStore((s) => s.openSettings)
-  const pulseClass = pulseChromeIcon ? '' : ' ml-ai-chrome-btn--still'
+  // "Pulse" turns the colour ring around the button; off leaves the ring still.
+  const pulseClass = pulseChromeIcon ? ' ml-ai-chrome-btn--glow' : ''
+  const content = (
+    <>
+      <span className="ml-ai-chrome-btn__icon">
+        <Icon icon={Bot} variant="action" />
+      </span>
+      <span className="ml-ai-chrome-btn__label">{t('aiChat.title')}</span>
+    </>
+  )
 
   if (hideAssistant) {
     return (
       <Tooltip title={t('aiChat.enableInSettings')}>
         <button
           type="button"
-          className={`ml-icon-btn ml-action-btn ml-ai-chrome-btn${pulseClass}`}
+          className="ml-ai-chrome-btn ml-ai-chrome-btn--off"
           onClick={() => openSettings('aiAgent')}
           aria-label={t('aiChat.title')}
         >
-          <Icon icon={Bot} variant="toolbar" />
+          {content}
         </button>
       </Tooltip>
     )
@@ -452,12 +488,12 @@ export function AiAssistantToggleButton(): React.JSX.Element | null {
     <Tooltip title={t('aiChat.title')}>
       <button
         type="button"
-        className={`ml-icon-btn ml-action-btn ml-ai-chrome-btn${pulseClass}${panelOpen ? ' ml-icon-btn--active' : ''}`}
+        className={`ml-ai-chrome-btn${pulseClass}${panelOpen ? ' is-open' : ''}`}
         onClick={() => (panelOpen ? setPanelOpen(false) : togglePanel())}
         aria-label={t('aiChat.title')}
         aria-pressed={panelOpen}
       >
-        <Icon icon={Bot} variant="toolbar" />
+        {content}
       </button>
     </Tooltip>
   )

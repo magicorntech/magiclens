@@ -148,13 +148,13 @@ export function MollyPage(): React.JSX.Element {
     {
       key: 'rename',
       label: t('molly.renameChat'),
-      icon: <Icon icon={Pencil} size={14} strokeWidth={1.75} />,
+      icon: <Icon icon={Pencil} size={14} />,
       onClick: () => beginRename(chat)
     },
     {
       key: 'export',
       label: t('molly.exportChat'),
-      icon: <Icon icon={Download} size={14} strokeWidth={1.75} />,
+      icon: <Icon icon={Download} size={14} />,
       disabled: chat.lines.length === 0,
       children: [
         {
@@ -174,7 +174,7 @@ export function MollyPage(): React.JSX.Element {
       key: 'delete',
       label: t('molly.deleteChat'),
       danger: true,
-      icon: <Icon icon={Trash2} size={14} strokeWidth={1.75} />,
+      icon: <Icon icon={Trash2} size={14} />,
       onClick: () => confirmDelete(chat)
     }
   ]

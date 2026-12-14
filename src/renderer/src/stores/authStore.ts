@@ -12,9 +12,7 @@ import {
   type UserNotification
 } from '../enterprise/api'
 import { syncOrgAssignments } from '../enterprise/sync'
-import { resolveUserScope, switchWorkspace } from '../workspace'
-import { useVpnStore } from './vpnStore'
-import { useVpnSessionStore } from './vpnSessionStore'
+import { switchWorkspace } from '../workspace'
 
 interface AuthState {
   hydrated: boolean
@@ -98,17 +96,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {
       // ignore
     }
-    try {
-      await window.api.vpn.disconnect()
-    } catch {
-      // ignore
-    }
     saveTokens(null)
-    useVpnSessionStore.getState().clearCredentials()
-    useVpnSessionStore.getState().clearAuthPrompt()
     set({ me: null, offlineMode: false, notifications: [], mustChangePassword: false })
     await switchWorkspace('offline')
-    await useVpnStore.getState().refresh()
   },
 
   continueOffline: () => {

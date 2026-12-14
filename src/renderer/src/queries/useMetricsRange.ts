@@ -3,13 +3,22 @@ import type { MetricsTimeRange } from '@shared/metricsTimeRange'
 import type { ResourceMutationTarget } from '@shared/types/resourceMutation'
 import { useLiveRefetchInterval } from '../stores/useLiveRefetchInterval'
 
+/**
+ * History windows (15 min to days) gain nothing from the 5 s live interval: Prometheus scrapes
+ * every 15-30 s, and one pod refresh is nine range queries. Refresh them at most every 30 s.
+ */
+const RANGE_MIN_REFETCH_MS = 30_000
+function rangeRefetchInterval(live: number | false): number | false {
+  return live === false ? false : Math.max(live, RANGE_MIN_REFETCH_MS)
+}
+
 export function useNodeMetricsRange(
   clusterId: string | null,
   nodeName: string | null,
   range: MetricsTimeRange,
   isActive: boolean
 ) {
-  const refetchInterval = useLiveRefetchInterval(isActive)
+  const refetchInterval = rangeRefetchInterval(useLiveRefetchInterval(isActive))
   return useQuery({
     queryKey: ['metrics-node-range', clusterId, nodeName, JSON.stringify(range)],
     queryFn: () =>
@@ -26,7 +35,7 @@ export function usePvcMetricsRange(
   range: MetricsTimeRange,
   isActive: boolean
 ) {
-  const refetchInterval = useLiveRefetchInterval(isActive)
+  const refetchInterval = rangeRefetchInterval(useLiveRefetchInterval(isActive))
   return useQuery({
     queryKey: ['metrics-pvc-range', clusterId, namespace, pvcName, JSON.stringify(range)],
     queryFn: () =>
@@ -48,7 +57,7 @@ export function usePodMetricsRange(
   range: MetricsTimeRange,
   isActive: boolean
 ) {
-  const refetchInterval = useLiveRefetchInterval(isActive)
+  const refetchInterval = rangeRefetchInterval(useLiveRefetchInterval(isActive))
   return useQuery({
     queryKey: ['metrics-pod-range', clusterId, namespace, podName, JSON.stringify(range)],
     queryFn: () =>
@@ -64,7 +73,7 @@ export function usePodMetricsRange(
 }
 
 export function useClusterMetricsRange(clusterId: string | null, range: MetricsTimeRange, isActive: boolean) {
-  const refetchInterval = useLiveRefetchInterval(isActive)
+  const refetchInterval = rangeRefetchInterval(useLiveRefetchInterval(isActive))
   return useQuery({
     queryKey: ['metrics-cluster-range', clusterId, JSON.stringify(range)],
     queryFn: () => window.api.metrics.getClusterRange({ clusterId: clusterId as string, range }),

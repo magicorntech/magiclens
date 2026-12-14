@@ -12,7 +12,6 @@ import { FullscreenToggle } from './FullscreenToggle'
 import { ExpandableSearchControl } from './ExpandableSearchControl'
 import { NotesNotificationBell } from '../Notes/NotesNotificationBell'
 import { AiAssistantToggleButton } from './AiAssistantPanel'
-import logo from '../../assets/logo.png'
 
 interface ChromeActionsProps {
   /** Include split-screen control when cluster tabs are open. */
@@ -47,10 +46,9 @@ export function ChromeActions({
     switch (id) {
       case 'search':
         return (
-          <ExpandableSearchControl
-            key={id}
-            className={strip ? 'app-top-bar-search--strip' : undefined}
-          />
+          <span key={id} className="ml-chrome-actions__search">
+            <ExpandableSearchControl className={strip ? 'app-top-bar-search--strip' : undefined} />
+          </span>
         )
       case 'terminal':
         if (!showTerminal) return null
@@ -104,15 +102,14 @@ export function ChromeActions({
         {prefs.order.map((id) => renderAction(id))}
       </div>
 
+      <div className="ml-chrome-actions__divider" aria-hidden />
+
       <div className="ml-chrome-actions__fixed ml-action-group">
-        <span className="ml-chrome-actions__hit">
+        <span className="ml-chrome-actions__hit ml-chrome-actions__hit--molly">
           <AiAssistantToggleButton />
         </span>
         <span className="ml-chrome-actions__hit">
           <NotesNotificationBell />
-        </span>
-        <span className="ml-chrome-actions__hit ml-chrome-brand" title="MagicLens" aria-label="MagicLens">
-          <img src={logo} alt="" className="ml-chrome-brand__logo" draggable={false} />
         </span>
       </div>
     </div>

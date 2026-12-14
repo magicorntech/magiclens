@@ -1,17 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Alert,
   Button,
   ColorPicker,
-  Descriptions,
   Input,
   Modal,
-  Progress,
   Segmented,
   Select,
   Slider,
-  Space,
-  Tag,
   Typography,
   message
 } from 'antd'
@@ -20,11 +15,8 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Bell,
   Bot,
-  CheckCircle2,
   CloudDownload,
   Code2,
-  Download,
-  ExternalLink,
   FolderOpen,
   Gauge,
   Info,
@@ -32,9 +24,7 @@ import {
   LayoutDashboard,
   Layers2,
   Link,
-  Network,
   Palette,
-  RefreshCw,
   Save,
   Search,
   Settings2,
@@ -42,12 +32,10 @@ import {
   Trash2
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { UpdatePhase } from '@shared/types/update'
 import { normalizeUtilityFabSide, type UiFontId, type UiFontWeightId, type UiTextContrastId } from '@shared/types/app'
 import { UI_FONT_STACKS } from '@shared/types/uiTypography'
 import { Icon } from '../ui/Icon'
-import logo from '../../assets/logo.png'
-import magicornLogo from '../../assets/magicorn-logo.png'
+import { DirectionalSwap, TabIndicator } from '../ui/motion/primitives'
 import { refreshIntervalOptions, useLiveRefreshStore } from '../../stores/liveRefreshStore'
 import { useTablePageSizeStore } from '../../stores/tablePageSizeStore'
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../utils/tablePagination'
@@ -55,7 +43,9 @@ import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { useUpdateStore } from '../../stores/updateStore'
 import { useThemeStore, type CustomColorSlot, type ThemeFamily } from '../../stores/themeStore'
 import { useResolvedDarkMode } from '../../stores/useResolvedDarkMode'
-import { COLOR_SCHEME_DEFINITIONS } from '../../theme/schemes'
+import { ThemePresetGallery } from './ThemePresetGallery'
+import { UpdateStatusPanel } from '../Update/UpdateStatusPanel'
+import { SettingsAbout } from './SettingsAbout'
 import type { AppInfoResponse } from '@shared/types/app'
 import { APP_LOCALES, APP_LOCALE_LABELS, type AppLocale } from '@shared/types/locale'
 import { useLayoutMode } from '../../hooks/useLayoutMode'
@@ -66,7 +56,6 @@ import { ChromeToolbarSettings } from './ChromeToolbarSettings'
 import { ResourceNavOrderSettings } from './ResourceNavOrderSettings'
 import { WorkspaceOrderSettings } from './WorkspaceOrderSettings'
 import { KeyboardShortcutsSettings } from './KeyboardShortcutsSettings'
-import { VpnExtensionsSettings } from './VpnExtensionsSettings'
 import { PortForwardingSettings } from './PortForwardingSettings'
 import { AlertsSettings } from './AlertsSettings'
 import { SparksSettings } from './SparksSettings'
@@ -92,11 +81,6 @@ interface SettingsModalProps {
 
 const FONT_OPTION_IDS: UiFontId[] = ['default', 'system', 'manrope', 'plusJakartaSans', 'outfit', 'sora']
 
-function schemeChipColor(id: string, swatches: readonly string[]): string {
-  if (id === 'white' || id === 'black') return swatches[1] ?? swatches[0]
-  return swatches[0]
-}
-
 function AppearanceSettings({
   pane,
   onPaneChange
@@ -108,7 +92,6 @@ function AppearanceSettings({
   const isDark = useResolvedDarkMode()
   const family: ThemeFamily = isDark ? 'dark' : 'light'
   const scheme = useThemeStore((s) => (isDark ? s.darkScheme : s.lightScheme))
-  const setScheme = useThemeStore((s) => (isDark ? s.setDarkScheme : s.setLightScheme))
   const customPalette = useThemeStore((s) => (isDark ? s.customPaletteDark : s.customPaletteLight))
   const setCustomColor = useThemeStore((s) => s.setCustomColor)
   const customThemes = useThemeStore((s) => (isDark ? s.customThemesDark : s.customThemesLight))
@@ -191,22 +174,19 @@ function AppearanceSettings({
       </SettingsSection>
 
       <SettingsSection
-        title={t('settings.appearance.colorTitle')}
-        description={t('settings.appearance.colorHint', {
+        title={t('settings.appearance.themesTitle')}
+        description={t('settings.appearance.themesHint')}
+      >
+        <ThemePresetGallery />
+      </SettingsSection>
+
+      <SettingsSection
+        title={t('settings.appearance.customThemesTitle')}
+        description={t('settings.appearance.customThemesHint', {
           mode: t(isDark ? 'settings.appearance.modeDark' : 'settings.appearance.modeLight')
         })}
       >
         <div className="ml-settings-swatch-grid">
-          {COLOR_SCHEME_DEFINITIONS.map((item) => (
-            <ThemeSwatch
-              key={item.id}
-              name={item.name}
-              color={schemeChipColor(item.id, item.swatches)}
-              colors={[...item.swatches]}
-              selected={scheme === item.id}
-              onSelect={() => setScheme(item.id)}
-            />
-          ))}
           <ThemeSwatch
             name={t('common.custom')}
             color={customPalette.accent}
@@ -304,26 +284,6 @@ function AppearanceSettings({
   )
 }
 
-const UPDATE_PHASE_LABEL: Record<UpdatePhase, string> = {
-  idle: 'Up to date',
-  checking: 'Checking for updates…',
-  available: 'Update available',
-  'not-available': 'You are on the latest version',
-  downloading: 'Downloading…',
-  downloaded: 'Downloaded — restart required',
-  error: 'Update check failed'
-}
-
-const UPDATE_PHASE_COLOR: Record<UpdatePhase, string> = {
-  idle: 'default',
-  checking: 'processing',
-  available: 'blue',
-  'not-available': 'green',
-  downloading: 'processing',
-  downloaded: 'green',
-  error: 'red'
-}
-
 function paneForSettingsKey(key: string): string | null {
   if (key.includes('typography') || key.includes('.font') || key.includes('weight') || key.includes('contrast')) {
     return 'type'
@@ -388,7 +348,6 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'keyboard', icon: Keyboard, group: 'preferences' },
   { key: 'search', icon: Search, group: 'preferences' },
   { key: 'updates', icon: CloudDownload, group: 'system' },
-  { key: 'vpnExtensions', icon: Network, group: 'system' },
   { key: 'portForwarding', icon: Link, group: 'system' },
   { key: 'developer', icon: Code2, group: 'system' },
   { key: 'about', icon: Info, group: 'system' }
@@ -419,13 +378,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
   const [appInfo, setAppInfo] = useState<AppInfoResponse | null>(null)
 
   const updateSettings = useUpdateStore((s) => s.settings)
-  const updateState = useUpdateStore((s) => s.state)
   const saveUpdateSettings = useUpdateStore((s) => s.saveSettings)
-  const check = useUpdateStore((s) => s.check)
-  const download = useUpdateStore((s) => s.download)
-  const install = useUpdateStore((s) => s.install)
-  const skip = useUpdateStore((s) => s.skip)
-  const openReleasePage = useUpdateStore((s) => s.openReleasePage)
   const showClusterTabLogos = useDisplaySettingsStore((s) => s.showClusterTabLogos)
   const showResourceTabIcons = useDisplaySettingsStore((s) => s.showResourceTabIcons)
   const showFavoritesSection = useDisplaySettingsStore((s) => s.showFavoritesSection)
@@ -446,6 +399,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
   const setShowSidebarLogos = useDisplaySettingsStore((s) => s.setShowSidebarLogos)
   const workspaceDockMagnification = useDisplaySettingsStore((s) => s.workspaceDockMagnification)
   const setWorkspaceDockMagnification = useDisplaySettingsStore((s) => s.setWorkspaceDockMagnification)
+  const sidebarHubGlow = useDisplaySettingsStore((s) => s.sidebarHubGlow)
+  const setSidebarHubGlow = useDisplaySettingsStore((s) => s.setSidebarHubGlow)
   const setShowClusterNamespace = useDisplaySettingsStore((s) => s.setShowClusterNamespace)
   const navIconBrightness = useDisplaySettingsStore((s) => s.navIconBrightness)
   const setNavIconBrightness = useDisplaySettingsStore((s) => s.setNavIconBrightness)
@@ -456,8 +411,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
   const setShowUtilityFab = useDisplaySettingsStore((s) => s.setShowUtilityFab)
   const setLocale = useDisplaySettingsStore((s) => s.setLocale)
   const setKubeconfigScanPath = useDisplaySettingsStore((s) => s.setKubeconfigScanPath)
-  const uiTypography = useDisplaySettingsStore((s) => s.uiTypography)
-  const setUiTypography = useDisplaySettingsStore((s) => s.setUiTypography)
   const [kubePathDraft, setKubePathDraft] = useState(kubeconfigScanPath)
   const [deduping, setDeduping] = useState(false)
   const [settingsQuery, setSettingsQuery] = useState('')
@@ -555,6 +508,18 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
     setSettingsJump(null)
   }, [settingsJump, section])
 
+  // Direction of the section change, in nav order, so the content slides the way the
+  // highlight moved. The ref holds the previous section; it is updated after paint.
+  const previousSectionRef = useRef(section)
+  const sectionDirection: 1 | -1 =
+    NAV_ITEMS.findIndex((i) => i.key === section) >=
+    NAV_ITEMS.findIndex((i) => i.key === previousSectionRef.current)
+      ? 1
+      : -1
+  useEffect(() => {
+    previousSectionRef.current = section
+  }, [section])
+
   const preferenceNav = NAV_ITEMS.filter((i) => i.group === 'preferences')
   const systemNav = NAV_ITEMS.filter((i) => i.group === 'system')
 
@@ -574,6 +539,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
                 className={`ml-settings-nav__item${active ? ' is-active' : ''}`}
                 onClick={() => setSection(item.key)}
               >
+                {active ? <TabIndicator layoutId="ml-settings-nav" variant="fill" /> : null}
                 <Icon icon={item.icon} variant="detail" />
                 <span>{t(`settings.sections.${item.key}`)}</span>
               </button>
@@ -718,9 +684,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
         return <AlertsSettings />
 
       case 'updates': {
-        const updatePhase = updateState?.phase ?? 'idle'
-        const isUpdateSkipped = !!updateState?.latestVersion && updateState.latestVersion === updateState.skippedVersion
-        const isUpdateSpinning = updatePhase === 'checking' || updatePhase === 'downloading'
         const updatesPane = paneBySection.updates ?? 'status'
         return (
           <>
@@ -732,111 +695,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
                 { value: 'preferences', label: t('settings.panes.preferences') }
               ]}
             />
-            {updatesPane === 'preferences' ? null : (
-            <SettingsSection
-              title={t('settings.sections.updates')}
-              description={t('settings.sectionHints.updates')}
-            >
-              <Descriptions size="small" column={1} bordered>
-                <Descriptions.Item label="Current version">v{updateState?.currentVersion ?? '-'}</Descriptions.Item>
-                <Descriptions.Item label="Latest version">
-                  {updateState?.latestVersion ? `v${updateState.latestVersion}` : '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Status">
-                  <Space size={6}>
-                    <Tag
-                      icon={isUpdateSpinning ? <Icon icon={RefreshCw} variant="micro" className="ml-icon-spin" /> : undefined}
-                      color={
-                        updatePhase === 'error' && updateState?.errorKind !== 'download'
-                          ? 'orange'
-                          : UPDATE_PHASE_COLOR[updatePhase]
-                      }
-                    >
-                      {updatePhase === 'error' && updateState?.errorKind === 'download'
-                        ? 'Download failed'
-                        : UPDATE_PHASE_LABEL[updatePhase]}
-                    </Tag>
-                    {isUpdateSkipped && <Tag>Skipped by you</Tag>}
-                  </Space>
-                </Descriptions.Item>
-              </Descriptions>
-
-              {updatePhase === 'downloading' && (
-                <Progress percent={Math.round(updateState?.progress?.percent ?? 0)} status="active" />
-              )}
-
-              {updatePhase === 'error' && updateState?.error && (
-                <Alert
-                  type={updateState.errorKind === 'download' ? 'error' : 'warning'}
-                  showIcon
-                  message={
-                    updateState.errorKind === 'download'
-                      ? 'Update error'
-                      : 'Could not check for updates'
-                  }
-                  description={updateState.error}
-                />
-              )}
-
-              {updatePhase === 'downloaded' && (
-                <Alert
-                  type="success"
-                  showIcon
-                  icon={<Icon icon={CheckCircle2} variant="action" />}
-                  message="Update downloaded"
-                  description="Restart MagicLens to finish installing the new version."
-                />
-              )}
-
-              {updateState?.releaseNotes && (
-                <div>
-                  <Typography.Text strong>Release notes</Typography.Text>
-                  <div
-                    style={{
-                      marginTop: 8,
-                      maxHeight: 220,
-                      overflow: 'auto',
-                      whiteSpace: 'pre-wrap',
-                      fontSize: 13,
-                      background: 'rgba(127,127,127,0.08)',
-                      borderRadius: 0,
-                      padding: 12
-                    }}
-                  >
-                    {updateState.releaseNotes}
-                  </div>
-                </div>
-              )}
-
-              <Space wrap>
-                <Button
-                  icon={<Icon icon={RefreshCw} variant="detail" />}
-                  loading={updatePhase === 'checking'}
-                  onClick={() => void check()}
-                >
-                  {t('settings.updates.checkNow')}
-                </Button>
-                {updatePhase === 'available' && !isUpdateSkipped && (
-                  <Button type="primary" icon={<Icon icon={Download} variant="detail" />} onClick={() => void download()}>
-                    Download update
-                  </Button>
-                )}
-                {updatePhase === 'available' && !isUpdateSkipped && (
-                  <Button onClick={() => void skip()}>Skip this version</Button>
-                )}
-                {updateState?.releaseUrl && (
-                  <Button icon={<Icon icon={ExternalLink} variant="detail" />} onClick={() => void openReleasePage()}>
-                    Open release page
-                  </Button>
-                )}
-                {updatePhase === 'downloaded' && (
-                  <Button type="primary" icon={<Icon icon={RefreshCw} variant="detail" />} onClick={() => void install()}>
-                    Restart & install
-                  </Button>
-                )}
-              </Space>
-            </SettingsSection>
-            )}
+            {updatesPane === 'preferences' ? null : <UpdateStatusPanel />}
             {updatesPane === 'preferences' ? (
             <SettingsSection
               title={t('settings.updates.preferencesTitle')}
@@ -1004,6 +863,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
                 onChange={(checked) => void setWorkspaceDockMagnification(checked)}
               />
               <SettingsToggleRow
+                title={t('settings.display.sidebarHubGlow')}
+                description={t('settings.display.sidebarHubGlowHint')}
+                checked={sidebarHubGlow}
+                onChange={(checked) => void setSidebarHubGlow(checked)}
+              />
+              <SettingsToggleRow
                 title={t('settings.display.showClusterNamespace')}
                 description={t('settings.display.showClusterNamespaceHint')}
                 checked={showClusterNamespace}
@@ -1111,8 +976,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
           />
         )
 
-      case 'vpnExtensions':
-        return <VpnExtensionsSettings />
 
       case 'portForwarding':
         return <PortForwardingSettings />
@@ -1121,36 +984,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
         return <DeveloperSettings />
 
       case 'about':
-        return (
-          <SettingsSection title={t('settings.about.appTitle')} description={t('settings.about.appHint')}>
-            <div className="ml-settings-about">
-              <div className="ml-settings-about__brand">
-                <img src={logo} alt="" className="ml-settings-about__logo" width={56} height={56} />
-                <div>
-                  <div className="ml-settings-about__name">MagicLens</div>
-                  <div className="ml-settings-about__version">
-                    {t('common.version')} {appInfo?.version ?? '—'}
-                    {appInfo?.buildNumber ? ` · ${t('common.build')} ${appInfo.buildNumber}` : ''}
-                    {appInfo?.platform ? ` · ${appInfo.platform}` : ''}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="ml-settings-about__maker"
-                onClick={() => void window.api.app.openExternalUrl('https://magicorn.co/')}
-              >
-                <img src={magicornLogo} alt="Magicorn" className="ml-settings-about__maker-logo" />
-                <span className="ml-settings-about__maker-copy">
-                  <span className="ml-settings-about__maker-label">{t('settings.about.developedBy')}</span>
-                  <span className="ml-settings-about__maker-name">Magicorn</span>
-                  <span className="ml-settings-about__maker-url">magicorn.co</span>
-                </span>
-                <Icon icon={ExternalLink} variant="detail" className="ml-settings-about__maker-link" />
-              </button>
-            </div>
-          </SettingsSection>
-        )
+        return <SettingsAbout appInfo={appInfo} />
     }
   }
 
@@ -1245,7 +1079,11 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
               {t(`settings.sectionHints.${section}`)}
             </Typography.Text>
           </header>
-          <div className="ml-settings-main__body">{renderSection()}</div>
+          <div className="ml-settings-main__body">
+            <DirectionalSwap swapKey={section} direction={sectionDirection}>
+              {renderSection()}
+            </DirectionalSwap>
+          </div>
         </div>
       </div>
     </Modal>

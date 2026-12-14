@@ -3,6 +3,7 @@ import { Tooltip } from 'antd'
 import { Maximize2, Minimize2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../ui/Icon'
+import { MorphIcon } from '../ui/motion/primitives'
 
 export function FullscreenToggle(): React.JSX.Element {
   const { t } = useTranslation()
@@ -38,7 +39,9 @@ export function FullscreenToggle(): React.JSX.Element {
         aria-pressed={fullscreen}
         onClick={() => void handleToggle()}
       >
-        <Icon icon={fullscreen ? Minimize2 : Maximize2} variant="toolbar" />
+        <MorphIcon iconKey={fullscreen ? 'min' : 'max'}>
+          <Icon icon={fullscreen ? Minimize2 : Maximize2} variant="toolbar" />
+        </MorphIcon>
       </button>
     </Tooltip>
   )

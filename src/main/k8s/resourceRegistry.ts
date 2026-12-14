@@ -2,7 +2,7 @@ import type { V1ObjectMeta } from '@kubernetes/client-node'
 import type { ResourceKind } from '@shared/resourceKinds'
 import type { ResourceListItem } from '@shared/types/resource'
 import type { ClusterClients } from './clusterManager'
-import { parseCpuQuantity, parseMemoryQuantity } from '@shared/quantity'
+import { encodeTotal, podResourceTotals } from '@shared/quantity'
 import { derivePodStatus } from './podStatus'
 import { listEventObjects } from './eventsService'
 
@@ -142,12 +142,9 @@ export const resourceRegistry: Record<ResourceKind, ResourceKindConfig> = {
       const readyCount = containers.filter((c) => c.ready).length
       const restarts = containers.reduce((sum, c) => sum + (c.restartCount ?? 0), 0)
       const status = derivePodStatus(pod)
-      let cpuRequest = 0
-      let memoryRequest = 0
-      for (const c of pod.spec?.containers ?? []) {
-        cpuRequest += parseCpuQuantity(c.resources?.requests?.cpu)
-        memoryRequest += parseMemoryQuantity(c.resources?.requests?.memory)
-      }
+      // Requests *and* limits over every running container (incl. native sidecars); a total is
+      // left empty when any container does not set it, so no misleading partial percentage.
+      const totals = podResourceTotals(pod.spec)
       return {
         ...baseMeta(pod),
         statusText: status.statusText,
@@ -160,8 +157,10 @@ export const resourceRegistry: Record<ResourceKind, ResourceKindConfig> = {
           controlledBy: ownerReference(pod),
           node: pod.spec?.nodeName ?? '-',
           qos: pod.status?.qosClass ?? '-',
-          cpuRequest: String(cpuRequest),
-          memoryRequest: String(memoryRequest)
+          cpuRequest: encodeTotal(totals.cpuRequest),
+          memoryRequest: encodeTotal(totals.memoryRequest),
+          cpuLimit: encodeTotal(totals.cpuLimit),
+          memoryLimit: encodeTotal(totals.memoryLimit)
         }
       }
     }

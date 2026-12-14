@@ -57,7 +57,7 @@ function toEventItem(event: CoreV1Event): ResourceEventItem {
     event.firstTimestamp ?? rawEvent.deprecatedFirstTimestamp ?? event.metadata?.creationTimestamp ?? null
   const involved = readObjectRef(event)
   const eventName = event.metadata?.name ?? ''
-  let involvedName =
+  const involvedName =
     involved.name && !isGeneratedId(involved.name)
       ? involved.name
       : parseEventObjectName(eventName) || involved.name
@@ -108,7 +108,7 @@ function dedupeEvents(events: CoreV1Event[]): CoreV1Event[] {
 /** events.k8s.io/v1 stores the message on `note` and the object on `regarding`. */
 export function eventsV1ToCore(event: EventsV1Event): CoreV1Event {
   return {
-    metadata: event.metadata,
+    metadata: event.metadata ?? {},
     type: event.type,
     reason: event.reason,
     message: event.note,
@@ -119,7 +119,7 @@ export function eventsV1ToCore(event: EventsV1Event): CoreV1Event {
     series: event.series
       ? { count: event.series.count, lastObservedTime: event.series.lastObservedTime as unknown as Date }
       : undefined,
-    involvedObject: event.regarding,
+    involvedObject: event.regarding ?? {},
     source: event.deprecatedSource ?? {
       component: event.reportingController,
       host: event.reportingInstance

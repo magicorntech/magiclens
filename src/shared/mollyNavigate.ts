@@ -161,9 +161,9 @@ export function normalizeMollyVirtualPage(raw: string | undefined | null): Virtu
   return hit ?? null
 }
 
-export type MollyAppView = 'molly' | 'clusters' | 'notes' | 'vpn' | 'tabs'
+export type MollyAppView = 'molly' | 'clusters' | 'notes' | 'tabs'
 
-const APP_VIEWS = ['molly', 'clusters', 'notes', 'vpn', 'tabs'] as const satisfies readonly MollyAppView[]
+const APP_VIEWS = ['molly', 'clusters', 'notes', 'tabs'] as const satisfies readonly MollyAppView[]
 
 const APP_VIEW_ALIASES: Record<string, MollyAppView> = {
   molly: 'molly',
@@ -180,7 +180,6 @@ const APP_VIEW_ALIASES: Record<string, MollyAppView> = {
   clusterhub: 'clusters',
   notes: 'notes',
   sparks: 'notes',
-  vpn: 'vpn',
   tabs: 'tabs',
   clustertab: 'tabs',
   clusterview: 'tabs'
@@ -227,8 +226,7 @@ export function normalizeMollyNavigate(
     if (
       appFromAny === 'molly' ||
       appFromAny === 'clusters' ||
-      appFromAny === 'notes' ||
-      appFromAny === 'vpn'
+      appFromAny === 'notes'
     ) {
       return { ok: true, value: { appView: appFromAny } }
     }

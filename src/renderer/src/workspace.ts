@@ -1,10 +1,9 @@
 import type { MeResponse } from './enterprise/api'
 import { useClusterStore } from './stores/clusterStore'
-import { useClusterVpnStore } from './stores/clusterVpnStore'
 import { useClusterGroupsStore } from './stores/clusterGroupsStore'
 import { useNotesStore } from './stores/notesStore'
 import { connectCluster, disconnectCluster } from './clusterConnect'
-import { ensureClusterAccess } from './clusterVpn'
+import { ensureClusterAccess } from './clusterAccess'
 
 export function resolveUserScope(me: MeResponse | null, offlineMode: boolean): string {
   if (offlineMode || !me) return 'offline'
@@ -23,7 +22,6 @@ function normalizeUiStateForClusters(
 
   // Admin/profile require org login (disabled). Remap to clusters.
   const activeView =
-    uiState.activeView === 'vpn' ||
     uiState.activeView === 'notes' ||
     uiState.activeView === 'molly' ||
     uiState.activeView === 'tabs' ||
@@ -63,9 +61,6 @@ export async function switchWorkspace(
     }
   }
 
-  // Do NOT disconnect VPN tunnels here — OpenVPN runs as a daemon and should survive
-  // app / renderer restarts for the ~5h session. Logout / manual Disconnect tear them down.
-
   await window.api.session.setScope(scope)
 
   const [clusterResult, uiState] = await Promise.all([
@@ -79,7 +74,6 @@ export async function switchWorkspace(
 
   useClusterStore.getState().hydrateFromPersistence(persisted)
   useClusterStore.getState().hydrateUiState(normalized)
-  await useClusterVpnStore.getState().hydrate()
   await useClusterGroupsStore.getState().hydrate()
   await useNotesStore.getState().hydrate()
 
@@ -94,18 +88,13 @@ export async function reconnectOpenedTabs(options?: { force?: boolean }): Promis
   const force = options?.force === true
   const { clusters, openedTabs, activeClusterId } = useClusterStore.getState()
 
-  // Active cluster: VPN first, then API (only one VPN can be up at a time).
-  if (activeClusterId) {
-    const active = clusters.find((c) => c.id === activeClusterId)
-    await ensureClusterAccess(activeClusterId, active?.customName, { force })
-  }
+  // Active cluster first (with retries), then the other opened tabs in parallel.
+  if (activeClusterId) await ensureClusterAccess(activeClusterId, { force })
 
-  // Other opened tabs: only auto-connect if they don't require a different VPN.
   const jobs = openedTabs
     .filter((id) => id !== activeClusterId)
     .map((id) => clusters.find((c) => c.id === id))
     .filter((entry): entry is NonNullable<typeof entry> => !!entry)
-    .filter((entry) => !useClusterVpnStore.getState().getLink(entry.id))
     .filter((entry) => force || entry.status !== 'connected')
     .map((entry) =>
       Promise.race([
@@ -127,7 +116,7 @@ export async function reconnectOpenedTabs(options?: { force?: boolean }): Promis
                 useClusterStore.getState().setClusterStatus(
                   entry.id,
                   'error',
-                  'Connection timed out — connect VPN first if this is a private cluster'
+                  'Connection timed out — check that the API server is reachable from this machine'
                 )
               }
             }

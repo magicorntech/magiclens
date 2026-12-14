@@ -92,7 +92,6 @@ type Step =
 const NAV = '.ml-resource-nav-item-label'
 const GROUP = '.ml-resource-nav-group-head'
 const DTAB = '.ant-tabs-tab-btn'
-const BTAB = '.ml-browser-tab'
 const ROW = 'td'
 const SWATCH = '.ml-settings-swatch'
 
@@ -390,34 +389,6 @@ const SCENES: Record<string, Step[]> = {
     { click: 'image-resizer', sel: ROW, wait: 2000 },
     { click: 'Sparks', sel: DTAB, wait: 2200 },
     { shot: 'feat-sparks-attached' }
-  ],
-
-  // Built-in VPN: profiles, one-click WireGuard, PIN + MFA for Pritunl, two tunnels at once, per-cluster badges.
-  vpn: [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Pods', wait: 1800 },
-    { click: 'FAVORITES', wait: 900 },
-    { shot: 'feat-vpn-badge' },
-    { click: 'FAVORITES', wait: 600 },
-    { cmd: 'view:vpn', wait: 2400 },
-    { clickIn: 'EKS bastion', box: '.ml-vpn-profile-card', button: 'Disconnect', wait: 1500 },
-    { shot: 'feat-vpn-profiles' },
-    { clickIn: 'EKS bastion', box: '.ml-vpn-profile-card', button: 'Connect', wait: 1000 },
-    { shot: 'feat-vpn-connecting' },
-    { wait: 3600 },
-    { shot: 'feat-vpn-connected' },
-    { clickIn: 'Aurora Corp', box: '.ml-vpn-profile-card', button: 'Connect', wait: 1600 },
-    { shot: 'feat-vpn-mfa' },
-    { click: 'VPN PIN', wait: 300 },
-    { type: '4821', delay: 90 },
-    { click: '6-digit code', wait: 300 },
-    { type: '190233', delay: 90 },
-    { shot: 'feat-vpn-credentials' },
-    { click: 'Connect', sel: '.ant-modal button.ant-btn-primary', wait: 5000 },
-    { shot: 'feat-vpn-multi' },
-    { wait: 2500 },
-    { clickIn: 'Aurora Corp', box: '.ml-vpn-profile-card', button: 'Disconnect', wait: 2200 },
-    { clickIn: 'EKS bastion', box: '.ml-vpn-profile-card', button: 'Disconnect', wait: 2200 }
   ],
 
   // The same page in twelve colour/mode combinations, then the real Appearance settings.

@@ -1,13 +1,19 @@
-import { app, net, shell, type BrowserWindow } from 'electron'
-import { autoUpdater } from 'electron-updater'
+import { app, autoUpdater as nativeAutoUpdater, dialog, net, shell, type BrowserWindow } from 'electron'
+import { autoUpdater, CancellationToken } from 'electron-updater'
 import { IPC } from '@shared/ipc-contract'
-import type { UpdateErrorKind, UpdateSettings, UpdateState } from '@shared/types/update'
+import {
+  isUpdatePackageFailure,
+  type UpdateErrorKind,
+  type UpdateSettings,
+  type UpdateState
+} from '@shared/types/update'
 import {
   getSkippedVersion,
   getUpdateSettings,
   setSkippedVersion,
   setUpdateSettings
 } from '../persistence/appSettings'
+import { prepareForInstallerQuit } from '../appShutdown'
 
 const AUTO_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000 // 4 hours
 const REMIND_LATER_DELAY_MS = 60 * 60 * 1000 // 1 hour
@@ -17,18 +23,33 @@ const RESUME_CHECK_DELAY_MS = 8_000
 const ARTIFACTS_PENDING_RETRY_MS = 3 * 60 * 1000
 /** Cap quiet retries (~2h) so a permanently broken release does not poll forever. */
 const ARTIFACTS_PENDING_MAX_RETRIES = 40
+/** No download-progress event for this long means the transfer is stuck, not slow. */
+const DOWNLOAD_STALL_MS = 90_000
+/**
+ * After "Restart & Install" the app must quit on its own. On macOS Squirrel.Mac first copies,
+ * unpacks and signature-checks the ~170 MB zip, which can take a while on slower disks, so the
+ * watchdog is generous; if the app is still alive after this the install silently failed.
+ */
+const INSTALL_WATCHDOG_MS = process.platform === 'darwin' ? 180_000 : 60_000
+
+const isMac = process.platform === 'darwin'
 
 /*
- * macOS used to be forced down a manual-download path here.
+ * macOS auto-update — why it used to work "sometimes".
  *
- * Squirrel.Mac (the engine behind electron-updater's in-app download/install on macOS) requires
- * every update to carry the same code-signing identity as the installed build. Before this
- * project had an Apple Developer ID certificate the best it could produce was an ad-hoc
- * signature, which is unique per build and always failed that check, so macOS was routed to the
- * GitHub release page instead of hitting a dead end.
+ * electron-updater downloads the zip itself and then serves it to Squirrel.Mac (the native
+ * updater) through a localhost proxy. Squirrel then unpacks it, checks the code signature against
+ * the running app and stages it. With `autoInstallOnAppQuit = false` that Squirrel stage did not
+ * start until the user clicked "Restart & Install", so:
+ *   - the click appeared to do nothing for up to a minute while Squirrel worked in silence;
+ *   - any Squirrel failure (signature mismatch, read-only/translocated location, disk error)
+ *     arrived as an `error` event while the phase was `downloaded`, was classified as a *check*
+ *     failure and swallowed, leaving "Update ready to install" on screen forever.
  *
- * Releases are now signed with a real Developer ID and notarized, so that identity check passes
- * and macOS takes the same automatic download/install path as Windows and Linux.
+ * Now, on macOS, Squirrel stages right after the download (`autoInstallOnAppQuit = true`), the
+ * moment it is really ready is tracked from the native `update-downloaded` event, install
+ * failures are reported as such, and a watchdog surfaces a manual-download fallback if the app
+ * did not quit after an install request.
  */
 
 let mainWindow: BrowserWindow | null = null
@@ -42,6 +63,12 @@ let initialized = false
 let inFlightKind: UpdateErrorKind | null = null
 /** `checkForUpdates({ manual })` — needed because the updater `error` event has no options bag. */
 let checkRequestedManual = false
+/** macOS: Squirrel.Mac has fetched, verified and staged the update (native `update-downloaded`). */
+let nativeUpdateStaged = false
+let downloadCancellation: CancellationToken | null = null
+let downloadStallTimer: ReturnType<typeof setInterval> | null = null
+let lastDownloadActivityAt = 0
+let installWatchdogTimer: ReturnType<typeof setTimeout> | null = null
 
 let state: UpdateState = {
   phase: 'idle',
@@ -54,8 +81,27 @@ let state: UpdateState = {
   errorKind: null,
   skippedVersion: getSkippedVersion(),
   notificationDismissed: false,
-  releaseUrl: null
+  releaseUrl: null,
+  needsMoveToApplications: false
 }
+
+/**
+ * macOS refuses to let Squirrel replace a bundle that is not in an Applications folder — most
+ * often because the user launched it straight from the DMG or ~/Downloads, which macOS runs from
+ * a read-only App Translocation path.
+ */
+function macLocationBlocksInstall(): boolean {
+  if (!isMac || !app.isPackaged) return false
+  try {
+    return !app.isInApplicationsFolder()
+  } catch {
+    return false
+  }
+}
+
+const MOVE_TO_APPLICATIONS_MESSAGE =
+  'MagicLens is running from outside the Applications folder, so macOS will not let it replace itself. ' +
+  'Move it to Applications (one click) and the update installs normally.'
 
 function normalizeReleaseNotes(notes: string | { version: string; note?: string | null }[] | null | undefined): string | null {
   if (!notes) return null
@@ -200,12 +246,64 @@ function handleUpdaterFailure(err: unknown, kind: UpdateErrorKind, options?: { m
     return
   }
 
+  stopDownloadStallWatch()
+  clearInstallWatchdog()
   setState({
     phase: 'error',
     error: describeUpdaterError(err),
-    errorKind: 'download',
+    errorKind: kind,
     progress: null
   })
+}
+
+function stopDownloadStallWatch(): void {
+  if (downloadStallTimer) {
+    clearInterval(downloadStallTimer)
+    downloadStallTimer = null
+  }
+}
+
+/**
+ * A dropped connection mid-download leaves electron-updater waiting forever, and while the phase
+ * is `downloading` every later check is skipped — the classic "stuck at 43%". Cancel a transfer
+ * that made no progress for DOWNLOAD_STALL_MS and let the user retry.
+ */
+function startDownloadStallWatch(): void {
+  stopDownloadStallWatch()
+  lastDownloadActivityAt = Date.now()
+  downloadStallTimer = setInterval(() => {
+    if (state.phase !== 'downloading' && inFlightKind !== 'download') {
+      stopDownloadStallWatch()
+      return
+    }
+    if (Date.now() - lastDownloadActivityAt < DOWNLOAD_STALL_MS) return
+    stopDownloadStallWatch()
+    const token = downloadCancellation
+    downloadCancellation = null
+    inFlightKind = null
+    try {
+      token?.cancel()
+    } catch {
+      // Already settled.
+    }
+    setState({
+      phase: 'error',
+      error: 'The update download stopped making progress. Check your connection and try again.',
+      errorKind: 'download',
+      progress: null
+    })
+  }, 10_000)
+}
+
+function clearInstallWatchdog(): void {
+  if (installWatchdogTimer) {
+    clearTimeout(installWatchdogTimer)
+    installWatchdogTimer = null
+  }
+}
+
+function isCancellation(err: unknown): boolean {
+  return err instanceof Error && (err.name === 'CancellationError' || /cancell?ed/i.test(err.message))
 }
 
 /**
@@ -232,6 +330,7 @@ function registerUpdaterEvents(): void {
     checkRequestedManual = false
     clearArtifactsPendingRetries()
     const skipped = getSkippedVersion()
+    const blockedByLocation = macLocationBlocksInstall()
     setState({
       phase: 'available',
       latestVersion: info.version,
@@ -240,14 +339,13 @@ function registerUpdaterEvents(): void {
       releaseUrl: `${RELEASES_BASE_URL}/tag/v${info.version}`,
       skippedVersion: skipped,
       notificationDismissed: false,
+      needsMoveToApplications: blockedByLocation,
       error: null,
       errorKind: null
     })
-    if (skipped !== info.version && getUpdateSettings().autoDownload) {
-      inFlightKind = 'download'
-      void autoUpdater.downloadUpdate().catch((err) => {
-        handleUpdaterFailure(err, 'download')
-      })
+    // Downloading 170 MB that macOS will refuse to install helps nobody.
+    if (skipped !== info.version && getUpdateSettings().autoDownload && !blockedByLocation) {
+      void downloadUpdate()
     }
   })
 
@@ -268,12 +366,24 @@ function registerUpdaterEvents(): void {
   })
 
   autoUpdater.on('error', (err) => {
+    // A cancelled (stalled) download is reported by the stall watchdog itself.
+    if (isCancellation(err)) return
+    // Once a package is on disk, any further failure comes from installing it (on macOS that is
+    // Squirrel.Mac staging the zip). Treating those as check failures is what used to leave
+    // "Update ready to install" on screen with a button that did nothing.
     const kind: UpdateErrorKind =
-      inFlightKind === 'download' || state.phase === 'downloading'
-        ? 'download'
-        : 'check'
+      inFlightKind === 'install' || state.phase === 'installing' || state.phase === 'downloaded'
+        ? 'install'
+        : inFlightKind === 'download' || state.phase === 'downloading'
+          ? 'download'
+          : 'check'
     const manual = checkRequestedManual
     checkRequestedManual = false
+    if (kind === 'install') {
+      nativeUpdateStaged = false
+      handleUpdaterFailure(err, 'install')
+      return
+    }
     // Transient network blips / still-publishing releases during a check must never look like
     // "update install failed".
     if (kind === 'check' || isReleaseArtifactsPending(err)) {
@@ -285,6 +395,7 @@ function registerUpdaterEvents(): void {
 
   autoUpdater.on('download-progress', (progress) => {
     inFlightKind = 'download'
+    lastDownloadActivityAt = Date.now()
     setState({
       phase: 'downloading',
       error: null,
@@ -300,18 +411,34 @@ function registerUpdaterEvents(): void {
 
   autoUpdater.on('update-downloaded', () => {
     inFlightKind = null
-    setState({ phase: 'downloaded', progress: null, error: null, errorKind: null })
+    stopDownloadStallWatch()
+    downloadCancellation = null
+    // Do not knock a running install back to "ready".
+    if (state.phase !== 'installing') {
+      setState({ phase: 'downloaded', progress: null, error: null, errorKind: null })
+    }
     if (!getUpdateSettings().askBeforeInstall) {
       // "Ask before install" is disabled - proceed straight to install/restart.
-      setTimeout(() => autoUpdater.quitAndInstall(), 1000)
+      setTimeout(() => installUpdate(), 1000)
     }
   })
+
+  if (isMac) {
+    // electron-updater fires its own `update-downloaded` as soon as the zip is on disk, *before*
+    // Squirrel.Mac has verified and staged it. This native event is the real "ready" signal.
+    nativeAutoUpdater.on('update-downloaded', () => {
+      nativeUpdateStaged = true
+    })
+  }
 }
 
 function applySettingsToUpdater(settings: UpdateSettings): void {
   autoUpdater.allowPrerelease = settings.includePrerelease
   autoUpdater.autoDownload = false // we always trigger downloads explicitly (respecting autoDownload/askBeforeInstall)
-  autoUpdater.autoInstallOnAppQuit = false
+  // macOS: let Squirrel.Mac stage the update right after the download (see the note at the top).
+  // A staged update is also applied on the next normal quit, so a user who never clicks
+  // "Restart & Install" still ends up on the new version. Windows keeps installing only on request.
+  autoUpdater.autoInstallOnAppQuit = isMac
 }
 
 function scheduleAutoCheck(settings: UpdateSettings): void {
@@ -396,8 +523,8 @@ export async function checkForUpdates(options?: { manual?: boolean }): Promise<v
     return
   }
 
-  // Don't interrupt an in-flight download with a check.
-  if (state.phase === 'downloading' || state.phase === 'downloaded') {
+  // Don't interrupt an in-flight download or install with a check.
+  if (state.phase === 'downloading' || state.phase === 'downloaded' || state.phase === 'installing') {
     return
   }
 
@@ -414,16 +541,121 @@ export async function checkForUpdates(options?: { manual?: boolean }): Promise<v
 }
 
 export async function downloadUpdate(): Promise<void> {
+  if (macLocationBlocksInstall()) {
+    setState({
+      phase: 'error',
+      error: MOVE_TO_APPLICATIONS_MESSAGE,
+      errorKind: 'install',
+      needsMoveToApplications: true,
+      progress: null
+    })
+    return
+  }
+  // electron-updater dedupes concurrent downloads itself, but our stall watchdog must not restart.
+  if (state.phase === 'downloading' && downloadCancellation) return
+  const token = new CancellationToken()
+  downloadCancellation = token
+  inFlightKind = 'download'
+  nativeUpdateStaged = false
+  setState({ phase: 'downloading', error: null, errorKind: null, progress: state.progress })
+  startDownloadStallWatch()
   try {
-    inFlightKind = 'download'
-    await autoUpdater.downloadUpdate()
+    await autoUpdater.downloadUpdate(token)
   } catch (err) {
-    handleUpdaterFailure(err, 'download')
+    // Cancelled by the stall watchdog — it already reported the failure.
+    if (token.cancelled || isCancellation(err)) return
+    if (downloadCancellation === token) downloadCancellation = null
+    // The `error` event usually reports the same failure first; keep its classification.
+    if (state.phase === 'error' && isUpdatePackageFailure(state.errorKind)) return
+    // On macOS the promise also covers Squirrel staging; a failure there is an install failure.
+    const kind: UpdateErrorKind = state.phase === 'downloaded' || state.phase === 'installing' ? 'install' : 'download'
+    handleUpdaterFailure(err, kind)
   }
 }
 
 export function installUpdate(): void {
-  autoUpdater.quitAndInstall()
+  // A second click while the OS installer is already taking over must not queue another install.
+  if (state.phase === 'installing') return
+  if (macLocationBlocksInstall()) {
+    setState({
+      phase: 'error',
+      error: MOVE_TO_APPLICATIONS_MESSAGE,
+      errorKind: 'install',
+      needsMoveToApplications: true
+    })
+    return
+  }
+  inFlightKind = 'install'
+  setState({ phase: 'installing', error: null, errorKind: null, progress: null })
+
+  clearInstallWatchdog()
+  installWatchdogTimer = setTimeout(() => {
+    installWatchdogTimer = null
+    // Still alive: the OS installer never took over.
+    if (state.phase !== 'installing') return
+    inFlightKind = null
+    setState({
+      phase: 'error',
+      errorKind: 'install',
+      error:
+        'MagicLens could not finish installing the update by itself. Download the installer from the release page and open it — your settings and clusters are kept.'
+    })
+  }, INSTALL_WATCHDOG_MS)
+
+  // Stop terminals, port-forwards, exec sessions first (see appShutdown.ts), and
+  // only then hand over to the installer — the renderer also gets time to paint "Installing…".
+  void prepareForInstallerQuit()
+    .catch((err) => console.warn('[update] pre-install shutdown failed:', err))
+    .then(() => {
+      try {
+        if (isMac) {
+          // If Squirrel has not staged yet, electron-updater waits for it and then quits.
+          autoUpdater.quitAndInstall()
+        } else {
+          // Windows NSIS: keep the installer visible (not /S). If a file is still locked it shows
+          // Retry instead of silently aborting half-way and leaving an empty install folder.
+          // --force-run relaunches MagicLens when it finishes.
+          autoUpdater.quitAndInstall(false, true)
+        }
+      } catch (err) {
+        handleUpdaterFailure(err, 'install')
+      }
+    })
+}
+
+/** Whether Squirrel.Mac has already staged the update (diagnostics / tests). */
+export function isNativeUpdateStaged(): boolean {
+  return nativeUpdateStaged
+}
+
+/**
+ * macOS: move the bundle into /Applications and relaunch from there, so Squirrel can replace it
+ * on the next update. Electron handles the copy, the "replace existing?" conflict and the relaunch.
+ */
+export async function moveToApplicationsFolder(): Promise<boolean> {
+  if (!isMac || !app.isPackaged) return false
+  const { response } = await dialog.showMessageBox({
+    type: 'question',
+    buttons: ['Move to Applications', 'Cancel'],
+    defaultId: 0,
+    cancelId: 1,
+    message: 'Move MagicLens to the Applications folder?',
+    detail: 'MagicLens will restart from Applications. Updates can then install automatically.',
+    noLink: true
+  })
+  if (response !== 0) return false
+  try {
+    return app.moveToApplicationsFolder({
+      conflictHandler: () => true
+    })
+  } catch (err) {
+    setState({
+      phase: 'error',
+      errorKind: 'install',
+      error: `Could not move MagicLens: ${err instanceof Error ? err.message : String(err)}. Drag it into Applications in Finder instead.`
+    })
+    return false
+  }
 }
 
 export function openReleasePage(): void {

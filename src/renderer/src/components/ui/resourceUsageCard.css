@@ -1,0 +1,109 @@
+/* Usage meter card (Nodes > Resource usage). Brand color for the reading; warning / danger
+   tones only past the thresholds in ResourceUsageCard.tsx. */
+
+.ml-usage-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ml-border-secondary);
+  background: var(--ml-bg-container);
+  --ml-usage-fill: var(--ml-primary);
+}
+
+.ml-usage-card.is-warn {
+  --ml-usage-fill: var(--ml-status-warning-solid);
+}
+
+.ml-usage-card.is-hot {
+  --ml-usage-fill: var(--ml-status-danger-solid);
+}
+
+.ml-usage-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ml-usage-card__icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--ml-text-secondary);
+  background: var(--ml-bg-hover);
+}
+
+.ml-usage-card__label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ml-text);
+}
+
+.ml-usage-card__value {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ml-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-usage-card__value small {
+  margin-left: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ml-text-secondary);
+}
+
+.ml-usage-card.is-warn .ml-usage-card__value {
+  color: var(--ml-status-warning-fg);
+}
+
+.ml-usage-card.is-hot .ml-usage-card__value {
+  color: var(--ml-status-danger-fg);
+}
+
+.ml-usage-card__meter {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ml-bg-hover);
+}
+
+.ml-usage-card__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--ml-usage-fill);
+  transition: width 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-usage-card__tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--ml-text-muted);
+  opacity: 0.5;
+}
+
+.ml-usage-card__foot {
+  font-size: 11px;
+  color: var(--ml-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-usage-card__foot strong {
+  font-weight: 500;
+  color: var(--ml-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-usage-card__fill {
+    transition: none;
+  }
+}

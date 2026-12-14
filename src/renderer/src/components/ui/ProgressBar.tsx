@@ -5,6 +5,8 @@ interface ProgressBarProps {
   accent?: string
   size?: 'sm' | 'md'
   animated?: boolean
+  /** Hide the built-in percent label when the caller prints its own (table cells). */
+  showPercent?: boolean
 }
 
 export function ProgressBar({
@@ -13,7 +15,8 @@ export function ProgressBar({
   detail,
   accent = 'var(--ml-primary)',
   size = 'md',
-  animated = true
+  animated = true,
+  showPercent = true
 }: ProgressBarProps): React.JSX.Element {
   const clamped = percent !== undefined ? Math.min(100, Math.max(0, percent)) : undefined
   const statusClass =
@@ -22,10 +25,10 @@ export function ProgressBar({
 
   return (
     <div className={`ml-progress-bar ml-progress-bar--${size}${statusClass}`}>
-      {(showLabel || clamped !== undefined) && (
+      {(showLabel || (showPercent && clamped !== undefined)) && (
         <div className="ml-progress-bar-head">
           {showLabel && <span className="ml-progress-bar-label">{label}</span>}
-          {clamped !== undefined && <span className="ml-progress-bar-pct">{Math.round(clamped)}%</span>}
+          {showPercent && percent !== undefined && <span className="ml-progress-bar-pct">{Math.round(percent)}%</span>}
         </div>
       )}
       <div className="ml-progress-bar-track">

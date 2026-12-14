@@ -1,5 +1,5 @@
 import { Component, useEffect, useMemo, useState, type ErrorInfo, type ReactNode } from 'react'
-import { Button, Result, Spin } from 'antd'
+import { Button, Result, Spin, message } from 'antd'
 import { useTranslation } from 'react-i18next'
 import type { ResourceKind } from '@shared/resourceKinds'
 import type { ResourceFocus } from '@shared/types/navigation'
@@ -190,13 +190,49 @@ export function ClusterView({ clusterId, splitPane }: ClusterViewProps): React.J
     )
   }
 
+  if (cluster.status === 'error') {
+    // A failed connect used to render the same spinner as "connecting", so it looked like it was
+    // still trying. Say it failed, show why, and offer the obvious next step.
+    const [summary, ...rest] = (cluster.errorMessage ?? '').split(/\n\n/)
+    const detail = rest.join('\n\n').trim()
+    return wrapWithBackground(
+      <div className="ml-cluster-view__center">
+        <Result
+          status="warning"
+          title={t('clusterView.errorTitle')}
+          subTitle={<span className="ml-connect-error__summary">{summary || cluster.contextName}</span>}
+          extra={
+            <div className="ml-connect-error__actions">
+              <Button
+                type="primary"
+                onClick={() => void connectCluster(cluster.id, cluster.source, cluster.contextName)}
+              >
+                {t('clusterView.retry')}
+              </Button>
+              {cluster.errorMessage ? (
+                <Button
+                  onClick={() => {
+                    void navigator.clipboard.writeText(cluster.errorMessage ?? '')
+                    void message.success(t('clusterView.copied'))
+                  }}
+                >
+                  {t('clusterView.copyDetails')}
+                </Button>
+              ) : null}
+            </div>
+          }
+        >
+          {detail ? <pre className="ml-connect-error__detail">{detail}</pre> : null}
+        </Result>
+      </div>
+    )
+  }
+
   if (cluster.status !== 'connected') {
     const description =
       cluster.status === 'connecting' && cluster.errorMessage
         ? cluster.errorMessage
-        : cluster.status === 'error'
-          ? cluster.errorMessage
-          : t('clusterView.connecting')
+        : t('clusterView.connecting')
     return wrapWithBackground(
       <div className="ml-cluster-view__center">
         <Spin description={description} />

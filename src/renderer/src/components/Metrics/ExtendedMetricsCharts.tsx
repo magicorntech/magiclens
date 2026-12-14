@@ -146,6 +146,7 @@ export function ExtendedMetricsCharts({
           points={restarts.points}
           seriesNames={restarts.seriesNames}
           formatValue={formatCount}
+          minInterval={1}
         />
       )}
     </div>
