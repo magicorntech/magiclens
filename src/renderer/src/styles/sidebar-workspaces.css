@@ -22,7 +22,7 @@
   align-items: center !important;
   gap: 2px !important;
   min-height: 24px !important;
-  margin: 2px 0 4px !important;
+  margin: 4px 0 4px !important;
   padding: 0 2px !important;
   border: none !important;
   background: transparent !important;
@@ -42,7 +42,8 @@
   font-weight: 500 !important;
   letter-spacing: 0.01em !important;
   text-transform: none !important;
-  color: var(--ws-muted) !important;
+  /* Heads the main list: brighter than the muted chrome around it, quieter than a selected row. */
+  color: var(--ws-text) !important;
   opacity: 1 !important;
 }
 
@@ -450,7 +451,7 @@
 .ml-sidebar-section--workspaces .ml-cluster-avatar--gcp,
 .ml-sidebar-section--workspaces .ml-cluster-avatar--azure {
   background: color-mix(in srgb, #fff 70%, transparent) !important;
-  padding: 6% !important;
+  padding: calc(var(--ml-avatar-size, 16px) * 0.06) !important;
   border-radius: 2px !important;
 }
 

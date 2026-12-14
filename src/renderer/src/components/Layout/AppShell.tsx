@@ -1,7 +1,7 @@
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Drawer, Layout, Splitter, Tooltip } from 'antd'
-import { Menu, Terminal } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ResourceKind } from '@shared/resourceKinds'
 import type { UtilityPanelPlacement } from '@shared/types/app'
@@ -55,27 +55,11 @@ const CLUSTER_SCOPED_VIRTUAL_PAGES = new Set<VirtualPageKey>([
   'appGrafana'
 ])
 
-/** Header width below which Terminal/Copilot drop text labels (icon-only). */
-const TERMINAL_LABEL_MIN_WIDTH = 820
 const RESOURCE_SIDER_WIDTH = 260
 const RESOURCE_SIDER_COLLAPSED_WIDTH = 56
 const RESOURCE_SIDER_MIN_WIDTH = 196
 const RESOURCE_SIDER_MAX_WIDTH = 420
 const RESOURCE_SIDER_WIDTH_KEY = 'ml.resourceSiderWidth'
-
-function useCompactToolbar(ref: RefObject<HTMLElement | null>): boolean {
-  const [compact, setCompact] = useState(true)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ro = new ResizeObserver(([entry]) => {
-      setCompact(entry.contentRect.width < TERMINAL_LABEL_MIN_WIDTH)
-    })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [ref])
-  return compact
-}
 
 const { Sider, Content } = Layout
 
@@ -139,8 +123,13 @@ function AppShellInner({
   const layoutMode = useLayoutMode()
   const overlayResourceNav = usesOverlayNavigation(layoutMode)
   const allowSidePanel = canUseSplitLayouts(layoutMode)
-  const resourceMenuCollapsed = useClusterStore((s) => s.resourceMenuCollapsed)
-  const setResourceMenuCollapsed = useClusterStore((s) => s.setResourceMenuCollapsed)
+  const sharedMenuCollapsed = useClusterStore((s) => s.resourceMenuCollapsed)
+  const setSharedMenuCollapsed = useClusterStore((s) => s.setResourceMenuCollapsed)
+  // In split view each pane collapses its own resource menu; one store flag would fold both.
+  // A pane starts from the shared setting and leaves it alone, so the single view keeps its own.
+  const [paneMenuCollapsed, setPaneMenuCollapsed] = useState(sharedMenuCollapsed)
+  const resourceMenuCollapsed = splitPane ? paneMenuCollapsed : sharedMenuCollapsed
+  const setResourceMenuCollapsed = splitPane ? setPaneMenuCollapsed : setSharedMenuCollapsed
   const { width: resourceSiderWidth, resizing: resourceSiderResizing, handleProps: resourceSiderHandle } =
     useResizableDrawerWidth({
       storageKey: RESOURCE_SIDER_WIDTH_KEY,
@@ -171,7 +160,6 @@ function AppShellInner({
   const splitView = useClusterStore((s) => s.splitView)
   const utilityPanelPlacement = useDisplaySettingsStore((s) => s.utilityPanelPlacement)
   const headerInnerRef = useRef<HTMLDivElement>(null)
-  const compactToolbar = useCompactToolbar(headerInnerRef)
   const { tabs, addTerminalTab, setActiveTab } = useBottomPanel()
   const [resourceNavOpen, setResourceNavOpen] = useState(false)
   const resourceWatchDisplay = useResourceWatchDisplayStore((s) => s.byCluster[cluster.id])
@@ -179,17 +167,18 @@ function AppShellInner({
   const assistantOpen = useAiAgentStore((s) => s.panelOpen)
   const showAssistant = !hideAssistant && assistantOpen
 
-  const hasTerminalTab = tabs.some((tab) => tab.kind === 'terminal')
   const panelPlacement = resolvePanelPlacement(utilityPanelPlacement, allowSidePanel)
   const showHeaderNamespace =
     !!selectedVirtualPage && !CLUSTER_SCOPED_VIRTUAL_PAGES.has(selectedVirtualPage)
 
   const isMapPage = selectedVirtualPage === 'topology' || selectedVirtualPage === 'visualizer'
   const showClusterName = !splitView && !isMapPage
-  const showHeaderTerminal = !isMapPage
 
-  /** Browser model: no dedicated cluster header — only overlay/split/namespace. */
-  const showChromeHeader = overlayResourceNav || splitView || showHeaderNamespace
+  /**
+   * Browser model: no dedicated cluster header, only the overlay menu button or a page's namespace.
+   * Terminal lives in the window top bar, so split panes get no header row of their own.
+   */
+  const showChromeHeader = overlayResourceNav || showHeaderNamespace
 
   // Let the resource nav rise into the cluster-tab row so tabs start at its right edge.
   useEffect(() => {
@@ -330,19 +319,6 @@ function AppShellInner({
                 value={cluster.selectedNamespace}
                 onChange={onNamespaceChange}
               />
-            ) : null}
-            {showHeaderTerminal ? (
-              <Tooltip title={t('chromeExtra.terminal')}>
-                <button
-                  type="button"
-                  className={`ml-btn ml-btn--secondary ml-btn--icon${hasTerminalTab ? ' ml-btn--active' : ''}`}
-                  onClick={handleTerminalClick}
-                  aria-label={t('chromeExtra.terminal')}
-                >
-                  <Icon icon={Terminal} variant="action" />
-                  {!compactToolbar && <span>{t('chromeExtra.terminal')}</span>}
-                </button>
-              </Tooltip>
             ) : null}
           </div>
         </div>

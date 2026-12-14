@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Button, Checkbox, Dropdown, Empty, Input, Tooltip } from 'antd'
 import {
   Check,
@@ -58,6 +58,9 @@ export function NamespaceSelector({
   )
 
   const [open, setOpen] = useState(false)
+  // The panel opens as wide as the trigger, so the two read as one control.
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [panelWidth, setPanelWidth] = useState<number | undefined>(undefined)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<NsFilter>('all')
 
@@ -122,7 +125,7 @@ export function NamespaceSelector({
   }
 
   const panel = (
-    <div className="ml-ns-panel" onMouseDown={(e) => e.preventDefault()}>
+    <div className="ml-ns-panel" style={{ width: panelWidth }} onMouseDown={(e) => e.preventDefault()}>
       <div className="ml-ns-panel__search">
         <Input
           allowClear
@@ -178,7 +181,7 @@ export function NamespaceSelector({
             onClick={selectAll}
           >
             <Icon icon={Layers} variant="micro" />
-            {t('common.allNamespaces')}
+            <span className="ml-ns-panel__quick-label">{t('common.allNamespaces')}</span>
             {allSelected ? <Icon icon={Check} variant="micro" /> : null}
           </button>
         ) : null}
@@ -189,7 +192,7 @@ export function NamespaceSelector({
           disabled={selected.length === 0}
         >
           <Icon icon={X} variant="micro" />
-          {t('common.clear')}
+          <span className="ml-ns-panel__quick-label">{t('common.clear')}</span>
         </button>
       </div>
 
@@ -264,6 +267,9 @@ export function NamespaceSelector({
         onOpenChange={(next) => {
           setOpen(next)
           if (next) {
+            const w = triggerRef.current?.getBoundingClientRect().width
+            // Floor keeps the filters and quick actions usable under a very narrow trigger.
+            setPanelWidth(w ? Math.max(240, Math.round(w)) : undefined)
             setQuery('')
             void refetch()
           }
@@ -285,6 +291,7 @@ export function NamespaceSelector({
         popupRender={() => panel}
       >
         <button
+          ref={triggerRef}
           type="button"
           className={`ml-ns-trigger${open ? ' is-open' : ''}${allSelected ? ' is-all' : ''}${selected.length > 0 && !allSelected ? ' has-selection' : ''}`}
           aria-haspopup="listbox"

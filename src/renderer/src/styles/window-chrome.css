@@ -220,26 +220,6 @@ html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav {
   color: var(--ml-primary);
 }
 
-/* Molly panel open: stretch the top bar's action area so its left divider sits exactly on the
-   panel's left border (panel width minus the window-controls overlay on the right). Content
-   stays right-aligned; a panel narrower than the actions just leaves the actions as they are. */
-html.ml-has-ai-panel .ml-cluster-tab-strip--browser .ml-browser-tabs__actions {
-  box-sizing: border-box;
-  /* Exact width (not min-width): the actions' natural width is a few px off any panel width.
-     480px floor = actions with the search field at its minimum; a narrower panel can't align. */
-  width: max(480px, calc(var(--ml-ai-panel-w, 0px) - (100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)))) !important;
-  min-width: 0 !important;
-  justify-content: flex-end;
-}
-
-/* The search field absorbs the difference so the icons keep their size. */
-html.ml-has-ai-panel .ml-browser-tabs__actions .ml-chrome-actions,
-html.ml-has-ai-panel .ml-browser-tabs__actions .ml-chrome-actions__group {
-  min-width: 0;
-  flex-shrink: 1;
-}
-
-html.ml-has-ai-panel .ml-browser-tabs__actions .ml-chrome-actions__search {
-  flex-shrink: 1;
-  min-width: 160px;
-}
+/* Molly panel open: the top bar's action area keeps its natural width whether or not the panel is
+   open, and its left divider is the line Molly may grow up to (AiAssistantPanel caps its width
+   there). Nothing here may depend on the panel, or the line would move with it. */

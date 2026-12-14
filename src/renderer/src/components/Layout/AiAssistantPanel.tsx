@@ -26,6 +26,34 @@ interface AiAssistantPanelProps {
 const WIDTH_KEY = 'ml.aiAssistantWidth.v4'
 /** Rails (~140px) plus the narrowest table that stays readable next to the panel. */
 const MAIN_VIEW_RESERVE_PX = 760
+/**
+ * Distance from the window's right edge to the top bar's action-area divider. Molly grows up to
+ * this line and no further, so the panel's border and the divider above it stay one line.
+ */
+function useTopBarLineInset(): number | null {
+  const [inset, setInset] = useState<number | null>(null)
+  useEffect(() => {
+    let observed: Element | null = null
+    const measure = (): void => {
+      const el = document.querySelector('.ml-cluster-tab-strip--browser .ml-browser-tabs__actions')
+      if (el !== observed) {
+        if (observed) observer.unobserve(observed)
+        if (el) observer.observe(el)
+        observed = el
+      }
+      setInset(el ? Math.round(window.innerWidth - el.getBoundingClientRect().left) : null)
+    }
+    const observer = new ResizeObserver(measure)
+    measure()
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+  return inset
+}
+
 const PROMPTS = ['aiChat.promptExplain', 'aiChat.promptLogs', 'aiChat.promptMitigate'] as const
 
 function legacyMessageText(message: AiChatMessage): string {
@@ -120,11 +148,12 @@ export function AiAssistantPanel({
   const [draft, setDraft] = useState('')
   const scrollerRef = useRef<HTMLDivElement>(null)
 
+  const lineInset = useTopBarLineInset()
   const { width, resizing, handleProps } = useResizableDrawerWidth({
     storageKey: WIDTH_KEY,
-    defaultWidth: 420,
+    defaultWidth: lineInset ?? 420,
     minWidth: 340,
-    maxWidth: 720,
+    maxWidth: lineInset ?? 720,
     maxRatio: 0.4,
     reservePx: MAIN_VIEW_RESERVE_PX,
     edge: 'right'

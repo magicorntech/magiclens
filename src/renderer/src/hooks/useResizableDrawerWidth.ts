@@ -95,6 +95,12 @@ export function useResizableDrawerWidth({
     frame: number
   } | null>(null)
 
+  // Limits can change after mount (a cap measured from the layout); keep the width inside them.
+  // With nothing stored yet, follow the default as it changes too.
+  useEffect(() => {
+    setWidth((w) => clamp(readStoredWidth(storageKey) == null ? defaultWidth : w))
+  }, [clamp, defaultWidth, storageKey])
+
   useEffect(() => {
     const onWindowResize = (): void => setWidth((w) => clamp(w))
     window.addEventListener('resize', onWindowResize)

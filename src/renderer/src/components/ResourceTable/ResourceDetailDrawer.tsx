@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Drawer } from 'antd'
 import type { ResourceKind } from '@shared/resourceKinds'
 import type { ResourceListItem } from '@shared/types/resource'
@@ -40,9 +41,22 @@ export function ResourceDetailDrawer({
     maxRatio: 0.82
   })
   const isMobile = layoutMode === 'mobile'
-  const size = isMobile ? '100%' : width
+  // The drawer opens inside its host (a split pane, a page); never wider than that host, or
+  // its left side, with the resource title, is cut off.
+  const probeRef = useRef<HTMLSpanElement>(null)
+  const [hostWidth, setHostWidth] = useState<number | null>(null)
+  useEffect(() => {
+    const host = probeRef.current?.parentElement
+    if (!host) return
+    const observer = new ResizeObserver(([entry]) => setHostWidth(Math.round(entry.contentRect.width)))
+    observer.observe(host)
+    return () => observer.disconnect()
+  }, [])
+  const size = isMobile ? '100%' : hostWidth ? Math.min(width, hostWidth) : width
 
   return (
+    <>
+    <span ref={probeRef} hidden />
     <Drawer
       title={null}
       closable={false}
@@ -88,5 +102,6 @@ export function ResourceDetailDrawer({
         </>
       )}
     </Drawer>
+    </>
   )
 }

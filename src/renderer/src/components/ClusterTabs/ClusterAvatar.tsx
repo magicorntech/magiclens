@@ -29,10 +29,6 @@ interface ClusterAvatarProps {
   cloudIcon?: boolean
 }
 
-function softRadius(_size: number): number {
-  return 0
-}
-
 export function ClusterAvatar({
   logoUrl,
   fallbackLogoUrl,
@@ -44,7 +40,6 @@ export function ClusterAvatar({
   hints,
   cloudIcon = true
 }: ClusterAvatarProps): React.JSX.Element {
-  const radius = softRadius(size)
   // Prefer an explicit / workspace fallback logo over inferred cloud badges — sidebar
   // "show icons" inherits the workspace mark for logo-less clusters; cloud icons were
   // jumping ahead and showing AWS/GCP/Azure tiles instead.
@@ -56,7 +51,7 @@ export function ClusterAvatar({
   const style: React.CSSProperties = {
     width: size,
     height: size,
-    borderRadius: radius,
+    borderRadius: 0,
     flexShrink: 0,
     overflow: 'hidden'
   }
@@ -66,7 +61,9 @@ export function ClusterAvatar({
       return (
         <span
           className={`ml-cluster-avatar ml-cluster-avatar--${provider}`}
-          style={style}
+          // The CSS insets the logo by a share of this size. A percentage padding would be a share
+          // of the *container's* width instead, which in a wide table swallows the whole logo.
+          style={{ ...style, '--ml-avatar-size': `${size}px` } as React.CSSProperties}
           title={CLOUD_PROVIDER_LABELS[provider]}
         >
           <img src={src} alt="" width={size} height={size} draggable={false} />

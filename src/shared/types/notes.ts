@@ -117,6 +117,12 @@ export interface NotesInboxItem {
   /** Spark reminder vs cluster health ping. */
   source?: 'note' | 'cluster'
   clusterId?: string
+  /** Cluster alerts: the cluster's name when the alert fired, for grouping and search. */
+  clusterName?: string
+  /** Cluster alerts: 'error' or 'warning'. */
+  severity?: 'warning' | 'error'
+  /** Cluster alerts: the LocalAlertType that raised it (crashLoop, restartsHigh…). */
+  alertType?: string
   resourceKind?: string
   resourceName?: string
   namespace?: string

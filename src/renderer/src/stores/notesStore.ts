@@ -26,7 +26,8 @@ import { normalizeSparksThemeId, DEFAULT_PLUGINS_ENABLED } from '../components/N
 import { folderPathExists, mergeFolderTree } from '../components/Notes/sparksFolderIcons'
 import { useClusterStore } from './clusterStore'
 
-const INBOX_LIMIT = 50
+/** Kept in memory only. Grouped by cluster with search, so it can hold more than one screen. */
+const INBOX_LIMIT = 200
 
 function persistTabs(openTabIds: string[], pinnedTabIds: string[]): void {
   try {
@@ -165,6 +166,9 @@ interface NotesStoreState {
   clearLastReminder: () => void
   pushInbox: (event: NotesReminderEvent) => void
   pushClusterAlerts: (alerts: LocalAlert[]) => void
+  /** Remove these notifications (one row, or a whole cluster group). */
+  dismissInbox: (ids: string[]) => void
+  markInboxItemsRead: (ids: string[]) => void
   markInboxRead: (id: string) => void
   markAllInboxRead: () => void
   clearInbox: () => void
@@ -728,11 +732,14 @@ export const useNotesStore = create<NotesStoreState>()((set, get) => ({
           id: alert.id,
           noteId: `alert:${alert.id}`,
           title: alert.title,
-          body: `${alert.clusterName}${alert.body ? ` · ${alert.body}` : ''}`,
+          body: alert.body,
           firedAt,
           read: false,
           source: 'cluster',
           clusterId: alert.clusterId,
+          clusterName: alert.clusterName,
+          severity: alert.severity,
+          alertType: alert.type,
           resourceKind: alert.kind,
           resourceName: alert.name,
           namespace: alert.namespace
@@ -755,6 +762,16 @@ export const useNotesStore = create<NotesStoreState>()((set, get) => ({
   },
 
   clearInbox: () => set({ inbox: [] }),
+
+  dismissInbox: (ids) => {
+    const drop = new Set(ids)
+    set((state) => ({ inbox: state.inbox.filter((i) => !drop.has(i.id)) }))
+  },
+
+  markInboxItemsRead: (ids) => {
+    const read = new Set(ids)
+    set((state) => ({ inbox: state.inbox.map((i) => (read.has(i.id) ? { ...i, read: true } : i)) }))
+  },
 
   setInboxOpen: (open) => set({ inboxOpen: open }),
 

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Splitter, message } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { Columns2, PanelLeft, PanelRight } from 'lucide-react'
 import type { ResourceKind } from '@shared/resourceKinds'
 import type { VirtualPageKey } from '@shared/types/navigation'
+import { formatNamespaceSelectionLabel } from '@shared/namespaceSelection'
 import { useClusterStore } from '../../stores/clusterStore'
 import {
   isSplittableVirtualPage,
@@ -15,6 +17,7 @@ import { Icon } from '../ui/Icon'
 import { ResourceTable } from './ResourceTable'
 import { ResourceKindTabBar, type ResourceTabContextActions } from './ResourceKindTabBar'
 import { EmptyState } from './EmptyErrorStates'
+import { ResourceToolbarSlotContext } from './resourceToolbarSlot'
 import { CLUSTER_APP_PAGES, isClusterAppPage } from '../Apps/ClusterAppPage'
 import { clusterAppHostMounted } from '../Apps/clusterAppPartition'
 
@@ -74,6 +77,9 @@ export function ResourceKindTabs({
   selectedVirtualPage = null,
   renderVirtualPage
 }: ResourceKindTabsProps): React.JSX.Element {
+  const { t } = useTranslation()
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null)
+  const cluster = useClusterStore((s) => s.clusters.find((c) => c.id === clusterId))
   const setSelectedResourceKind = useClusterStore((s) => s.setSelectedResourceKind)
   const setSelectedNamespace = useClusterStore((s) => s.setSelectedNamespace)
   const closeResourceKind = useClusterStore((s) => s.closeResourceKind)
@@ -591,6 +597,31 @@ export function ResourceKindTabs({
                 className={prefs.focusedSplitPane === pane ? 'ml-split-pane--focused' : 'ml-split-pane'}
               >
                 <div className="ml-split-pane-inner" onMouseDown={() => focusPane(pane)}>
+                  {/* Same label row as the cluster split, so each pane says which cluster,
+                      namespace and side it is. */}
+                  <div
+                    className={`ml-split-cluster-pane-label${prefs.focusedSplitPane === pane ? ' is-focused' : ''}`}
+                  >
+                    <span
+                      className={`ml-split-cluster-pane-label__dot ml-split-cluster-pane-label__dot--${cluster?.status ?? 'idle'}`}
+                      aria-hidden
+                    />
+                    <span className="ml-split-cluster-pane-label__name">
+                      {cluster?.customName || cluster?.contextName || clusterId}
+                      {target.type === 'kind' ? (
+                        <span className="ml-split-cluster-pane-label__ns">
+                          {' · '}
+                          {formatNamespaceSelectionLabel(
+                            pane === 'left' ? leftNamespace : rightNamespace,
+                            t('common.allNamespaces')
+                          ) || t('common.selectNamespaces')}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="ml-split-cluster-pane-label__side">
+                      {pane === 'left' ? t('resourceNav.paneLeft') : t('resourceNav.paneRight')}
+                    </span>
+                  </div>
                   <ResourceKindTabBar
                     {...sharedTabBarProps}
                     className="ml-resource-tab-bar--pane"
@@ -652,12 +683,14 @@ export function ResourceKindTabs({
     }
     if (activeKind) {
       return (
-        <ResourceTable
-          clusterId={clusterId}
-          namespace={namespace}
-          kind={activeKind}
-          isActive={isClusterActive}
-        />
+        <ResourceToolbarSlotContext.Provider value={toolbarSlot}>
+          <ResourceTable
+            clusterId={clusterId}
+            namespace={namespace}
+            kind={activeKind}
+            isActive={isClusterActive}
+          />
+        </ResourceToolbarSlotContext.Provider>
       )
     }
     return (
@@ -681,6 +714,7 @@ export function ResourceKindTabs({
         onSelectVirtualPage={(page) => openVirtualPage(clusterId, page)}
         onCloseVirtualPage={(page) => closeVirtualPage(clusterId, page)}
         extra={tabBarExtra}
+        toolbarSlotRef={setToolbarSlot}
       />
       <div className="resource-kind-tabs-content">{renderResourceContent()}</div>
     </div>

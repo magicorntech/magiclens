@@ -384,7 +384,9 @@
   flex: 0 0 auto !important;
   flex-shrink: 0 !important;
   padding: 0 12px 0 10px !important;
-  margin-left: 0 !important;
+  /* Pinned right whether or not tabs are open: with no cluster tabs there is no growing rail
+     beside this box to push it over. */
+  margin-left: auto !important;
   border-left: 1px solid var(--ml-border-secondary) !important;
   /* Must track `.ml-cluster-tab-strip`'s own background — this box is an opaque panel sitting
      inside that strip (it has to be, so tabs scroll underneath it), so any other colour shows
@@ -2124,4 +2126,208 @@
   border-radius: 999px !important;
   object-fit: cover !important;
   background: transparent !important;
+}
+
+/*
+ * One row for the cluster's resource tabs and the page toolbar: tabs start on the left,
+ * namespace, search and actions sit on the right. When the row is too narrow for both, the
+ * toolbar wraps onto a second line, still right-aligned, instead of squeezing the tabs away.
+ */
+.ml-resource-tab-bar.ml-resource-tab-bar--merged {
+  height: auto !important;
+  min-height: 48px !important;
+}
+
+.ml-resource-tab-bar--merged .ml-resource-tab-bar__inner {
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+}
+
+.ml-resource-tab-bar--merged .ml-resource-tab-bar__scroll {
+  flex: 1 1 200px !important;
+  min-width: 200px !important;
+  min-height: 48px;
+}
+
+.ml-resource-tab-bar__toolbar {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 4px 0 12px;
+}
+
+.ml-resource-tab-bar__toolbar:empty {
+  display: none;
+}
+
+.ml-resource-toolbar.ml-resource-toolbar--in-tabs {
+  position: static !important;
+  width: auto !important;
+  min-height: 0 !important;
+  padding: 8px 0 !important;
+  gap: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Flex items default to min-width:auto (their content width): let the toolbar and its field
+   group shrink with the slot instead of spilling past the pane edge. */
+.ml-resource-toolbar.ml-resource-toolbar--in-tabs {
+  flex: 1 1 auto;
+  min-width: 0 !important;
+}
+
+.ml-resource-toolbar--in-tabs .ml-resource-toolbar-start {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+}
+
+/* Namespace keeps one width so its dropdown (opened as wide as the trigger) fits its filters. */
+.ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
+  flex: 0 0 280px !important;
+  min-width: 0 !important;
+  max-width: 280px !important;
+}
+
+/* Same width as the top bar's search, which sits right above it (ResourceTableToolbar). */
+.ml-resource-toolbar--in-tabs .ml-resource-toolbar-search {
+  flex: 0 1 var(--ml-chrome-search-w, 240px) !important;
+  min-width: 160px !important;
+}
+
+/* Tabs scrolled out of view: a count + chevron at the end of the strip opens the list. */
+.ml-resource-tab-bar__overflow {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 4px;
+  flex: none;
+  height: var(--ml-control-h);
+  margin: 0 4px;
+  padding: 0 8px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: var(--ml-radius-control);
+  background: transparent;
+  color: var(--ml-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.ml-resource-tab-bar__overflow:hover {
+  color: var(--ml-text);
+  border-color: var(--ml-border);
+}
+
+.ml-resource-tab-bar__overflow:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 1px;
+}
+
+.ml-resource-tab-overflow__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 160px;
+}
+
+.ml-resource-tab-overflow__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-resource-tab-overflow__close {
+  width: 20px;
+  height: 20px;
+}
+
+/*
+ * The resource tab area and each split pane are size containers, so the toolbar adapts to the
+ * space it really has (a half-width pane, a narrow window), not to the window width.
+ */
+.resource-kind-tabs-root,
+.ml-split-pane-inner {
+  container: ml-res / inline-size;
+}
+
+/* Tighter: action buttons drop their labels (icon + tooltip/aria name remain). */
+@container ml-res (max-width: 1180px) {
+  .ml-resource-toolbar-actions .ml-action-control {
+    gap: 0 !important;
+    font-size: 0 !important;
+    padding-inline: 8px !important;
+  }
+
+  .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
+    flex: 0 1 240px !important;
+  }
+}
+
+/* Narrow: namespace and search share what is left instead of holding fixed widths. */
+@container ml-res (max-width: 760px) {
+  .ml-resource-toolbar-leading,
+  .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
+    flex: 1 1 180px !important;
+    min-width: 0 !important;
+    max-width: 240px !important;
+  }
+
+  .ml-resource-toolbar-search,
+  .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search {
+    flex: 1 1 140px !important;
+    min-width: 96px !important;
+  }
+
+  .ml-resource-toolbar .ml-ns-trigger__eyebrow {
+    display: none;
+  }
+}
+
+/* Half a small window: tighter gaps and smaller field bases keep one row a little longer. */
+@container ml-res (max-width: 560px) {
+  .ml-resource-toolbar.ml-resource-toolbar--in-tabs,
+  .ml-resource-toolbar {
+    gap: 6px !important;
+  }
+
+  .ml-resource-toolbar-divider {
+    display: none !important;
+  }
+
+  .ml-resource-tab-bar__toolbar {
+    padding-left: 4px;
+  }
+
+  .ml-resource-toolbar-leading,
+  .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
+    flex: 1 1 120px !important;
+  }
+
+  .ml-resource-toolbar-search,
+  .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search {
+    flex: 1 1 110px !important;
+    min-width: 80px !important;
+  }
+
+  .ml-resource-toolbar .ml-ns-trigger {
+    min-width: 0 !important;
+  }
+}
+
+/* Very narrow (fields already shrunk): actions take their own line rather than cover search. */
+@container ml-res (max-width: 380px) {
+  .ml-resource-toolbar {
+    flex-wrap: wrap !important;
+    row-gap: 6px !important;
+  }
+
+  .ml-resource-toolbar-divider {
+    display: none !important;
+  }
 }

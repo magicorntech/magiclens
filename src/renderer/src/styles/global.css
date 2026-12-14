@@ -4501,7 +4501,7 @@ button.ml-sidebar-section-chrome:hover {
 .ml-cluster-avatar--gcp,
 .ml-cluster-avatar--azure {
   background: #fff;
-  padding: 12%;
+  padding: calc(var(--ml-avatar-size, 32px) * 0.12);
 }
 
 .ml-cluster-avatar--huawei {
@@ -4810,6 +4810,11 @@ button.ml-sidebar-section-chrome:hover {
   color: var(--ml-text);
 }
 
+.ml-split-cluster-pane-label__ns {
+  font-weight: 450;
+  color: var(--ml-text-secondary);
+}
+
 .ml-split-cluster-pane-label__side {
   flex-shrink: 0;
   font-size: 10px;
@@ -5031,6 +5036,8 @@ button.ml-sidebar-section-chrome:hover {
 
 .ml-ns-panel {
   width: min(320px, 100%);
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
   max-height: min(420px, 70vh);
   display: flex;
   flex-direction: column;
@@ -5094,8 +5101,18 @@ button.ml-sidebar-section-chrome:hover {
   padding: 8px 10px;
 }
 
+/* One line each: a narrow panel shortens the label instead of wrapping the button. */
+.ml-ns-panel__quick-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ml-ns-panel__quick-btn {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -11630,56 +11647,565 @@ body.ml-detail-resizing * {
   border-top: 1px solid var(--ml-border-subtle, rgba(0, 0, 0, 0.06));
 }
 
+/* —— Notifications panel: grouped by cluster, with search and filters —— */
+.ml-notes-inbox-popover .ant-popover-container,
+.ml-notes-inbox-popover .ant-popover-inner {
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
 .ml-notes-inbox {
-  width: 340px;
+  --inbox-pad: 14px;
+  width: 400px;
+  max-width: calc(100vw - 24px);
   box-sizing: border-box;
-}
-
-.ml-notes-inbox__body {
-  min-height: 220px;
-  max-height: 320px;
-  overflow: auto;
-}
-
-.ml-notes-inbox__body--empty {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  color: var(--ml-text);
 }
 
+/* Header */
 .ml-notes-inbox__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  padding: 12px 10px 10px var(--inbox-pad);
 }
 
-.ml-notes-inbox__header-actions {
+.ml-notes-inbox__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.ml-notes-inbox__new,
+.ml-notes-inbox__group-new {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-primary);
+  background: color-mix(in srgb, var(--ml-primary) 14%, transparent);
+  white-space: nowrap;
+}
+
+.ml-notes-inbox__header-actions,
+.ml-notes-inbox__group-actions {
   display: flex;
-  gap: 0;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* Small square icon buttons used across the panel. */
+.ml-notes-inbox__mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ml-text-tertiary);
+  cursor: pointer;
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-notes-inbox__mini:hover:not(:disabled) {
+  background: var(--ml-bg-hover);
+  color: var(--ml-text);
+}
+
+.ml-notes-inbox__mini--danger:hover:not(:disabled) {
+  color: var(--ml-error);
+}
+
+.ml-notes-inbox__mini:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.ml-notes-inbox__mini:focus-visible,
+.ml-notes-inbox__group-toggle:focus-visible,
+.ml-notes-inbox__segment:focus-visible,
+.ml-notes-inbox__item-main:focus-visible {
+  outline: 2px solid var(--ml-primary);
+  outline-offset: -2px;
+}
+
+.ml-notes-inbox__mini:focus:not(:focus-visible),
+.ml-notes-inbox__group-toggle:focus:not(:focus-visible),
+.ml-notes-inbox__segment:focus:not(:focus-visible),
+.ml-notes-inbox__item-main:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Filters */
+.ml-notes-inbox__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 var(--inbox-pad) 12px;
+  border-bottom: 1px solid var(--ml-border-secondary);
+}
+
+.ml-notes-inbox__search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ml-notes-inbox__search {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+}
+
+.ml-notes-inbox__cluster {
+  flex: 0 0 132px;
+  min-width: 0;
+  height: 32px;
+}
+
+.ml-notes-inbox__segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ml-text) 5%, transparent);
+}
+
+.ml-notes-inbox__segment {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ml-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-notes-inbox__segment:hover {
+  color: var(--ml-text);
+}
+
+.ml-notes-inbox__segment.is-active {
+  background: var(--ml-bg-elevated);
+  color: var(--ml-text);
+  box-shadow:
+    0 0 0 1px var(--ml-border),
+    0 1px 2px color-mix(in srgb, var(--ml-bg-container) 60%, transparent);
+}
+
+.ml-notes-inbox__segment-count {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-notes-inbox__segment.is-active .ml-notes-inbox__segment-count {
+  color: var(--ml-text-secondary);
+}
+
+.ml-notes-inbox__segment-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ml-notes-inbox__segment--error .ml-notes-inbox__segment-dot {
+  background: var(--ml-error);
+}
+
+.ml-notes-inbox__segment--warning .ml-notes-inbox__segment-dot {
+  background: var(--ml-warning);
+}
+
+/* Body and groups */
+.ml-notes-inbox__body {
+  max-height: min(460px, calc(100vh - 240px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 4px;
+}
+
+.ml-notes-inbox__group + .ml-notes-inbox__group {
+  border-top: 1px solid var(--ml-border-secondary);
+}
+
+.ml-notes-inbox__group-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--ml-bg-elevated);
+}
+
+.ml-notes-inbox__group-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ml-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ml-notes-inbox__group-toggle:hover {
+  background: var(--ml-bg-hover);
+}
+
+.ml-notes-inbox__chevron {
+  flex-shrink: 0;
+  color: var(--ml-text-tertiary);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-notes-inbox__chevron.is-closed {
+  transform: rotate(-90deg);
+}
+
+.ml-notes-inbox__group-glyph {
+  flex-shrink: 0;
+  color: var(--ml-primary);
+}
+
+.ml-notes-inbox__dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ml-text-tertiary);
+}
+
+.ml-notes-inbox__dot--connected {
+  background: var(--ml-success);
+}
+
+.ml-notes-inbox__dot--connecting {
+  background: var(--ml-warning);
+}
+
+.ml-notes-inbox__dot--error {
+  background: var(--ml-error);
+}
+
+.ml-notes-inbox__group-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-notes-inbox__group-count {
+  flex-shrink: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text-tertiary);
+}
+
+/* Group actions stay out of the way until the group is pointed at or focused. */
+.ml-notes-inbox__group-head .ml-notes-inbox__group-actions {
+  opacity: 0;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-notes-inbox__group-head:hover .ml-notes-inbox__group-actions,
+.ml-notes-inbox__group-head:focus-within .ml-notes-inbox__group-actions {
+  opacity: 1;
+}
+
+/* Rows */
+.ml-notes-inbox__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 6px;
 }
 
 .ml-notes-inbox__item {
-  cursor: pointer;
-  border-radius: 0;
-  padding-inline: 4px !important;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  border-radius: 9px;
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-notes-inbox__item + .ml-notes-inbox__item {
+  margin-top: 2px;
 }
 
 .ml-notes-inbox__item:hover {
-  background: var(--ml-bg-hover, rgba(0, 0, 0, 0.04));
+  background: var(--ml-bg-hover);
 }
 
-.ml-notes-inbox__item--unread .ant-list-item-meta-title {
+/* New since the panel was last closed. */
+.ml-notes-inbox__item.is-unread::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 17px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ml-primary);
+}
+
+.ml-notes-inbox__item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 6px 10px 14px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ml-notes-inbox__sev {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.ml-notes-inbox__item--error .ml-notes-inbox__sev {
+  color: var(--ml-error);
+  background: color-mix(in srgb, var(--ml-error) 14%, transparent);
+}
+
+.ml-notes-inbox__item--warning .ml-notes-inbox__sev {
+  color: var(--ml-warning);
+  background: color-mix(in srgb, var(--ml-warning) 14%, transparent);
+}
+
+.ml-notes-inbox__item--spark .ml-notes-inbox__sev {
+  color: var(--ml-primary);
+  background: color-mix(in srgb, var(--ml-primary) 14%, transparent);
+}
+
+.ml-notes-inbox__item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ml-notes-inbox__item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ml-text-secondary);
+}
+
+.ml-notes-inbox__item.is-unread .ml-notes-inbox__item-title {
   font-weight: 600;
+  color: var(--ml-text);
 }
 
-.ml-notes-inbox__footer {
+.ml-notes-inbox__item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ml-font-mono);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ml-text-secondary);
+}
+
+.ml-notes-inbox__item-detail {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ml-text-tertiary);
+}
+
+/* Type tag · namespace · state, on one line; the namespace gives way first. */
+.ml-notes-inbox__item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--ml-text-tertiary);
+  white-space: nowrap;
+}
+
+.ml-notes-inbox__item-meta > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-notes-inbox__tag {
+  flex: 0 0 auto;
+  max-width: 70%;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-weight: 500;
+}
+
+.ml-notes-inbox__item--error .ml-notes-inbox__tag {
+  color: var(--ml-error);
+  background: color-mix(in srgb, var(--ml-error) 11%, transparent);
+}
+
+.ml-notes-inbox__item--warning .ml-notes-inbox__tag {
+  color: var(--ml-warning);
+  background: color-mix(in srgb, var(--ml-warning) 11%, transparent);
+}
+
+/* Space order: the type tag keeps its width, the namespace shrinks next, and the state text
+   only gets what is left (zero basis), so it never squeezes the other two. */
+.ml-notes-inbox__ns {
+  flex: 0 1 auto;
+  font-family: var(--ml-font-mono);
+}
+
+.ml-notes-inbox__state {
+  flex: 1 1 0;
+}
+
+.ml-notes-inbox__ns + .ml-notes-inbox__state::before {
+  content: '·';
+  margin-right: 6px;
+}
+
+/* Time on the right; on hover the dismiss button takes its place. */
+.ml-notes-inbox__item-side {
+  position: relative;
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
-  margin-top: 4px;
-  border-top: 1px solid var(--ml-border-subtle, rgba(0, 0, 0, 0.06));
-  padding-top: 4px;
+  min-width: 40px;
+  padding: 10px 10px 0 0;
+}
+
+.ml-notes-inbox__time {
+  font-size: 11px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text-tertiary);
+  white-space: nowrap;
+}
+
+.ml-notes-inbox__dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ml-notes-inbox__item:hover .ml-notes-inbox__time,
+.ml-notes-inbox__item:focus-within .ml-notes-inbox__time {
+  opacity: 0;
+}
+
+.ml-notes-inbox__item:hover .ml-notes-inbox__dismiss,
+.ml-notes-inbox__item:focus-within .ml-notes-inbox__dismiss {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Empty and no-match states */
+.ml-notes-inbox__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 180px;
+  padding: 24px;
+  font-size: 12.5px;
+  color: var(--ml-text-tertiary);
+  text-align: center;
+}
+
+.ml-notes-inbox__empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--ml-text-secondary);
+  background: color-mix(in srgb, var(--ml-text) 6%, transparent);
+}
+
+/* Footer */
+.ml-notes-inbox__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px var(--inbox-pad);
+  border-top: 1px solid var(--ml-border-secondary);
+}
+
+.ml-notes-inbox__shown {
+  font-size: 11px;
+  color: var(--ml-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-notes-inbox__mini,
+  .ml-notes-inbox__segment,
+  .ml-notes-inbox__chevron,
+  .ml-notes-inbox__item,
+  .ml-notes-inbox__group-actions {
+    transition: none;
+  }
 }
 
 .ml-notes-bell-btn {

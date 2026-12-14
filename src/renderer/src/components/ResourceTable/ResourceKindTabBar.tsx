@@ -1,8 +1,9 @@
-import { useId, useMemo } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Dropdown, type MenuProps } from 'antd'
 import { LayoutGroup, Reorder, useDragControls } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import {
+  ChevronDown,
   Columns2,
   PanelLeft,
   PanelRight,
@@ -66,6 +67,8 @@ interface ResourceKindTabBarProps {
   onClose: (kind: ResourceKind) => void
   contextActions: ResourceTabContextActions
   extra?: React.ReactNode
+  /** Receives the element the page toolbar is drawn into, between the tabs and `extra`. */
+  toolbarSlotRef?: (el: HTMLDivElement | null) => void
   className?: string
 }
 
@@ -224,6 +227,7 @@ function TabBarItem({
   onContextMenuClick
 }: TabBarItemProps): React.JSX.Element {
   const dragControls = useDragControls()
+  const dragBounds = useContext(TabDragBoundsContext)
 
   return (
     <Dropdown
@@ -233,8 +237,10 @@ function TabBarItem({
     >
       <Reorder.Item
         value={id}
+        data-tab-id={id}
         dragListener={false}
         dragControls={dragControls}
+        onDrag={(event) => scrollStripNearEdge(dragBounds, event)}
         layout="position"
         transition={{ layout: { duration: motionTokens.normal, ease: 'easeOut' } }}
         className={`ml-resource-tab-bar__item${active ? ' ml-resource-tab-bar__item--active' : ''}`}
@@ -493,6 +499,28 @@ function virtualTabContextMenuHandler(
 
 /** Browser-style: the whole tab is the drag handle (primary button only, not on its buttons).
  *  framer-motion waits for a few pixels of movement, so a plain click still selects. */
+/** The tab strip's scroll box, so a dragged tab can scroll it. */
+const TabDragBoundsContext = createContext<React.RefObject<HTMLDivElement | null> | null>(null)
+
+const EDGE_SCROLL_ZONE = 40
+const EDGE_SCROLL_STEP = 14
+
+/**
+ * While a tab is dragged near either end of the strip, scroll the strip that way, so a tab can
+ * reach positions out of view. (Drag constraints are not used: framer re-applies them on every
+ * layout pass to all tabs, which piled scrolled-out tabs on top of each other at the edge.)
+ */
+function scrollStripNearEdge(
+  strip: React.RefObject<HTMLDivElement | null> | null,
+  event: MouseEvent | TouchEvent | PointerEvent
+): void {
+  const box = strip?.current
+  if (!box || !('clientX' in event)) return
+  const { left, right } = box.getBoundingClientRect()
+  if (event.clientX > right - EDGE_SCROLL_ZONE) box.scrollLeft += EDGE_SCROLL_STEP
+  else if (event.clientX < left + EDGE_SCROLL_ZONE) box.scrollLeft -= EDGE_SCROLL_STEP
+}
+
 function startTabDrag(e: React.PointerEvent, controls: ReturnType<typeof useDragControls>): void {
   if (e.button !== 0) return
   if ((e.target as HTMLElement).closest('.ml-resource-tab-action')) return
@@ -518,6 +546,7 @@ function VirtualTabItem({
   const { t } = useTranslation()
   const showIcons = useDisplaySettingsStore((s) => s.showResourceTabIcons)
   const dragControls = useDragControls()
+  const dragBounds = useContext(TabDragBoundsContext)
   const label = t(`resourceNav.virtual.${page}`, { defaultValue: VIRTUAL_PAGE_LABELS[page] })
   const menu =
     contextActions && isSplittableVirtualPage(page)
@@ -529,8 +558,10 @@ function VirtualTabItem({
   const item = (
     <Reorder.Item
       value={id}
+      data-tab-id={id}
       dragListener={false}
       dragControls={dragControls}
+      onDrag={(event) => scrollStripNearEdge(dragBounds, event)}
       layout="position"
       transition={{ layout: { duration: motionTokens.normal, ease: 'easeOut' } }}
       role="tab"
@@ -601,6 +632,94 @@ function VirtualTabItem({
   )
 }
 
+interface TabOverflowMenuProps {
+  /** The strip element itself (not a ref), so listeners move with it if it is ever replaced. */
+  strip: HTMLDivElement | null
+  /** Changes whenever the set or order of tabs does, so hidden tabs are measured again. */
+  tabsKey: string
+  isClosable: (id: string) => boolean
+  onPick: (id: string) => void
+  onCloseTab: (id: string) => void
+}
+
+/**
+ * Lists the tabs scrolled out of view. Hidden is measured from the strip itself, so the menu
+ * follows window size, toolbar width, scrolling and reordering without counting tab widths.
+ */
+function TabOverflowMenu({ strip, tabsKey, isClosable, onPick, onCloseTab }: TabOverflowMenuProps): React.JSX.Element | null {
+  const { t } = useTranslation()
+  const [hidden, setHidden] = useState<Array<{ id: string; label: string }>>([])
+
+  useEffect(() => {
+    const box = strip
+    if (!box) return
+    // Measured straight away: ResizeObserver already runs once per frame, and a strip has few tabs.
+    const measure = (): void => {
+      const bounds = box.getBoundingClientRect()
+      // A strip that is not shown (another cluster's tab kept alive) has no geometry to measure.
+      const next = bounds.width === 0 ? [] : Array.from(box.querySelectorAll<HTMLElement>('[data-tab-id]'))
+        .filter((tab) => {
+          const r = tab.getBoundingClientRect()
+          return r.left < bounds.left - 1 || r.right > bounds.right + 1
+        })
+        .map((tab) => ({
+          id: tab.dataset.tabId as string,
+          label: (tab.querySelector('.ml-resource-tab-label') ?? tab).textContent?.trim() ?? ''
+        }))
+      setHidden((prev) =>
+        prev.length === next.length && prev.every((p, i) => p.id === next[i].id && p.label === next[i].label) ? prev : next
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    box.addEventListener('scroll', measure, { passive: true })
+    return () => {
+      observer.disconnect()
+      box.removeEventListener('scroll', measure)
+    }
+  }, [strip, tabsKey])
+
+  if (hidden.length === 0) return null
+  const label = t('resourceNav.moreTabs', { count: hidden.length })
+  return (
+    <Dropdown
+      trigger={['click']}
+      placement="bottomRight"
+      menu={{
+        items: hidden.map((tab) => ({
+          key: tab.id,
+          label: (
+            <span className="ml-resource-tab-overflow__row">
+              <span className="ml-resource-tab-overflow__name">{tab.label}</span>
+              {isClosable(tab.id) ? (
+                <button
+                  type="button"
+                  className="ml-icon-btn ml-resource-tab-overflow__close"
+                  aria-label={t('resourceNav.closeTab')}
+                  title={t('resourceNav.closeTab')}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onCloseTab(tab.id)
+                  }}
+                >
+                  <Icon icon={X} variant="micro" />
+                </button>
+              ) : null}
+            </span>
+          )
+        })),
+        onClick: ({ key }) => onPick(key)
+      }}
+    >
+      <button type="button" className="ml-resource-tab-bar__overflow" aria-label={label} title={label}>
+        <span className="ml-resource-tab-bar__overflow-count">{hidden.length}</span>
+        <Icon icon={ChevronDown} variant="micro" />
+      </button>
+    </Dropdown>
+  )
+}
+
 export function ResourceKindTabBar({
   orderedKinds,
   pinnedKinds,
@@ -619,6 +738,7 @@ export function ResourceKindTabBar({
   onClose,
   contextActions,
   extra,
+  toolbarSlotRef,
   className
 }: ResourceKindTabBarProps): React.JSX.Element {
   const pinnedIds = useMemo(
@@ -634,6 +754,46 @@ export function ResourceKindTabBar({
     return mergeTabOrder(openIds, tabOrder)
   }, [openVirtualPages, orderedKinds, pinnedKinds, tabOrder])
   const kindActive = activeVirtualPage == null ? activeKind : null
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [stripEl, setStripEl] = useState<HTMLDivElement | null>(null)
+  const setStrip = useCallback((el: HTMLDivElement | null) => {
+    scrollRef.current = el
+    setStripEl(el)
+  }, [])
+  const tabsKey = [...pinnedIds, ...mergedIds].join('|')
+  const activeId =
+    activeVirtualPage != null ? virtualTabId(activeVirtualPage) : activeKind ? kindTabId(activeKind) : null
+
+  // Bring the selected tab into view (chosen from the overflow menu, the sidebar or a shortcut).
+  useEffect(() => {
+    const box = scrollRef.current
+    if (!box || !activeId) return
+    const tab = box.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(activeId)}"]`)
+    if (!tab) return
+    const b = box.getBoundingClientRect()
+    const r = tab.getBoundingClientRect()
+    if (r.left < b.left) box.scrollBy({ left: r.left - b.left - 8, behavior: 'smooth' })
+    else if (r.right > b.right) box.scrollBy({ left: r.right - b.right + 8, behavior: 'smooth' })
+  }, [activeId, tabsKey])
+
+  const pickTab = useCallback(
+    (id: string) => {
+      if (id.startsWith('virtual:')) onSelectVirtualPage?.(id.slice('virtual:'.length) as VirtualPageKey)
+      else onSelectKind(id.slice('kind:'.length) as ResourceKind)
+    },
+    [onSelectKind, onSelectVirtualPage]
+  )
+  const closeTab = useCallback(
+    (id: string) => {
+      if (id.startsWith('virtual:')) onCloseVirtualPage?.(id.slice('virtual:'.length) as VirtualPageKey)
+      else onClose(id.slice('kind:'.length) as ResourceKind)
+    },
+    [onClose, onCloseVirtualPage]
+  )
+  const isClosable = useCallback(
+    (id: string) => !id.startsWith('kind:') || !pinnedKinds.includes(id.slice('kind:'.length) as ResourceKind),
+    [pinnedKinds]
+  )
 
   return (
     <Dropdown
@@ -649,12 +809,21 @@ export function ResourceKindTabBar({
       destroyOnHidden
     >
       <div
-        className={`ml-resource-tab-bar${className ? ` ${className}` : ''}`}
-        role="tablist"
-        onKeyDown={handleTabListKeyDown}
+        className={`ml-resource-tab-bar${toolbarSlotRef ? ' ml-resource-tab-bar--merged' : ''}${className ? ` ${className}` : ''}`}
       >
         <div className="ml-resource-tab-bar__inner">
-          <div className="ml-resource-tab-bar__scroll">
+          {/* Only the tabs are the tablist; the page toolbar drawn beside them is not part of it. */}
+          <TabDragBoundsContext.Provider value={scrollRef}>
+          <div
+            ref={setStrip}
+            className="ml-resource-tab-bar__scroll"
+            role="tablist"
+            onKeyDown={handleTabListKeyDown}
+            // A mouse wheel scrolls the strip sideways; trackpads already send deltaX.
+            onWheel={(e) => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
+            }}
+          >
             {pinnedIds.length > 0 ? (
               <>
                 <TabReorderGroup
@@ -693,6 +862,15 @@ export function ResourceKindTabBar({
               />
             ) : null}
           </div>
+          </TabDragBoundsContext.Provider>
+          <TabOverflowMenu
+            strip={stripEl}
+            tabsKey={tabsKey}
+            isClosable={isClosable}
+            onPick={pickTab}
+            onCloseTab={closeTab}
+          />
+          {toolbarSlotRef ? <div className="ml-resource-tab-bar__toolbar" ref={toolbarSlotRef} /> : null}
           {extra ? <div className="ml-resource-tab-bar__extra">{extra}</div> : null}
         </div>
       </div>

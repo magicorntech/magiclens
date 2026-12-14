@@ -15,6 +15,18 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: Record<string, WhatsNewEntry> = {
+  '0.1.38': {
+    title: 'Tidier tabs, split views, and grouped notifications',
+    items: [
+      'Notifications are grouped by cluster, with search and filters for errors, warnings, and Sparks reminders. Dismiss one, or a whole cluster at once.',
+      'Resource tabs share one row with the namespace, search, and actions. Tabs that do not fit open from a menu, and the strip scrolls with the mouse wheel.',
+      'In split view each pane keeps its own menu and shows its cluster name, and its toolbar and detail panel fit the pane.',
+      'The namespace list opens as wide as its button.',
+      'Molly’s panel grows only up to the top bar’s divider.',
+      'On Nodes, the 85% line stays still and nodes named by IP show their full address.',
+      'Cloud provider logos on the Clusters page show at the right size on macOS, and the top bar actions stay on the right on every page.'
+    ]
+  },
   '0.1.37': {
     title: 'Steadier connections, reliable updates, and a refreshed look',
     items: [

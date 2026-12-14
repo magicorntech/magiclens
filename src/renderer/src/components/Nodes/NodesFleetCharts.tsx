@@ -120,6 +120,9 @@ function pct(used: number | undefined, total: number): number | undefined {
 }
 
 function shortName(name: string): string {
+  // Nodes named by IP (10.170.40.138) keep the whole address: the first label alone would be
+  // "10" for every node, collapsing the legend and tooltip into one name.
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(name)) return name
   const head = name.split('.')[0]
   return head.length <= 18 ? head : `…${head.slice(-16)}`
 }
@@ -460,30 +463,38 @@ function UtilizationChart({
       },
       xAxis: { ...categoryAxis(theme), data: metrics.map((m) => m.label), axisLabel: { ...categoryAxis(theme).axisLabel, color: theme.text, fontSize: 11 } },
       yAxis: { ...valueAxis(theme), min: 0, max: 100, axisLabel: { ...valueAxis(theme).axisLabel, formatter: '{value}%' } },
-      series: ordered.map((row, i) => ({
-        type: 'bar' as const,
-        id: row.name,
-        name: shortName(row.name),
-        data: metrics.map((m) => row[m.key] ?? null),
-        color: colors.get(row.name),
-        barMaxWidth: 18,
-        barGap: '25%',
-        barCategoryGap: '30%',
-        itemStyle: { borderRadius: [4, 4, 0, 0] as [number, number, number, number] },
-        emphasis: { focus: 'series' as const },
-        // Threshold where a node is worth a look; drawn once, in the warning tone.
-        ...(i === 0
-          ? {
-              markLine: {
-                silent: true,
-                symbol: 'none',
-                label: { show: true, position: 'end' as const, formatter: `${HOT}%`, color: theme.textMuted, fontSize: 10 },
-                lineStyle: { color: theme.status.warning, type: 'dashed' as const, width: 1, opacity: 0.7 },
-                data: [{ yAxis: HOT }]
-              }
-            }
-          : {})
-      }))
+      series: [
+        ...ordered.map((row) => ({
+          type: 'bar' as const,
+          id: row.name,
+          name: shortName(row.name),
+          data: metrics.map((m) => row[m.key] ?? null),
+          color: colors.get(row.name),
+          barMaxWidth: 18,
+          barGap: '25%',
+          barCategoryGap: '30%',
+          itemStyle: { borderRadius: [4, 4, 0, 0] as [number, number, number, number] },
+          emphasis: { focus: 'series' as const }
+        })),
+        // Threshold where a node is worth a look, in the warning tone. It sits on its own empty
+        // series, not on the first node's bars: which node comes first changes as the busiest
+        // nodes change, and the line was drawn in again (animated) on every refresh.
+        {
+          type: 'line' as const,
+          id: 'hot-threshold',
+          data: [],
+          silent: true,
+          tooltip: { show: false },
+          markLine: {
+            silent: true,
+            animation: false,
+            symbol: 'none',
+            label: { show: true, position: 'end' as const, formatter: `${HOT}%`, color: theme.textMuted, fontSize: 10 },
+            lineStyle: { color: theme.status.warning, type: 'dashed' as const, width: 1, opacity: 0.7 },
+            data: [{ yAxis: HOT }]
+          }
+        }
+      ]
     }
   }, [rows, colors, theme, t])
 

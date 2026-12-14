@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Input, Splitter } from 'antd'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { Icon } from '../ui/Icon'
@@ -115,10 +115,27 @@ export function ResourceTable({
   const isHpaKind = kind === 'HorizontalPodAutoscalers'
   const isPvcsKind = kind === 'PersistentVolumeClaims'
   const isSecretsKind = kind === 'Secrets'
-  const detailInSidebar = resourceDetailPlacement === 'right' && canUseSplitLayouts(layoutMode)
+  // Width of the area this table lives in (the whole workspace, or one split pane). The side
+  // detail panel needs room for both its minimum and the list's; below that it opens as a drawer.
+  const [areaWidth, setAreaWidth] = useState<number | null>(null)
+  const areaObserver = useRef<ResizeObserver | null>(null)
+  const pageRef = useCallback((el: HTMLDivElement | null) => {
+    areaObserver.current?.disconnect()
+    areaObserver.current = null
+    const area = el?.closest('.ml-split-pane-body, .resource-kind-tabs-content') ?? el?.parentElement
+    if (!area) return
+    const observer = new ResizeObserver(([entry]) => setAreaWidth(Math.round(entry.contentRect.width)))
+    observer.observe(area)
+    areaObserver.current = observer
+  }, [])
+  useEffect(() => () => areaObserver.current?.disconnect(), [])
+  const roomForSidePanel =
+    areaWidth == null || areaWidth >= RESOURCE_TABLE_LIST_MIN_PX + RESOURCE_TABLE_DETAIL_MIN_PX + 16
+  const detailInSidebar =
+    resourceDetailPlacement === 'right' && canUseSplitLayouts(layoutMode) && roomForSidePanel
   const detailInDrawer =
     resourceDetailPlacement === 'drawer' ||
-    (resourceDetailPlacement === 'right' && !canUseSplitLayouts(layoutMode))
+    (resourceDetailPlacement === 'right' && (!canUseSplitLayouts(layoutMode) || !roomForSidePanel))
   const detailInBottom = resourceDetailPlacement === 'bottom'
   const listQueryKey = useMemo(
     () => ['resource-list', clusterId, kindNeedsNamespace ? namespace : 'ALL', kind],
@@ -702,7 +719,7 @@ export function ResourceTable({
   if (data && 'error' in data) return <ErrorState message={data.error} onRetry={refetch} />
 
   const listPanel = (
-      <div className={`ml-resource-page${isNodesKind ? ' ml-resource-page--nodes' : ''}`}>
+      <div ref={pageRef} className={`ml-resource-page${isNodesKind ? ' ml-resource-page--nodes' : ''}`}>
       {isPodsKind ? (
         <PodUsagePublisher clusterId={clusterId} namespace={namespace} isActive={isActive} />
       ) : null}
