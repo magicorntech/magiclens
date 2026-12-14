@@ -5,7 +5,8 @@
  * its colors are native, so every theme change has to be pushed to the main process.
  * macOS needs nothing here: the traffic lights sit on the strip and follow the system.
  */
-const platform = navigator.platform.toLowerCase()
+// Node 20 (CI tests) has no global navigator; the renderer always does.
+const platform = typeof navigator === 'undefined' ? '' : navigator.platform.toLowerCase()
 export const PLATFORM_CLASS = platform.includes('mac')
   ? 'ml-platform-mac'
   : platform.includes('win')
