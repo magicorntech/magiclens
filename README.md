@@ -6,7 +6,7 @@
 
 **Kubernetes, without the noise.**
 
-A native desktop for macOS, Windows, and Linux — every cluster in one calm window, with a built-in VPN, **Molly** (a read-only AI assistant) and **Sparks** (linked runbook notes).
+A native desktop for macOS, Windows, and Linux — every cluster in one calm window, with **Molly** (a read-only AI assistant) and **Sparks** (linked runbook notes).
 
 <br>
 
@@ -56,7 +56,7 @@ macOS builds are Developer ID signed and notarized. Windows installers are Authe
 1. Open MagicLens and add a kubeconfig (file or folder). The default scan path is `~/.kube`; you can point it at any file or directory.
 2. Connect a cluster and open it as a tab.
 3. Use the sidebar — Nodes, Workloads, Storage, Helm, Argo CD, Visualizer, Timeline, and the rest of the cluster.
-4. Optional: link a VPN profile to a cluster, add a model key for Molly, and open Sparks for your runbooks.
+4. Optional: add a model key for Molly and open Sparks for your runbooks.
 
 ---
 
@@ -66,7 +66,6 @@ macOS builds are Developer ID signed and notarized. Windows installers are Authe
 - **Multi-cluster, one window** — Several contexts as tabs. Workspaces with names, logos, and accents. Split view for staging vs production. Cloud provider logos (AWS, GCP, Azure, Huawei) when the kubeconfig gives them away.
 - **Operate, don’t just watch** — Scale, restart, roll back, change images, exec, tail logs, forward ports, sync Argo apps, install or roll back Helm — from the same UI.
 - **See the shape of the cluster** — Nodes overview, Visualizer map, Topology graph, and an event Timeline sit next to the live tables.
-- **Private networks, built in** — OpenVPN, Pritunl and WireGuard profiles live next to the clusters that need them, with PIN + MFA and live traffic.
 - **Ask, don’t type commands** — Molly reads the cluster for you and answers with charts, tables and recommendations. She is read-only by design.
 - **Notes next to the cluster** — Sparks keeps Markdown runbooks, links them in a graph and attaches them to the resource they describe.
 
@@ -90,7 +89,7 @@ Every cluster has its own **Edit Cluster** sheet — search the sections, then s
 
 **General.** Read-only identity from the kubeconfig: context, API server, Kubernetes version, cluster id, connection status, last opened. Then tags, environment (`dev` / `staging` / `prod`), and free-text notes.
 
-**Proxy.** Optional HTTP/HTTPS proxy for API traffic, no-proxy hosts, basic auth, and failover to an alternate endpoint. Link a VPN profile so opening the cluster tab can bring the tunnel up; PIN and MFA stay on that profile.
+**Proxy.** Optional HTTP/HTTPS proxy for API traffic, no-proxy hosts, basic auth, and failover to an alternate endpoint.
 
 **Terminal.** Default shell, working directory, default namespace, sync `KUBECONFIG` / context on open, history, auto-complete, RBAC hints, multi-tab, extra `KEY=value` environment.
 
@@ -509,38 +508,6 @@ Every note can attach to **global**, a **workspace**, a **cluster**, or a **reso
 
 ---
 
-## VPN
-
-MagicLens has its own VPN client. Keep **OpenVPN**, **Pritunl** and **WireGuard** profiles next to the clusters that need them and connect with one click. An animated map walks you through the tunnel — MagicLens, tunnel interface, VPN server, private network — with live download and upload rates and a health checklist.
-
-- **Link a profile to a cluster.** Opening the cluster brings its tunnel up; a badge in the sidebar shows when it is connected.
-- **PIN and MFA** are asked for in a small dialog for profiles that need them. The PIN is remembered on this device for a few hours.
-- **Several tunnels at once.** Connect a bastion and a corporate gateway together and switch which one is in focus; disconnect one without touching the others.
-- **Tools handled for you.** MagicLens can install or repair the OpenVPN Community CLI and WireGuard helpers (macOS uses Homebrew; OpenVPN Connect is not supported).
-- **Safe by default.** Profile configs are stored encrypted by your operating system, and tunnels MagicLens opened are closed when you quit.
-
-<p align="center">
-  <img src="docs/screenshots/readme/feat-vpn-profiles.jpg" alt="VPN profiles" width="920">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/readme/feat-vpn-connected.jpg" alt="A WireGuard tunnel connected, with live traffic" width="920">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/readme/feat-vpn-mfa.jpg" alt="A profile that needs a PIN and an MFA code" width="920">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/readme/feat-vpn-multi.jpg" alt="Two tunnels connected at once" width="920">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/readme/feat-vpn-badge.jpg" alt="VPN badges beside linked clusters" width="920">
-</p>
-
----
-
 ## Appearance & settings
 
 Light, dark, or system theme, with 19 built-in themes: 11 light (Cloud, Slate, Arctic, Contrast, Dune, Lavender, Peach, Mint, Sky, Rose, Butter) and 8 dark (Midnight, Graphite, Onyx, Forest, Ocean, Dusk, Plum, Espresso). Pages, panels and table rows read as separate layers, and status colours mean the same thing in every theme. A custom theme keeps exactly the colours you pick; the editor points out what is hard to read and previews a fix before you apply it. UI fonts include Inter, Manrope, Plus Jakarta Sans, Outfit, and Sora.
@@ -557,7 +524,7 @@ Light, dark, or system theme, with 19 built-in themes: 11 light (Cloud, Slate, A
 
 Resource detail: right drawer, split panel, or bottom tab. Optional blur behind the drawer. Sidebar can hide Favorites or Workspaces. Language: English, Türkçe, Deutsch, Français, 日本語, 한국어, 中文.
 
-App shortcuts cover search, split view, clusters, VPN, sidebar, and settings. Each workspace can have its own shortcut.
+App shortcuts cover search, split view, clusters, sidebar, and settings. Each workspace can have its own shortcut.
 
 <p align="center">
   <img src="docs/screenshots/magiclens-settings-theme.png" alt="MagicLens theme mode" width="920">
@@ -610,7 +577,6 @@ A menu-bar icon opens a live panel for the clusters you pin. Each card can show 
 | A kubeconfig on disk | Cluster access |
 | metrics-server | Live CPU / memory on nodes and pods |
 | Prometheus *(optional)* | History, node disks, PVC fullness (`kubelet_volume_stats_*`) |
-| OpenVPN Community CLI or WireGuard *(optional)* | PIN + MFA tunnels — OpenVPN Connect is not supported |
 | Ollama, or an OpenAI / Claude / Gemini key *(optional)* | Molly, the read-only assistant |
 
 UI languages: English, Türkçe, Deutsch, Français, 日本語, 한국어, 中文.
