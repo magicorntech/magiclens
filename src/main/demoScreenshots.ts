@@ -17,7 +17,7 @@ import { app, screen, type BrowserWindow, type NativeImage } from 'electron'
  * their `shot` steps without recording, so it needs no ffmpeg), MAGICLENS_SCENES=tour,molly (filter),
  * MAGICLENS_VARIANT=light|dark (White on white / Black on black; dark output gets a -dark suffix),
  * MAGICLENS_FFMPEG=/path/to/ffmpeg (required for video),
- * MAGICLENS_README_DIR=docs/screenshots/readme (also save every still there as a 1600x900 JPEG, the
+ * MAGICLENS_README_DIR=docs/screenshots/readme (also save every still there as a 2560x1440 JPEG, the
  * size the README uses).
  */
 
@@ -497,7 +497,11 @@ class Recorder {
         '-f', 'rawvideo', '-pix_fmt', 'bgra', '-s', `${width}x${height}`,
         '-use_wallclock_as_timestamps', '1', '-i', 'pipe:0',
         '-vf', `fps=${FPS},format=yuv420p`,
-        '-c:v', 'hevc_videotoolbox', '-b:v', '90M', '-tag:v', 'hvc1', '-an', this.out
+        // VideoToolbox is macOS-only; elsewhere a fast near-lossless x264 keeps up with 4K frames.
+        ...(process.platform === 'darwin'
+          ? ['-c:v', 'hevc_videotoolbox', '-b:v', '90M', '-tag:v', 'hvc1']
+          : ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12']),
+        '-an', this.out
       ],
       { stdio: ['pipe', 'inherit', 'inherit'] }
     )
@@ -506,8 +510,11 @@ class Recorder {
     this.window.webContents.beginFrameSubscription(false, (image: NativeImage) => {
       const now = Date.now()
       if (!this.ready || now - this.last < 1000 / FPS - 4) return
+      // ffmpeg reads fixed-size raw frames: one frame of another size would shear every frame after it.
+      const size = image.getSize()
+      const frame = size.width === width && size.height === height ? image : image.resize({ width, height, quality: 'good' })
       this.last = now
-      const ok = this.ff?.stdin?.write(image.toBitmap())
+      const ok = this.ff?.stdin?.write(frame.toBitmap())
       if (ok === false) this.ready = false
     })
   }
@@ -643,7 +650,7 @@ async function saveStill(image: NativeImage, dest: string, name: string): Promis
   const readme = process.env.MAGICLENS_README_DIR
   if (!readme) return
   await mkdir(readme, { recursive: true })
-  const small = image.resize({ width: 1600, height: 900, quality: 'best' })
+  const small = image.resize({ width: 2560, height: 1440, quality: 'best' })
   await writeFile(join(readme, `${name}.jpg`), small.toJPEG(86))
 }
 
