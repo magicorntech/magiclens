@@ -160,11 +160,21 @@ Workspaces group clusters the way your org actually works — production vs labs
 
 ---
 
-## Nodes overview
+## Nodes & overviews
 
-The Nodes page is a fleet dashboard, not only a table. Kubelet versions, roles, ready / not-ready counts, CPU and memory capacity vs usage, pod capacity, and hotspots (highest CPU, highest memory, newest and oldest nodes, restart leaders) sit above the node list.
+The Nodes page is a fleet dashboard, not only a table. Fleet health, capacity against allocatable, a node map, utilization by node, pod status, quick insights and top consumers sit above the node list. One not-ready node turns the health strip to Degraded so you see it before you scroll.
 
-You can hide or reorder those sections and switch them between full and half width. One not-ready node turns the health strip to Degraded so you see it before you scroll.
+Every part is a widget: drag it by its handle to move it, drag its right edge to resize it, hide what you do not need and add it back later. **Reset layout** returns to the default, and the page remembers your layout.
+
+<p align="center">
+  <img src="docs/screenshots/readme/feat-nodes-dashboard.jpg" alt="Nodes dashboard: fleet health, capacity, node map, utilization and pod status" width="920">
+</p>
+
+The Workloads, Config, Network and Storage overviews work the same way and point at what needs attention: unhealthy workloads, replicas that are short, pods that keep restarting, failed jobs, disruption budgets that block drains, services without endpoints, unbound volumes and the fullest disks.
+
+<p align="center">
+  <img src="docs/screenshots/readme/workloads-overview.jpg" alt="Workloads overview: health, kinds, pod phases, problem workloads and restarts" width="920">
+</p>
 
 <p align="center">
   <img src="docs/screenshots/readme/feat-nodes-inspector.jpg" alt="Node inspector with conditions and pods" width="920">
@@ -533,16 +543,17 @@ MagicLens has its own VPN client. Keep **OpenVPN**, **Pritunl** and **WireGuard*
 
 ## Appearance & settings
 
-Light, dark, or system theme. Built-in accents (White, Black, Violet, Ocean, Forest, Sunset, Coral, Slate and more) plus named custom colours. UI fonts include Inter, Manrope, Plus Jakarta Sans, Outfit, and Sora.
+Light, dark, or system theme, with 19 built-in themes: 11 light (Cloud, Slate, Arctic, Contrast, Dune, Lavender, Peach, Mint, Sky, Rose, Butter) and 8 dark (Midnight, Graphite, Onyx, Forest, Ocean, Dusk, Plum, Espresso). Pages, panels and table rows read as separate layers, and status colours mean the same thing in every theme. A custom theme keeps exactly the colours you pick; the editor points out what is hard to read and previews a fix before you apply it. UI fonts include Inter, Manrope, Plus Jakarta Sans, Outfit, and Sora.
 
 <p align="center">
   <img src="docs/screenshots/readme/themes.gif" alt="Switching between colour themes" width="920">
 </p>
 
-| Violet | Ocean | Forest | Sunset |
+| Cloud | Lavender | Sky | Peach |
 | --- | --- | --- | --- |
-| <img src="docs/screenshots/readme/theme-violet-light.jpg" width="220"> | <img src="docs/screenshots/readme/theme-ocean-light.jpg" width="220"> | <img src="docs/screenshots/readme/theme-forest-light.jpg" width="220"> | <img src="docs/screenshots/readme/theme-sunset-light.jpg" width="220"> |
-| <img src="docs/screenshots/readme/theme-violet-dark.jpg" width="220"> | <img src="docs/screenshots/readme/theme-ocean-dark.jpg" width="220"> | <img src="docs/screenshots/readme/theme-forest-dark.jpg" width="220"> | <img src="docs/screenshots/readme/theme-sunset-dark.jpg" width="220"> |
+| <img src="docs/screenshots/readme/theme-cloud.jpg" width="220" alt="Cloud theme"> | <img src="docs/screenshots/readme/theme-lavender.jpg" width="220" alt="Lavender theme"> | <img src="docs/screenshots/readme/theme-sky.jpg" width="220" alt="Sky theme"> | <img src="docs/screenshots/readme/theme-peach.jpg" width="220" alt="Peach theme"> |
+| **Midnight** | **Ocean** | **Forest** | **Plum** |
+| <img src="docs/screenshots/readme/theme-midnight.jpg" width="220" alt="Midnight theme"> | <img src="docs/screenshots/readme/theme-ocean.jpg" width="220" alt="Ocean theme"> | <img src="docs/screenshots/readme/theme-forest.jpg" width="220" alt="Forest theme"> | <img src="docs/screenshots/readme/theme-plum.jpg" width="220" alt="Plum theme"> |
 
 Resource detail: right drawer, split panel, or bottom tab. Optional blur behind the drawer. Sidebar can hide Favorites or Workspaces. Language: English, Türkçe, Deutsch, Français, 日本語, 한국어, 中文.
 
@@ -553,7 +564,7 @@ App shortcuts cover search, split view, clusters, VPN, sidebar, and settings. Ea
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/magiclens-settings-colors.png" alt="MagicLens accent colors" width="920">
+  <img src="docs/screenshots/magiclens-settings-colors.png" alt="MagicLens appearance settings with light and dark theme groups" width="920">
 </p>
 
 <p align="center">
