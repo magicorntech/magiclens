@@ -263,7 +263,7 @@ Exec is an interactive shell inside the container — stdin, resize, and a recon
 Local terminals inherit that cluster’s kubeconfig context, default namespace, and optional extra environment. A YAML scratch editor sits next to the terminal so you can draft a manifest without opening another app. The Terminal / YAML dock can sit at the bottom, right, or left. A quick-actions balloon (terminal, blank YAML, new Spark) parks on a corner — or drag it anywhere.
 
 <p align="center">
-  <img src="docs/screenshots/magiclens-exec.png" alt="MagicLens pod exec" width="920">
+  <img src="docs/screenshots/readme/feat-pod-exec.jpg" alt="MagicLens pod exec" width="920">
 </p>
 
 ---
@@ -277,15 +277,15 @@ Open a claim for a Metrics tab: used / capacity / free, a fullness bar, volume f
 Live CPU and memory on nodes and pods come from metrics-server. Historical charts, disk fullness, and node pressure need Prometheus — auto-discovered through the API-server Service proxy, or a URL on the cluster. If Prometheus is missing, live metrics still work; history stays empty.
 
 <p align="center">
-  <img src="docs/screenshots/magiclens-storage.png" alt="MagicLens PersistentVolumeClaims" width="920">
+  <img src="docs/screenshots/readme/feat-pvcs.jpg" alt="MagicLens PersistentVolumeClaims" width="920">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/magiclens-pvc-metrics.png" alt="MagicLens PVC usage metrics" width="920">
+  <img src="docs/screenshots/readme/feat-pvc-metrics.jpg" alt="MagicLens PVC usage metrics" width="920">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/magiclens-metrics.png" alt="MagicLens pod CPU and memory metrics" width="920">
+  <img src="docs/screenshots/readme/feat-pod-metrics.jpg" alt="MagicLens pod CPU and memory metrics" width="920">
 </p>
 
 ---
