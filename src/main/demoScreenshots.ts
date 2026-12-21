@@ -13,9 +13,12 @@ import { app, screen, type BrowserWindow, type NativeImage } from 'electron'
  *   video/<scene>[-dark].mov  4K real-time recordings (hardware HEVC), no cursor
  * `scripts/encode-demo-media.mjs` turns those into AVIF / AV1 / H.264 for the website.
  *
- * Knobs: MAGICLENS_CAPTURE=stills|themes|video|all (default all), MAGICLENS_SCENES=tour,molly (filter),
+ * Knobs: MAGICLENS_CAPTURE=stills|themes|scenes|video|all (default all; `scenes` runs the scenes for
+ * their `shot` steps without recording, so it needs no ffmpeg), MAGICLENS_SCENES=tour,molly (filter),
  * MAGICLENS_VARIANT=light|dark (White on white / Black on black; dark output gets a -dark suffix),
- * MAGICLENS_FFMPEG=/path/to/ffmpeg (required for video).
+ * MAGICLENS_FFMPEG=/path/to/ffmpeg (required for video),
+ * MAGICLENS_README_DIR=docs/screenshots/readme (also save every still there as a 1600x900 JPEG, the
+ * size the README uses).
  */
 
 const WIDTH = 1920
@@ -34,11 +37,13 @@ const VARIANT = process.env.MAGICLENS_VARIANT === 'dark' ? 'dark' : 'light'
 const SUFFIX = VARIANT === 'dark' ? '-dark' : ''
 
 // ---------------------------------------------------------------------------------------------
-// Stills (no Overview pages anywhere: tables, details, graphs and web UIs only)
+// Stills: tables, details, graphs and web UIs, plus the Nodes and Workloads dashboards
 // ---------------------------------------------------------------------------------------------
 
 const PAGES: Array<{ name: string; target: string }> = [
   { name: 'pods', target: 'Pods' },
+  { name: 'nodes', target: 'Nodes' },
+  { name: 'workloads-overview', target: 'workloadsOverview' },
   { name: 'deployments', target: 'Deployments' },
   { name: 'services', target: 'Services' },
   { name: 'ingresses', target: 'Ingresses' },
@@ -52,15 +57,23 @@ const PAGES: Array<{ name: string; target: string }> = [
   { name: 'prometheus', target: 'appPrometheus' }
 ]
 
-const THEME_IDS = ['white', 'black', 'violet', 'ocean', 'forest', 'sunset']
+/** Presets in the README / website theme gallery: each preset is light or dark, not both. */
+const THEME_GALLERY: Array<[string, 'light' | 'dark']> = [
+  ['cloud', 'light'],
+  ['lavender', 'light'],
+  ['sky', 'light'],
+  ['peach', 'light'],
+  ['midnight', 'dark'],
+  ['ocean', 'dark'],
+  ['forest', 'dark'],
+  ['plum', 'dark']
+]
 
-/** Same pages in every colour scheme, light and dark — feeds the website theme gallery. */
-const THEME_STILLS = THEME_IDS.flatMap((id) =>
-  (['light', 'dark'] as const).flatMap((mode) => [
-    { file: `theme-${id}-${mode}.png`, target: `theme:${id}:${mode}:Pods` },
-    { file: `theme-${id}-${mode}-topology.png`, target: `theme:${id}:${mode}:topology` }
-  ])
-)
+/** Same pages in each gallery preset. */
+const THEME_STILLS = THEME_GALLERY.flatMap(([id, mode]) => [
+  { file: `theme-${id}.png`, target: `theme:${id}:${mode}:Pods` },
+  { file: `theme-${id}-topology.png`, target: `theme:${id}:${mode}:topology` }
+])
 
 const STILLS = PAGES.map((p) => ({ file: `${p.name}${SUFFIX}.png`, target: p.target }))
 
@@ -93,28 +106,26 @@ const NAV = '.ml-resource-nav-item-label'
 const GROUP = '.ml-resource-nav-group-head'
 const DTAB = '.ant-tabs-tab-btn'
 const ROW = 'td'
-const SWATCH = '.ml-settings-swatch'
 
 const THEME_CYCLE: Array<[string, 'light' | 'dark']> = [
-  ['white', 'light'],
-  ['black', 'dark'],
-  ['violet', 'light'],
-  ['violet', 'dark'],
-  ['ocean', 'light'],
+  ['cloud', 'light'],
+  ['midnight', 'dark'],
+  ['lavender', 'light'],
   ['ocean', 'dark'],
-  ['forest', 'light'],
-  ['sunset', 'dark'],
+  ['sky', 'light'],
+  ['forest', 'dark'],
+  ['peach', 'light'],
+  ['plum', 'dark'],
+  ['mint', 'light'],
+  ['graphite', 'dark'],
   ['rose', 'light'],
-  ['slate', 'dark'],
-  ['nebula', 'dark'],
-  ['moonprism', 'light']
+  ['dusk', 'dark']
 ]
 
 const SCENES: Record<string, Step[]> = {
   // Everything is one click away: pages, groups and five clusters, at the pace of someone who knows the app.
   tour: [
-    { cmd: 'resetTabs:', wait: 400 },
-    { page: 'Pods', wait: 1200 },
+    { cmd: 'resetTabs:Pods', wait: 1200 },
     { page: 'Deployments', wait: 1100 },
     { page: 'topology', wait: 1900 },
     { page: 'visualizer', wait: 1900 },
@@ -141,8 +152,7 @@ const SCENES: Record<string, Step[]> = {
 
   // Two clusters in one window, each pane with its own menu.
   'split-clusters': [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Pods', wait: 1800 },
+    { cmd: 'resetTabs:Pods', wait: 1800 },
     { click: 'Split screen', wait: 2200 },
     { click: 'Topology', sel: NAV, nth: 0, wait: 2200 },
     { click: 'Pods', sel: NAV, nth: 1, wait: 1800 },
@@ -157,22 +167,19 @@ const SCENES: Record<string, Step[]> = {
 
   // Split inside one cluster: two resource windows next to each other.
   'split-inner': [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Pods', wait: 1500 },
-    { cmd: 'innerSplit:Pods,Deployments', wait: 2600 },
+    // The split button moves the active tab (the last one opened) into a pane on the right.
+    { cmd: 'resetTabs:Pods,Deployments', wait: 1800 },
+    { click: '', sel: '.ml-workspace-actions__btn--split', wait: 2600 },
     { shot: 'feat-split-inner' },
-    { click: 'storefront', sel: ROW, nth: 1, wait: 2200 },
-    { key: 'Escape', wait: 1000 },
-    { cmd: 'innerSplit:Deployments,Events', wait: 2600 },
+    { cmd: 'resetTabs:Deployments,Events', wait: 1800 },
+    { click: '', sel: '.ml-workspace-actions__btn--split', wait: 2600 },
     { shot: 'feat-split-inner-events' },
-    { cmd: 'innerSplit:Services,Pods', wait: 2600 },
-    { cmd: 'innerSplit:off', wait: 1800 }
+    { cmd: 'resetTabs:Pods', wait: 1800 }
   ],
 
   // Every collapsible part of the chrome: workspaces, favourites, resource groups, the menu, the sidebar.
   'sidebar-collapse': [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Pods', wait: 1800 },
+    { cmd: 'resetTabs:Pods', wait: 1800 },
     { click: 'Workloads', sel: GROUP, wait: 900 },
     { click: 'Config', sel: GROUP, wait: 900 },
     { click: 'Network', sel: GROUP, wait: 900 },
@@ -194,8 +201,7 @@ const SCENES: Record<string, Step[]> = {
 
   // Open a detail panel, drag its edge wider and narrower.
   'detail-resize': [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Deployments', wait: 2200 },
+    { cmd: 'resetTabs:Deployments', wait: 2200 },
     { click: 'checkout-api', sel: ROW, wait: 1800 },
     { drag: '', sel: '.ml-detail-resize-handle', dx: -560, wait: 1800 },
     { click: 'Pods', sel: DTAB, wait: 1600 },
@@ -207,21 +213,25 @@ const SCENES: Record<string, Step[]> = {
   'nodes-deep': [
     { cmd: 'resetTabs:', wait: 300 },
     { click: 'aurora-staging', wait: 900 },
-    { page: 'Nodes', wait: 1500 },
+    { cmd: 'resetTabs:Nodes', wait: 2500 },
+    { shot: 'feat-nodes-dashboard' },
     // Bring the node table to the top so the Nodes page shows the list, not its summary cards.
     { eval: `(() => { const t = document.querySelector('.ant-table-wrapper'); let p = t; while (p && p.scrollHeight <= p.clientHeight + 2) p = p.parentElement; if (!p) return false; p.scrollTop = t.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - 10; return true })()`, wait: 1200 },
     { shot: 'feat-nodes-table' },
     { click: 'aurora-pool-a-1', sel: ROW, wait: 2200 },
+    // The panel remembers its last tab; widen it so Metrics is not in the overflow menu.
+    { drag: '', sel: '.ml-detail-resize-handle', dx: -420, wait: 1200 },
+    { click: 'Overview', sel: DTAB, wait: 1600 },
     { shot: 'feat-nodes-inspector', wait: 600 },
     { click: 'Metrics', sel: DTAB, wait: 2200 },
     { shot: 'feat-nodes-metrics' },
+    { drag: '', sel: '.ml-detail-resize-handle', dx: 420, wait: 800 },
     { key: 'Escape', wait: 800 }
   ],
 
   // Deployments (prod): detail, scale dialog, pods, merged logs, events.
   'deployment-deep': [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Deployments', wait: 2200 },
+    { cmd: 'resetTabs:Deployments', wait: 2200 },
     { shot: 'feat-deployments-table' },
     { click: 'storefront', sel: ROW, wait: 2000 },
     { shot: 'feat-deployment-detail' },
@@ -240,11 +250,13 @@ const SCENES: Record<string, Step[]> = {
   'pods-deep': [
     { cmd: 'resetTabs:', wait: 300 },
     { click: 'aurora-test', wait: 900 },
-    { page: 'Pods', wait: 2200 },
+    { cmd: 'resetTabs:Pods', wait: 2200 },
     { shot: 'feat-pods-table' },
     { click: 'checkout-api-7f8d9c-b3k', sel: ROW, wait: 2000 },
+    { click: 'Overview', sel: DTAB, wait: 1200 },
     { shot: 'feat-pod-detail' },
-    { click: 'Logs', sel: DTAB, wait: 2600 },
+    // Logs is a button in the panel header, not one of its tabs.
+    { click: 'Logs', sel: 'button', wait: 2600 },
     { shot: 'feat-pod-logs' }
   ],
 
@@ -252,7 +264,7 @@ const SCENES: Record<string, Step[]> = {
   'network-deep': [
     { cmd: 'resetTabs:', wait: 300 },
     { click: 'payments-prod', wait: 1500 },
-    { page: 'Services', wait: 2200 },
+    { cmd: 'resetTabs:Services', wait: 2200 },
     { shot: 'feat-network-services' },
     { click: 'storefront', sel: ROW, wait: 2000 },
     { shot: 'feat-network-service-detail' },
@@ -264,8 +276,7 @@ const SCENES: Record<string, Step[]> = {
 
   // Topology (prod): graph, selection, applications, resources.
   'topology-deep': [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'topology', wait: 4500 },
+    { cmd: 'resetTabs:topology', wait: 4500 },
     { shot: 'feat-topology-graph' },
     { click: 'storefront-7f8d9c-e6k', wait: 2200 },
     { shot: 'feat-topology-selected' },
@@ -280,7 +291,7 @@ const SCENES: Record<string, Step[]> = {
   'visualizer-deep': [
     { cmd: 'resetTabs:', wait: 300 },
     { click: 'aurora-test', wait: 900 },
-    { page: 'visualizer', wait: 4500 },
+    { cmd: 'resetTabs:visualizer', wait: 4500 },
     { shot: 'feat-visualizer-map' }
   ],
 
@@ -288,7 +299,7 @@ const SCENES: Record<string, Step[]> = {
   'security-deep': [
     { cmd: 'resetTabs:', wait: 300 },
     { click: 'platform-prod', wait: 1500 },
-    { page: 'security', wait: 2400 },
+    { cmd: 'resetTabs:security', wait: 2400 },
     { shot: 'feat-security-results' },
     { click: 'Scan', sel: 'button', wait: 1800 },
     { shot: 'feat-security-intro' },
@@ -301,8 +312,7 @@ const SCENES: Record<string, Step[]> = {
 
   // Molly answers in chat, calling read-only tools against the demo cluster.
   molly: [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Pods', wait: 1800 },
+    { cmd: 'resetTabs:Pods', wait: 1800 },
     { click: 'Molly', nth: 1, wait: 1500 },
     { click: 'New chat', wait: 500 },
     { click: 'Ask Molly', wait: 400 },
@@ -323,7 +333,7 @@ const SCENES: Record<string, Step[]> = {
   'molly-panel': [
     { cmd: 'resetTabs:', wait: 300 },
     { click: 'aurora-staging', wait: 900 },
-    { page: 'Pods', wait: 2000 },
+    { cmd: 'resetTabs:Pods', wait: 2000 },
     { eval: `window.useAiPanelOpen()`, wait: 1800 },
     { click: 'Explain this page', wait: 6500 },
     { shot: 'feat-molly-panel' },
@@ -333,8 +343,7 @@ const SCENES: Record<string, Step[]> = {
     { shot: 'feat-molly-panel-events' }
   ],
   'molly-settings': [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Pods', wait: 1500 },
+    { cmd: 'resetTabs:Pods', wait: 1500 },
     { click: 'Molly', nth: 1, wait: 1800 },
     { shot: 'feat-molly-hub' },
     { click: 'AI settings', wait: 1800 },
@@ -346,8 +355,7 @@ const SCENES: Record<string, Step[]> = {
 
   // Sparks: notebook with linked notes, split editor + graph, reminders.
   sparks: [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Pods', wait: 1500 },
+    { cmd: 'resetTabs:Pods', wait: 1500 },
     { cmd: 'notes:paper=plain' },
     { cmd: 'notes:mode=preview' },
     { click: 'Sparks', wait: 2200 },
@@ -365,8 +373,7 @@ const SCENES: Record<string, Step[]> = {
 
   // The Sparks map comes alive: nodes dragged around, panned, zoomed with the wheel, a note opened from it.
   'sparks-graph': [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Pods', wait: 1200 },
+    { cmd: 'resetTabs:Pods', wait: 1200 },
     { cmd: 'notes:paper=plain' },
     { cmd: 'notes:mode=preview' },
     { click: 'Sparks', wait: 2200 },
@@ -384,37 +391,37 @@ const SCENES: Record<string, Step[]> = {
 
   // A note attached to the deployment it is about.
   'sparks-attached': [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Deployments', wait: 2200 },
+    { cmd: 'resetTabs:Deployments', wait: 2200 },
     { click: 'image-resizer', sel: ROW, wait: 2000 },
+    // Widen the panel so the Sparks tab is not in the tabs' overflow menu.
+    { drag: '', sel: '.ml-detail-resize-handle', dx: -420, wait: 1200 },
     { click: 'Sparks', sel: DTAB, wait: 2200 },
-    { shot: 'feat-sparks-attached' }
+    { shot: 'feat-sparks-attached' },
+    { drag: '', sel: '.ml-detail-resize-handle', dx: 420, wait: 800 }
   ],
 
   // The same page in twelve colour/mode combinations, then the real Appearance settings.
   themes: [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'Deployments', wait: 1800 },
+    { cmd: 'resetTabs:Deployments', wait: 1800 },
     { click: 'checkout-api', sel: ROW, wait: 1500 },
     ...THEME_CYCLE.map(([id, mode]): Step => ({ cmd: `theme:${id}/${mode}`, wait: 1300 })),
-    { cmd: 'theme:white/light', wait: 900 },
+    { cmd: 'theme:cloud/light', wait: 900 },
     { key: 'Escape', wait: 600 },
+    // The theme gallery in Settings follows along as the presets change.
     { cmd: 'settings:appearance', wait: 1800 },
-    { click: 'Violet', sel: SWATCH, wait: 1100 },
-    { click: 'Ocean', sel: SWATCH, wait: 1100 },
-    { click: 'Forest', sel: SWATCH, wait: 1100 },
-    { click: 'Sunset', sel: SWATCH, wait: 1100 },
-    { click: 'Dark', sel: '.ant-segmented-item', wait: 1500 },
-    { click: 'Nebula', sel: SWATCH, wait: 1100 },
-    { click: 'Black', sel: SWATCH, wait: 1100 },
-    { click: 'Light', sel: '.ant-segmented-item', wait: 1500 },
-    { click: 'White', sel: SWATCH, wait: 1300 }
+    { cmd: 'theme:lavender/light', wait: 1100 },
+    { cmd: 'theme:sky/light', wait: 1100 },
+    { cmd: 'theme:peach/light', wait: 1100 },
+    { cmd: 'theme:midnight/dark', wait: 1500 },
+    { cmd: 'theme:ocean/dark', wait: 1100 },
+    { cmd: 'theme:plum/dark', wait: 1100 },
+    { cmd: 'variant:light', wait: 1300 },
+    { key: 'Escape', wait: 600 }
   ],
 
   // Argo CD, Grafana and Prometheus live inside the app (demo shows their login/landing pages).
   webapps: [
-    { cmd: 'resetTabs:', wait: 300 },
-    { page: 'appArgoCd', wait: 2600 },
+    { cmd: 'resetTabs:appArgoCd', wait: 2600 },
     { shot: 'feat-webapp-argocd' },
     { page: 'appGrafana', wait: 2400 },
     { shot: 'feat-webapp-grafana-login' },
@@ -553,7 +560,7 @@ async function runStep(window: BrowserWindow, step: Step, dest: string): Promise
   if ('shot' in step) {
     await sleep(250)
     const image = await wc.capturePage()
-    await writeFile(join(dest, 'png', `${step.shot}${SUFFIX}.png`), image.toPNG())
+    await saveStill(image, dest, `${step.shot}${SUFFIX}`)
     console.log(`[demo-capture] shot ${step.shot}${SUFFIX} ${image.getSize().width}x${image.getSize().height}`)
     return sleep(step.wait ?? 0)
   }
@@ -630,6 +637,16 @@ async function runStep(window: BrowserWindow, step: Step, dest: string): Promise
   if ('wait' in step) return sleep(step.wait)
 }
 
+/** The 4K PNG, plus a 1600x900 JPEG in MAGICLENS_README_DIR when that is set. */
+async function saveStill(image: NativeImage, dest: string, name: string): Promise<void> {
+  await writeFile(join(dest, 'png', `${name}.png`), image.toPNG())
+  const readme = process.env.MAGICLENS_README_DIR
+  if (!readme) return
+  await mkdir(readme, { recursive: true })
+  const small = image.resize({ width: 1600, height: 900, quality: 'best' })
+  await writeFile(join(readme, `${name}.jpg`), small.toJPEG(86))
+}
+
 async function settle(window: BrowserWindow, extraMs: number): Promise<void> {
   // macOS can grow the window to the display's work area; keep it exactly 1920x1080 (3840x2160 px).
   const [w, h] = window.getContentSize()
@@ -670,39 +687,62 @@ export function scheduleDemoScreenshots(window: BrowserWindow): void {
       })
       await window.webContents.executeJavaScript(PAGE_HELPERS)
       await window.webContents.executeJavaScript(`window.__mlDemoCmd('variant:${VARIANT}')`)
+      await window.webContents.executeJavaScript(`window.__mlDemoCmd('nodesHide:history')`)
+      // With usage bars in CPU and memory the Pods table is wider than 1920px; drop Controlled By
+      // so Status and Age stay in the frame. Read when a Pods table mounts, which every capture does.
+      await window.webContents.executeJavaScript(
+        `localStorage.setItem('ml-table-columns:resource-list-Pods', JSON.stringify(${JSON.stringify(
+          ['name', 'namespace', 'containers', 'cpu-metric', 'memory-metric', 'restarts', 'controlledBy', 'node', 'qos', 'status', 'age', 'actions'].map(
+            (key, order) => ({ key, visible: key !== 'controlledBy', order })
+          )
+        )}))`
+      )
       // Favourites start collapsed so the sidebar stays calm.
       await window.webContents.executeJavaScript(
         `document.querySelector('.ml-sidebar-section--favorites [aria-expanded="true"]')?.click()`
       )
 
+      // The startup page is still being restored at this point; one reset lets it settle so the
+      // first capture does not keep it as a second tab.
+      await window.webContents.executeJavaScript(`window.__mlDemoCmd('resetTabs:Pods')`)
+      await sleep(2000)
+      await window.webContents.executeJavaScript(`window.__mlDemoCmd('resetTabs:Pods')`)
+      await sleep(800)
+
       if (mode === 'all' || mode === 'stills' || mode === 'themes') {
         for (const shot of mode === 'themes' ? THEME_STILLS : STILLS) {
-          // A clean tab bar: just the page being shown.
-          await window.webContents.executeJavaScript(`window.__mlDemoCmd('resetTabs:')`)
-          await window.webContents.executeJavaScript(`window.__mlDemoShot(${JSON.stringify(shot.target)})`)
+          // A clean tab bar: just the page being shown. Closing and opening in one call, so the
+          // workspace never sits empty (it would open Pods next to the page).
+          await window.webContents.executeJavaScript(`window.__mlDemoCmd(${JSON.stringify(`resetTabs:${shot.target}`)})`)
           await settle(window, shot.target.includes('topology') || shot.target.includes('visualizer') ? 4500 : 3200)
           const image = await window.webContents.capturePage()
-          await writeFile(join(dest, 'png', shot.file), image.toPNG())
+          await saveStill(image, dest, shot.file.replace(/\.png$/, ''))
           console.log(`[demo-capture] still ${shot.file} ${image.getSize().width}x${image.getSize().height}`)
         }
       }
 
-      if ((mode === 'all' || mode === 'video') && ffmpeg) {
+      const record = (mode === 'all' || mode === 'video') && !!ffmpeg
+      if (record || mode === 'scenes') {
         for (const [name, steps] of Object.entries(SCENES)) {
           if (only.length && !only.includes(name)) continue
           window.setContentSize(WIDTH, HEIGHT)
           await sleep(400)
           const size = (await window.webContents.capturePage()).getSize()
-          const rec = new Recorder(window, ffmpeg, join(dest, 'video', `${name}${SUFFIX}.mov`))
+          const rec = record && ffmpeg ? new Recorder(window, ffmpeg, join(dest, 'video', `${name}${SUFFIX}.mov`)) : null
+          // Every scene starts from the same place: settings closed, the cluster view (Sparks
+          // scenes leave the notes view open), aurora-prod, Pods.
+          await window.webContents.executeJavaScript(`window.__mlDemoCmd('settings:close')`)
+          await window.webContents.executeJavaScript(`window.__mlDemoCmd('view:tabs')`)
+          await window.webContents.executeJavaScript(`window.__mlDemoCmd('cluster:prod')`)
           await window.webContents.executeJavaScript(`window.__mlDemoCmd('variant:${VARIANT}')`)
           await window.webContents.executeJavaScript(`window.__mlDemoShot('Pods')`)
           await settle(window, 1800)
-          rec.start(size.width, size.height)
+          rec?.start(size.width, size.height)
           await sleep(500)
           for (const step of steps) await runStep(window, step, dest)
           await sleep(700)
-          await rec.stop()
-          console.log(`[demo-capture] scene ${name}${SUFFIX} recorded (${size.width}x${size.height})`)
+          await rec?.stop()
+          console.log(`[demo-capture] scene ${name}${SUFFIX} ${rec ? 'recorded' : 'played'} (${size.width}x${size.height})`)
         }
       } else if (mode === 'video' || mode === 'all') {
         console.warn('[demo-capture] MAGICLENS_FFMPEG not set — skipping video scenes')

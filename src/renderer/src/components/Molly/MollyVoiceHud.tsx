@@ -252,7 +252,8 @@ function roundRect(
   h: number,
   r: number
 ): void {
-  const radius = Math.min(r, w / 2, h / 2)
+  // A HUD laid out at zero width gives negative bar widths; arcTo throws on a negative radius.
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2))
   ctx.beginPath()
   ctx.moveTo(x + radius, y)
   ctx.arcTo(x + w, y, x + w, y + h, radius)

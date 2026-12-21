@@ -1,5 +1,6 @@
 import { RESOURCE_KINDS, type ResourceKind } from '@shared/resourceKinds'
 import type { VirtualPageKey } from '@shared/types/navigation'
+import type { NodesDashboardSectionId } from '@shared/types/nodesDashboard'
 import { useClusterStore } from './stores/clusterStore'
 import { useThemeStore } from './stores/themeStore'
 import { useAiAgentStore } from './stores/aiAgentStore'
@@ -106,8 +107,17 @@ export function installDemoShot(): void {
         store.setActiveView(arg as never)
         break
       case 'settings':
-        useSettingsUiStore.getState().openSettings(arg as never)
+        if (arg === 'close') useSettingsUiStore.getState().closeSettings()
+        else useSettingsUiStore.getState().openSettings(arg as never)
         break
+      case 'nodesHide': {
+        // Demo clusters have no node-exporter history; captures hide that widget instead of
+        // showing its empty state.
+        const display = useDisplaySettingsStore.getState()
+        const id = arg as NodesDashboardSectionId
+        if (display.nodesDashboard.visible[id]) void display.toggleNodesDashboardSection(id)
+        break
+      }
       case 'menu':
         store.setResourceMenuCollapsed(arg === 'collapsed')
         break

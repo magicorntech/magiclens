@@ -677,6 +677,8 @@ export function remindLater(): void {
 }
 
 export function getUpdateState(): UpdateState {
+  // Demo mode never starts the updater; still report the real version rather than 0.0.0.
+  if (!initialized && state.currentVersion === '0.0.0') state = { ...state, currentVersion: app.getVersion() }
   return state
 }
 
