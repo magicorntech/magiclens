@@ -9,6 +9,8 @@ import { ResourceDetailPanel } from '../ResourceTable/ResourceDetailPanel'
 
 const DETAIL_WIDTH_KEY = 'ml.resourceDetailDrawerWidth.v2'
 const DETAIL_MIN_WIDTH = 420
+/** Strip of the list left showing beside the widest panel, so it still reads as a panel. */
+const DETAIL_HOST_GAP = 64
 
 interface ResourceDetailDrawerProps {
   open: boolean
@@ -34,15 +36,8 @@ export function ResourceDetailDrawer({
   // Keep the panel inside the resource page (not the full app chrome). Pods need a
   // bit more width for logs / exec / metrics tabs.
   const defaultWidth = layoutMode === 'compact' ? 560 : kind === 'Pods' || kind === 'Nodes' ? 880 : 760
-  const { width, resizing, handleProps } = useResizableDrawerWidth({
-    storageKey: DETAIL_WIDTH_KEY,
-    defaultWidth,
-    minWidth: DETAIL_MIN_WIDTH,
-    maxRatio: 0.82
-  })
-  const isMobile = layoutMode === 'mobile'
   // The drawer opens inside its host (a split pane, a page); never wider than that host, or
-  // its left side, with the resource title, is cut off.
+  // its left side, with the resource title, is cut off. The cap also holds while dragging.
   const probeRef = useRef<HTMLSpanElement>(null)
   const [hostWidth, setHostWidth] = useState<number | null>(null)
   useEffect(() => {
@@ -52,6 +47,14 @@ export function ResourceDetailDrawer({
     observer.observe(host)
     return () => observer.disconnect()
   }, [])
+  const { width, resizing, handleProps } = useResizableDrawerWidth({
+    storageKey: DETAIL_WIDTH_KEY,
+    defaultWidth,
+    minWidth: DETAIL_MIN_WIDTH,
+    maxWidth: hostWidth ? hostWidth - DETAIL_HOST_GAP : undefined,
+    maxRatio: 0.82
+  })
+  const isMobile = layoutMode === 'mobile'
   const size = isMobile ? '100%' : hostWidth ? Math.min(width, hostWidth) : width
 
   return (

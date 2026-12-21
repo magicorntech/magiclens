@@ -21,6 +21,7 @@ import {
   valueAxis,
   type ChartTheme
 } from '../ui/chart/chartTheme'
+import { matchNodeName } from './nodeNameMatch'
 import './nodesCharts.css'
 
 interface NodesFleetChartsProps {
@@ -106,11 +107,7 @@ function percentForNode(nodeName: string, fromProm: Map<string, number> | undefi
   if (!fromProm || fromProm.size === 0) return undefined
   const direct = fromProm.get(nodeName)
   if (direct !== undefined) return direct
-  const host = nodeName.split('.')[0]
-  for (const [key, value] of fromProm) {
-    const keyHost = key.split('.')[0]
-    if (key === host || keyHost === nodeName || keyHost === host) return value
-  }
+  for (const [key, value] of fromProm) if (matchNodeName(key, [nodeName]) === nodeName) return value
   return undefined
 }
 
@@ -332,12 +329,9 @@ function seriesPeak(s: HistorySeries): number {
   return s.points.reduce((top, p) => Math.max(top, p[1]), 0)
 }
 
-/** Match a Prometheus node label to a featured Kubernetes node (exact, then by host name). */
+/** Match a Prometheus node label to a featured Kubernetes node. */
 function featuredName(name: string, colors: Map<string, string>): string | undefined {
-  if (colors.has(name)) return name
-  const host = name.split('.')[0]
-  for (const key of colors.keys()) if (key.split('.')[0] === host) return key
-  return undefined
+  return matchNodeName(name, colors.keys())
 }
 
 function HistoryChart({
@@ -357,6 +351,8 @@ function HistoryChart({
     const shown = series
       .map((s) => ({ ...s, node: featuredName(s.name, colors) }))
       .filter((s): s is HistorySeries & { node: string } => s.node !== undefined)
+      // One line per node: ECharts rejects two series with the same id (the whole view crashed).
+      .filter((s, i, all) => all.findIndex((other) => other.node === s.node) === i)
       .sort((a, b) => a.node.localeCompare(b.node))
     const max = niceMax(shown.flatMap((s) => s.points.map((p) => p[1])))
     return {

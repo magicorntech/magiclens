@@ -331,64 +331,6 @@ export const ja: TranslationOverrides = {
     chooseLanguage: '言語を選択',
     languageHint: '設定からいつでも変更できます。ヒントはこの言語で表示されます。',
     slidesAria: '機能スライド',
-    slides: {
-      welcome: {
-        eyebrow: 'ようこそ',
-        title: 'Kubernetes 向け MagicLens',
-        body: 'クラスター、リソース、ログ、ターミナルを一箇所で管理する高速デスクトップクライアント — オフラインファースト。'
-      },
-      clusters: {
-        eyebrow: 'クラスター',
-        title: '複数クラスター、一つのワークスペース',
-        body: 'kubeconfig を取り込み、お気に入りに固定し、クラスター間を瞬時に切り替え。'
-      },
-      split: {
-        eyebrow: '分割表示',
-        title: '2つのクラスターを同時に比較',
-        body: '分割表示で2つのタブを並べて表示 — staging と production の比較に最適。'
-      },
-      search: {
-        eyebrow: '検索',
-        title: 'すばやく見つける',
-        body: 'グローバル検索でクラスター、ネームスペース、リソースへジャンプ（既定 ⌘K / Ctrl+K — 設定 → キーボードで変更可）。'
-      },
-      resources: {
-        eyebrow: 'エクスプローラー',
-        title: 'すべてのリソースを閲覧',
-        body: 'Workload、Config、Network、Storage など — ライブ監視、YAML 編集、一括操作、詳細パネル。'
-      },
-      topology: {
-        eyebrow: 'トポロジー',
-        title: 'アプリのつながりを可視化',
-        body: 'Deployment / Service / Ingress を一枚のグラフに — 異常 Pod を見つけ、詳細を開き、アプリから依存関係マップへ移動。'
-      },
-      sparks: {
-        eyebrow: 'Sparks',
-        title: '手元に残るローカルノート',
-        body:
-          'マシン上のボルトに Markdown を書く — フォルダ、Wiki リンク、グラフ＆キャンバス、描画、リマインダー、分割表示。ボルトフォルダを移さない限り端末外へは出ません。'
-      },
-      ai: {
-        eyebrow: 'Copilot',
-        title: 'Ask your cluster, get real answers',
-        body: 'Open Copilot from the top bar. Configure Ollama, OpenAI, Claude, or a local CLI in Settings → AI Agent.'
-      },
-      security: {
-        eyebrow: 'Security',
-        title: 'Scan the cluster for risk',
-        body: 'Run a Security scan from the resource menu — findings, charts, and tables help prioritize issues.'
-      },
-      ops: {
-        eyebrow: '日常',
-        title: 'ログ、exec、ターミナル',
-        body: 'Pod ログの追跡・ダウンロード、コンテナへの exec、ローカルターミナル — 下部パネルに集約。'
-      },
-      forward: {
-        eyebrow: 'アクセス',
-        title: 'ポートフォワードが簡単',
-        body: 'Pod / Service を数クリックでローカルポートへ — 作業中もセッションを表示。'
-      }
-    }
   },
   resourceNav: {
     virtual: {

@@ -462,294 +462,6 @@ html[data-ui-contrast='bright'] #root {
   }
 }
 
-/* Feature tour card slider (first launch / after update) */
-.ml-feature-tour {
-  height: 100vh;
-  position: relative;
-  overflow: hidden;
-  background: #0a0610;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  box-sizing: border-box;
-}
-
-.ml-feature-tour__inner {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 520px);
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 22px;
-}
-
-.ml-feature-tour__inner--wide {
-  width: min(100%, 760px);
-}
-
-.ml-feature-tour__brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.ml-feature-tour__logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 0;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-}
-
-.ml-feature-tour__brand-name {
-  font-size: 18px !important;
-  font-weight: 650 !important;
-  color: #fff !important;
-  letter-spacing: 0.02em;
-}
-
-.ml-feature-tour__stage {
-  min-height: 280px;
-  display: flex;
-  align-items: stretch;
-}
-
-.ml-feature-tour__card {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 28px 28px 32px;
-  border-radius: 0;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
-}
-
-.ml-feature-tour__icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 6px;
-}
-
-.ml-feature-tour__eyebrow {
-  font-size: 11px !important;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55) !important;
-}
-
-.ml-feature-tour__title {
-  margin: 0 !important;
-  color: #fff !important;
-  font-size: clamp(22px, 4vw, 28px) !important;
-  line-height: 1.2 !important;
-  letter-spacing: -0.02em;
-}
-
-.ml-feature-tour__body {
-  margin: 0 !important;
-  color: rgba(255, 255, 255, 0.68) !important;
-  font-size: 15px;
-  line-height: 1.55;
-}
-
-.ml-feature-tour__langs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 8px;
-  width: 100%;
-  margin-top: 18px;
-}
-
-.ml-feature-tour__lang {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.ml-feature-tour__lang:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.ml-feature-tour__lang--selected {
-  border-color: rgba(56, 189, 248, 0.75);
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
-  background: rgba(56, 189, 248, 0.14);
-}
-
-.ml-feature-tour__lang-code {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.45);
-}
-
-.ml-feature-tour__lang-label {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.ml-feature-tour__mode {
-  width: 100%;
-  margin-top: 4px;
-}
-
-.ml-feature-tour__themes {
-  display: block;
-  width: 100%;
-  max-height: min(42vh, 340px);
-  overflow: auto;
-  margin-top: 4px;
-}
-
-.ml-feature-tour__theme {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  font-size: 13px;
-}
-
-.ml-feature-tour__theme:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.ml-feature-tour__theme--selected {
-  border-color: rgba(196, 181, 253, 0.8);
-  box-shadow: 0 0 0 1px rgba(196, 181, 253, 0.35);
-  background: rgba(196, 181, 253, 0.14);
-}
-
-.ml-feature-tour__theme-dots {
-  display: flex;
-  flex: none;
-  gap: 2px;
-}
-
-.ml-feature-tour__theme-dots span {
-  width: 8px;
-  height: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.ml-feature-tour__theme-name {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.ml-feature-tour__dots {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-
-.ml-feature-tour__dots--spacer {
-  height: 8px;
-}
-
-.ml-feature-tour__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 0;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.22);
-  transition:
-    width 0.2s ease,
-    background 0.2s ease;
-}
-
-.ml-feature-tour__dot--active {
-  width: 22px;
-  background: #fff;
-}
-
-.ml-feature-tour__nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.ml-feature-tour__skip {
-  color: rgba(255, 255, 255, 0.55) !important;
-}
-
-.ml-feature-tour__skip:hover {
-  color: #fff !important;
-}
-
-.ml-feature-tour__nav-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ml-feature-tour__nav-right .ant-btn-default {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #fff;
-}
-
-.ml-feature-tour__nav-right .ant-btn-default:disabled {
-  opacity: 0.35;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-@media (max-width: 560px) {
-  .ml-feature-tour__card {
-    padding: 22px 20px 26px;
-  }
-
-  .ml-feature-tour__nav {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .ml-feature-tour__nav-right {
-    width: 100%;
-  }
-
-  .ml-feature-tour__nav-right .ant-btn {
-    flex: 1;
-  }
-}
-
 /* Draggable column resize handles on data tables */
 .ml-table-col-resize-handle {
   position: absolute;
@@ -1006,15 +718,26 @@ html[data-ui-contrast='bright'] #root {
 }
 
 .ml-resource-tab-bar__item .ml-resource-tab-label {
+  width: 100%;
   padding: 0 10px 0 12px;
   height: 100%;
   box-sizing: border-box;
 }
 
+/* Every resource tab is --ml-tab-width wide, the same as the cluster tabs above them; a long
+   name ends in an ellipsis and shows in full in its tooltip. Tabs that do not fit go to the
+   overflow menu. */
+.ml-resource-tab-bar__item .ml-resource-tab-label-text {
+  flex: 1 1 auto;
+  max-width: none;
+}
+
 .ml-resource-tab-bar__item {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
+  flex: 0 0 var(--ml-tab-width, 184px);
+  width: var(--ml-tab-width, 184px);
+  min-width: 0;
   margin: 6px 0 0;
   padding: 0;
   height: 34px;
@@ -1218,17 +941,20 @@ html[data-ui-contrast='bright'] #root {
 }
 
 /* Responsive layout */
+/* Same height, colour and border as the wide tab strip: on Windows/Linux the native
+   min/max/close overlay is drawn at that height in --ml-bg-layout, so it blends in. */
 .mobile-app-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 48px;
+  height: 52px;
+  box-sizing: border-box;
   padding: 0 8px;
   flex-shrink: 0;
-  background: var(--ml-sidebar-bg);
-  border-bottom: 1px solid var(--ml-sidebar-divider);
-  color: var(--ml-sidebar-text);
+  background: var(--ml-bg-layout);
+  border-bottom: 1px solid var(--ml-border-secondary);
+  color: var(--ml-text);
 }
 
 /* macOS hiddenInset traffic lights sit over the leading edge — clear them so the
@@ -1245,6 +971,79 @@ html[data-ui-contrast='bright'] #root {
   color: var(--ml-sidebar-text);
 }
 
+/* Narrow window: the active cluster and a menu of the open tabs, between the menu button and
+   the actions. Takes the free space, never more than a readable name needs. */
+.ml-cluster-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 320px;
+  height: 30px;
+  margin-right: auto;
+  padding: 0 10px;
+  border: 1px solid var(--ml-sidebar-divider);
+  border-radius: var(--ml-radius-control);
+  background: transparent;
+  color: var(--ml-sidebar-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ml-cluster-switcher:hover {
+  background: var(--ml-sidebar-hover);
+}
+
+.ml-cluster-switcher:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 1px;
+}
+
+.ml-cluster-switcher__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-cluster-switcher__count {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ml-sidebar-hover);
+  color: var(--ml-sidebar-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-cluster-switcher svg {
+  flex: none;
+  color: var(--ml-sidebar-muted);
+}
+
+.ml-cluster-switcher__menu {
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+}
+
+/* Narrow window: the resources menu button says what it opens. */
+.ml-icon-btn.ml-workspace-header-menu {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  gap: 6px;
+  padding: 0 8px 0 6px;
+  white-space: nowrap;
+}
+
+.ml-workspace-header-menu__label {
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .mobile-app-bar-actions {
   display: inline-flex;
   align-items: center;
@@ -1258,7 +1057,7 @@ html[data-ui-contrast='bright'] #root {
   height: 30px;
   min-width: 30px;
   min-height: 30px;
-  color: var(--ml-sidebar-text);
+  color: var(--ml-text-secondary);
 }
 
 .mobile-nav-drawer .ant-drawer-body,
@@ -5329,13 +5128,13 @@ html.ml-resource-nav-raised .ml-workspace-header {
   font-size: 14px !important;
 }
 
-/* Room for the collapse row below the menu; the nav list fades out above it. */
+/* The sider's own padding (antd, 48px) already keeps the collapse row clear: no second gap here. */
 .ml-resource-sider .ant-layout-sider-children {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding-bottom: 46px; /* trigger row: 36px + 10px offset */
+  padding-bottom: 0;
   box-sizing: border-box;
 }
 
@@ -6339,24 +6138,37 @@ html[data-theme='dark'] .ml-brand-img--helm {
   min-width: 28px !important;
 }
 
-/* Status badges — dot-first, muted chips */
+/*
+ * Status badges (components/ui/StatusBadge.tsx): a tinted box in the state's colour, always a dot
+ * plus a label, the same shape for every state.
+ */
 .ml-status-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 8px 2px 6px;
-  border-radius: 0;
-  font-size: 11px;
+  height: 20px;
+  padding: 0 8px 0 7px;
+  border: 1px solid color-mix(in srgb, var(--ml-badge-fg) 30%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ml-badge-fg) 6%, var(--ml-badge-bg));
+  color: var(--ml-badge-fg);
+  font-size: 11.5px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1;
   white-space: nowrap;
-  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
+}
+
+.ml-status-badge__label {
+  display: block;
+  /* Centre the capitals, not the font's line box, which sits the text visibly high. */
+  text-box: trim-both cap alphabetic;
 }
 
 .ml-status-badge--md {
+  height: 22px;
+  padding: 0 10px 0 8px;
   font-size: 12px;
-  padding: 3px 9px 3px 7px;
 }
 
 .ml-status-badge-dot {
@@ -6364,7 +6176,8 @@ html[data-theme='dark'] .ml-brand-img--helm {
   height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
-  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 12%, transparent);
+  background: var(--ml-badge-dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-badge-dot) 18%, transparent);
 }
 
 /* Resource toolbar — search left, actions right */
@@ -16506,12 +16319,47 @@ body.ml-vault--resizing .ml-vault__sidebar-resize::after {
   opacity: 0.85;
 }
 
-.ml-usage-cell-breakdown {
-  margin: 0 0 8px;
+.ml-usage-cell-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.ml-usage-cell-summary__item {
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--ml-bg-secondary);
+}
+
+.ml-usage-cell-summary__item dt {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-usage-cell-summary__item dd {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ml-font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text);
+}
+
+.ml-usage-cell-summary__item dd.is-unset {
   font-family: inherit;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-usage-cell-summary__note {
+  margin: 6px 0 8px;
   font-size: 11px;
-  line-height: 1.55;
-  white-space: pre-wrap;
+  line-height: 1.45;
   color: var(--ml-text-secondary);
 }
 

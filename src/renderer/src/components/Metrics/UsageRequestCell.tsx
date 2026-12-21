@@ -4,6 +4,7 @@ import { metricBasis, type MetricBasisKind } from '@shared/quantity'
 import { type MetricsTimeRange } from '@shared/metricsTimeRange'
 import { usePodMetricsRange } from '../../queries/useMetricsRange'
 import { MetricsHistoryPopoverContent } from './MetricsHistoryPopoverContent'
+import i18n from '../../i18n'
 
 const BASIS_SHORT: Record<MetricBasisKind, string> = { limit: 'lim', request: 'req', none: '' }
 
@@ -52,16 +53,26 @@ function UsageRequestCellImpl({
   const { kind, basis, percent } = metricBasis(usage, { request: req, limit: lim })
   const showHistory = !!clusterId && !!namespace && !!podName && !!metric
 
-  // Plain-text breakdown on hover — a native title keeps big tables free of extra React trees.
+  // i18n.t rather than the hook: a pods table renders hundreds of these cells.
+  const t = i18n.t.bind(i18n)
+  const pct = Math.round(percent ?? 0)
+  const summary: UsageSummary = {
+    rows: [
+      [t('usageCell.usage'), formatUsage(usage)],
+      [t('usageCell.request'), req != null ? formatRequest(req) : null],
+      [t('usageCell.limit'), lim != null ? formatRequest(lim) : null]
+    ],
+    note:
+      kind === 'limit'
+        ? t('usageCell.ofLimit', { pct })
+        : kind === 'request'
+          ? t('usageCell.ofRequest', { pct })
+          : t('usageCell.noBasis'),
+    notSet: t('usageCell.notSet')
+  }
   const breakdown = [
-    `Usage: ${formatUsage(usage)}`,
-    `Request: ${req != null ? formatRequest(req) : 'not set'}`,
-    `Limit: ${lim != null ? formatRequest(lim) : 'not set'}`,
-    kind === 'limit'
-      ? `${Math.round(percent ?? 0)}% of the limit`
-      : kind === 'request'
-        ? `${Math.round(percent ?? 0)}% of the request (no limit — can burst)`
-        : 'No request or limit — showing current usage'
+    ...summary.rows.map(([label, value]) => `${label}: ${value ?? summary.notSet}`),
+    summary.note
   ].join('\n')
 
   const bar = (
@@ -99,22 +110,21 @@ function UsageRequestCellImpl({
       getPopupContainer={() => document.body}
       zIndex={4000}
       classNames={{ container: 'ml-pod-metric-popover-shell' }}
+      // Always an element: antd never opens a popover whose content is empty, so a `null` here
+      // while closed kept it closed for good. The body renders nothing until it is open.
       content={
-        open ? (
-          <>
-            <pre className="ml-usage-cell-breakdown">{breakdown}</pre>
-            <PodUsageHistory
-              clusterId={clusterId}
-              namespace={namespace}
-              podName={podName}
-              metric={metric}
-              isActive={isActive && open}
-              timeRange={timeRange}
-              onTimeRangeChange={setTimeRange}
-              formatValue={formatUsage}
-            />
-          </>
-        ) : null
+        <PodUsagePopoverBody
+          open={open}
+          summary={summary}
+          clusterId={clusterId}
+          namespace={namespace}
+          podName={podName}
+          metric={metric}
+          isActive={isActive && open}
+          timeRange={timeRange}
+          onTimeRangeChange={setTimeRange}
+          formatValue={formatUsage}
+        />
       }
     >
       <div className="ml-node-metric-cell-wrap" onClick={(event) => event.stopPropagation()}>
@@ -126,6 +136,34 @@ function UsageRequestCellImpl({
 
 /** Memoised: a pods table renders two of these per row and re-renders on every metrics poll. */
 export const UsageRequestCell = memo(UsageRequestCellImpl)
+
+interface UsageSummary {
+  rows: Array<[label: string, value: string | null]>
+  note: string
+  notSet: string
+}
+
+function PodUsagePopoverBody({
+  open,
+  summary,
+  ...history
+}: { open: boolean; summary: UsageSummary } & React.ComponentProps<typeof PodUsageHistory>): React.JSX.Element | null {
+  if (!open) return null
+  return (
+    <>
+      <dl className="ml-usage-cell-summary">
+        {summary.rows.map(([label, value]) => (
+          <div key={label} className="ml-usage-cell-summary__item">
+            <dt>{label}</dt>
+            <dd className={value == null ? 'is-unset' : undefined}>{value ?? summary.notSet}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="ml-usage-cell-summary__note">{summary.note}</p>
+      <PodUsageHistory {...history} />
+    </>
+  )
+}
 
 function PodUsageHistory({
   clusterId,

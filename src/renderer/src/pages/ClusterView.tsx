@@ -8,6 +8,8 @@ import { connectCluster } from '../clusterConnect'
 import { cssBackgroundImage, normalizeBackgroundPanelOpacity, resolveClusterBackgroundUrl } from '../clusterBackgrounds'
 import { AppShell } from '../components/Layout/AppShell'
 import { ResourceKindTabs } from '../components/ResourceTable/ResourceKindTabs'
+import { ResourceWorkspace } from '../components/Workspace/ResourceWorkspace'
+import { useWorkspaceStore } from '../stores/workspaceStore'
 import { PortForwardingPage } from '../components/PortForward/PortForwardingPage'
 import { DiscoveredApiGroupsPage } from '../components/Discovery/DiscoveredApiGroupsPage'
 import { DiscoveredApiVersionsPage } from '../components/Discovery/DiscoveredApiVersionsPage'
@@ -93,6 +95,7 @@ export function ClusterView({ clusterId, splitPane }: ClusterViewProps): React.J
   const setSelectedNamespace = useClusterStore((s) => s.setSelectedNamespace)
   const openResourceKind = useClusterStore((s) => s.openResourceKind)
   const openVirtualPage = useClusterStore((s) => s.openVirtualPage)
+  const workspaceEnabled = useWorkspaceStore((s) => s.enabled)
   const navigateToResource = useClusterStore((s) => s.navigateToResource)
   const clearPendingNavigation = useClusterStore((s) => s.clearPendingNavigation)
   const [helmReleaseFocus, setHelmReleaseFocus] = useState<{ namespace: string; name: string } | null>(null)
@@ -459,15 +462,27 @@ export function ClusterView({ clusterId, splitPane }: ClusterViewProps): React.J
         selectedVirtualPage={cluster.selectedVirtualPage}
         onSelectVirtualPage={handleSelectVirtualPage}
       >
-        <ResourceKindTabs
-          clusterId={clusterId}
-          namespace={cluster.selectedNamespace}
-          openResourceKinds={cluster.openResourceKinds}
-          selectedResourceKind={cluster.selectedResourceKind}
-          openVirtualPages={cluster.openVirtualPages}
-          selectedVirtualPage={cluster.selectedVirtualPage}
-          renderVirtualPage={renderVirtualPage}
-        />
+        {workspaceEnabled ? (
+          <ResourceWorkspace
+            clusterId={clusterId}
+            namespace={cluster.selectedNamespace}
+            openResourceKinds={cluster.openResourceKinds}
+            selectedResourceKind={cluster.selectedResourceKind}
+            openVirtualPages={cluster.openVirtualPages}
+            selectedVirtualPage={cluster.selectedVirtualPage}
+            renderVirtualPage={renderVirtualPage}
+          />
+        ) : (
+          <ResourceKindTabs
+            clusterId={clusterId}
+            namespace={cluster.selectedNamespace}
+            openResourceKinds={cluster.openResourceKinds}
+            selectedResourceKind={cluster.selectedResourceKind}
+            openVirtualPages={cluster.openVirtualPages}
+            selectedVirtualPage={cluster.selectedVirtualPage}
+            renderVirtualPage={renderVirtualPage}
+          />
+        )}
       </AppShell>
     </ClusterContentErrorBoundary>
   )

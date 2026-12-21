@@ -26,6 +26,7 @@ export type ThemePresetId =
   | 'graphite'
   | 'ocean'
   | 'onyx'
+  | 'forest'
   | 'plum'
   | 'espresso'
   | 'dusk'
@@ -80,7 +81,7 @@ export type ThemeGroupId = 'light' | 'pastel' | 'dark'
 export const THEME_GROUPS: { id: ThemeGroupId; family: ThemeFamily; ids: ThemePresetId[] }[] = [
   { id: 'light', family: 'light', ids: ['cloud', 'slate', 'arctic', 'contrast', 'dune'] },
   { id: 'pastel', family: 'light', ids: ['lavender', 'peach', 'mint', 'sky', 'rose', 'butter'] },
-  { id: 'dark', family: 'dark', ids: ['midnight', 'graphite', 'onyx', 'ocean', 'dusk', 'plum', 'espresso'] }
+  { id: 'dark', family: 'dark', ids: ['midnight', 'graphite', 'onyx', 'forest', 'ocean', 'dusk', 'plum', 'espresso'] }
 ]
 
 export const LIGHT_PRESET_IDS: ThemePresetId[] = THEME_GROUPS.filter((g) => g.family === 'light').flatMap((g) => g.ids)

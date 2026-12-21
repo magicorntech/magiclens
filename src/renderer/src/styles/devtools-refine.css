@@ -2247,6 +2247,42 @@
   height: 20px;
 }
 
+/* Every open tab is listed; the ones still in view are quieter than the hidden ones. */
+.ml-resource-tab-overflow__row.is-visible .ml-resource-tab-overflow__name {
+  color: var(--ml-text-secondary);
+}
+
+.ml-resource-tab-overflow {
+  min-width: 220px;
+  max-width: 320px;
+  padding: 4px;
+  /* Same chrome as antd's own dropdown menus, which this one sits among. */
+  border-radius: var(--ant-border-radius-lg);
+  background: var(--ant-color-bg-elevated, var(--ml-bg-elevated));
+  box-shadow: var(--ant-box-shadow-secondary);
+}
+
+.ml-resource-tab-overflow .ant-dropdown-menu {
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ml-resource-tab-overflow__search {
+  padding: 2px 2px 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--ml-border-secondary);
+}
+
+.ml-resource-tab-overflow__empty {
+  padding: 10px 8px;
+  color: var(--ml-text-tertiary);
+  font-size: 12px;
+}
+
 /*
  * The resource tab area and each split pane are size containers, so the toolbar adapts to the
  * space it really has (a half-width pane, a narrow window), not to the window width.
@@ -2271,6 +2307,33 @@
 
 /* Narrow: namespace and search share what is left instead of holding fixed widths. */
 @container ml-res (max-width: 760px) {
+  /* Tabs keep the first row (with the overflow count); the page toolbar gets the whole second
+     row, as one line, instead of wrapping in pieces beside the tabs. */
+  .ml-resource-tab-bar--merged .ml-resource-tab-bar__scroll {
+    flex: 1 1 calc(100% - 72px) !important;
+  }
+
+  .ml-resource-tab-bar--merged .ml-resource-tab-bar__toolbar {
+    flex: 1 1 100% !important;
+    padding-left: 0;
+  }
+
+  .ml-resource-toolbar.ml-resource-toolbar--in-tabs {
+    flex-wrap: nowrap !important;
+  }
+
+  /* Overrides the window-wide (max-width: 768px) rule that gives each piece a full row. */
+  .ml-resource-toolbar--in-tabs .ml-resource-toolbar-start {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  .ml-resource-toolbar--in-tabs .ml-resource-toolbar-actions {
+    flex: 0 0 auto !important;
+    width: auto !important;
+  }
+
   .ml-resource-toolbar-leading,
   .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
     flex: 1 1 180px !important;

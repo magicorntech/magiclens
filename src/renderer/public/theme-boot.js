@@ -16,6 +16,7 @@
     arctic: ['#F1F6F8', '#0B1F2A'],
     contrast: ['#FFFFFF', '#000000'],
     onyx: ['#000000', '#F5F5F5'],
+    forest: ['#050706', '#EEF2F0'],
     plum: ['#140F1E', '#EEE8F7'],
     espresso: ['#15110E', '#F1EAE2'],
     peach: ['#FFF3EA', '#2B1A12'],

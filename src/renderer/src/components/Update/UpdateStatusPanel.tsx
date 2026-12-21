@@ -29,8 +29,12 @@ const TONE_ICON: Record<UpdateTone, typeof Check> = {
   danger: CircleAlert
 }
 
-/** Settings → Updates → Status: one card that says where the app stands and what to do next. */
-export function UpdateStatusPanel(): React.JSX.Element {
+/**
+ * One card that says where the app stands and what to do next.
+ * `embedded`: shown under the About hero, which already names the app and its version, so the card
+ * leads with a status glyph and an "Updates" title instead of repeating them.
+ */
+export function UpdateStatusPanel({ embedded = false }: { embedded?: boolean }): React.JSX.Element {
   const { t, i18n } = useTranslation()
   const state = useUpdateStore((s) => s.state)
   const check = useUpdateStore((s) => s.check)
@@ -117,16 +121,24 @@ export function UpdateStatusPanel(): React.JSX.Element {
   return (
     <div className="ml-update-status">
       <section className={`ml-update-hero is-${view.tone}`} aria-live="polite">
-        <div className="ml-update-hero__mark">
-          <img src={logo} alt="" draggable={false} />
-          <span className={`ml-update-hero__state${view.busy ? ' is-busy' : ''}`} aria-hidden>
-            <Icon icon={StatusIcon} variant="micro" className={view.busy ? 'ml-icon-spin' : undefined} />
-          </span>
-        </div>
+        {embedded ? (
+          <div className="ml-update-hero__mark ml-update-hero__mark--glyph" aria-hidden>
+            <Icon icon={StatusIcon} variant="detail" className={view.busy ? 'ml-icon-spin' : undefined} />
+          </div>
+        ) : (
+          <div className="ml-update-hero__mark">
+            <img src={logo} alt="" draggable={false} />
+            <span className={`ml-update-hero__state${view.busy ? ' is-busy' : ''}`} aria-hidden>
+              <Icon icon={StatusIcon} variant="micro" className={view.busy ? 'ml-icon-spin' : undefined} />
+            </span>
+          </div>
+        )}
 
         <div className="ml-update-hero__copy">
-          <div className="ml-update-hero__title">{view.title}</div>
-          <div className="ml-update-hero__versions">
+          <div className="ml-update-hero__title">
+            {embedded && phase === 'idle' ? t('settings.about.updates') : view.title}
+          </div>
+          <div className={`ml-update-hero__versions${embedded && !showNewer ? ' is-hidden' : ''}`}>
             <span className="ml-update-version">v{current}</span>
             {showNewer && latest ? (
               <>

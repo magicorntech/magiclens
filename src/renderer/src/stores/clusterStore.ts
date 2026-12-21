@@ -74,6 +74,8 @@ interface ClusterStoreState {
   moveOpenedTab: (id: string, index: number) => void
   /** Browser Ctrl+Tab: activate the next (1) or previous (-1) tab, wrapping around. */
   activateAdjacentTab: (direction: 1 | -1) => void
+  /** Open the cluster tab at a 1-based position; 9 is always the last tab, as in a browser. */
+  activateTabAt: (position: number) => void
   /** Show a tab in one split pane, turning split view on if needed. */
   openInSplitPane: (id: string, pane: 'left' | 'right') => void
   setActiveCluster: (id: string) => void
@@ -266,6 +268,15 @@ export const useClusterStore = create<ClusterStoreState>((set) => ({
     const next = tabs[(current + direction + tabs.length) % tabs.length]
     if (state.activeView !== 'tabs') state.setActiveView('tabs')
     state.setActiveCluster(next)
+  },
+
+  activateTabAt: (position) => {
+    const state = useClusterStore.getState()
+    const tabs = state.openedTabs
+    const id = position >= 9 ? tabs[tabs.length - 1] : tabs[position - 1]
+    if (!id) return
+    if (state.activeView !== 'tabs') state.setActiveView('tabs')
+    state.setActiveCluster(id)
   },
 
   openInSplitPane: (id, pane) =>

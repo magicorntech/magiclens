@@ -24,6 +24,8 @@ const MAX_RETRIES = 5
 const MAX_PENDING_OPS = 4_000
 const MAX_FLUSH_BATCH = 800
 const NO_RETRY_STATUS_CODES = new Set([401, 403, 404])
+/** A reconnect counts as recovered (retries reset, status back to live) once it has held this long. */
+const STABLE_AFTER_MS = 30_000
 
 function backoffDelay(retryCount: number): number {
   return Math.min(1000 * 2 ** (retryCount - 1), 30_000)
@@ -102,6 +104,7 @@ interface WatchSession {
   pending: Map<string, ResourceWatchOp>
   flushTimer: NodeJS.Timeout | null
   retryTimer: NodeJS.Timeout | null
+  stableTimer: NodeJS.Timeout | null
   retryCount: number
   stopped: boolean
   lastStatus: ResourceWatchStatus
@@ -141,6 +144,7 @@ class ResourceWatchManager {
       pending: new Map(),
       flushTimer: null,
       retryTimer: null,
+      stableTimer: null,
       retryCount: 0,
       stopped: false,
       lastStatus: 'connecting'
@@ -169,12 +173,34 @@ class ResourceWatchManager {
     informer.on('add', onUpsert)
     informer.on('update', onUpsert)
     informer.on('delete', onDelete)
+    const clearStableTimer = (): void => {
+      if (session.stableTimer) clearTimeout(session.stableTimer)
+      session.stableTimer = null
+    }
+
+    // client-node emits 'connect' when it *begins* a (re)connect, before the list and watch have
+    // succeeded. Treating that as success reset the retry count on every attempt, so a watch that
+    // kept failing flipped live/reconnecting forever, never fell back to polling, and the screen's
+    // polling timer kept restarting: the list froze. A first connect is live at once; a reconnect
+    // only once it has held without a new error.
     informer.on('connect', () => {
-      session.retryCount = 0
-      this.setStatus(req.sessionId, 'live')
-    })
-    informer.on('error', (err) => {
       if (session.stopped) return
+      if (session.retryCount === 0) {
+        this.setStatus(req.sessionId, 'live')
+        return
+      }
+      clearStableTimer()
+      session.stableTimer = setTimeout(() => {
+        session.stableTimer = null
+        if (session.stopped) return
+        session.retryCount = 0
+        this.setStatus(req.sessionId, 'live')
+      }, STABLE_AFTER_MS)
+    })
+
+    const retry = (err: unknown): void => {
+      if (session.stopped) return
+      clearStableTimer()
       const code = statusCodeOf(err)
       const message = errorMessage(err)
       if (code !== undefined && NO_RETRY_STATUS_CODES.has(code)) {
@@ -182,23 +208,21 @@ class ResourceWatchManager {
         return
       }
       session.retryCount += 1
-      if (session.retryCount > MAX_RETRIES) {
-        this.setStatus(req.sessionId, 'fallback-polling', message)
-        return
-      }
-      this.setStatus(req.sessionId, 'reconnecting', message)
-      const delay = backoffDelay(session.retryCount)
+      // Past the retry budget the screen polls, but the watch keeps trying (at the longest backoff)
+      // so a VPN or network outage longer than a minute still ends with live updates again.
+      this.setStatus(req.sessionId, session.retryCount > MAX_RETRIES ? 'fallback-polling' : 'reconnecting', message)
+      if (session.retryTimer) clearTimeout(session.retryTimer)
       session.retryTimer = setTimeout(() => {
         session.retryTimer = null
         if (session.stopped) return
-        informer.start().catch((startErr) => this.setStatus(req.sessionId, 'error', errorMessage(startErr)))
-      }, delay)
-    })
+        // A failed start (e.g. the exec credential plugin erroring) is just another failed attempt.
+        informer.start().catch(retry)
+      }, backoffDelay(session.retryCount))
+    }
+    informer.on('error', retry)
 
     this.setStatus(req.sessionId, 'connecting')
-    informer.start().catch((err) => {
-      if (!session.stopped) this.setStatus(req.sessionId, 'error', errorMessage(err))
-    })
+    informer.start().catch(retry)
 
     return { ok: true }
   }
@@ -209,6 +233,7 @@ class ResourceWatchManager {
     session.stopped = true
     if (session.flushTimer) clearTimeout(session.flushTimer)
     if (session.retryTimer) clearTimeout(session.retryTimer)
+    if (session.stableTimer) clearTimeout(session.stableTimer)
     void session.informer.stop().catch(() => {})
     this.sessions.delete(sessionId)
     if (this.targetKeyToSessionId.get(session.targetKey) === sessionId) {

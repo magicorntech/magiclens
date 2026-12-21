@@ -321,7 +321,8 @@ export function syncDocumentTheme(
     '--ml-toolbar-spacing': '8px',
     '--ml-component-spacing': '8px',
     '--ml-resource-sider-width': '260px',
-    '--ml-cluster-tab-width': '220px',
+    // One width for cluster tabs and resource tabs, so the two rows line up.
+    '--ml-tab-width': '184px',
     '--ml-font-sans': fontSans ?? typography.fontSans,
     '--ml-font-mono': typography.fontMono
   }

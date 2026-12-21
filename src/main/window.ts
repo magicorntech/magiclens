@@ -1,5 +1,6 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron'
+import { IPC } from '@shared/ipc-contract'
 import { createAppWebPreferences } from './chromiumPerf'
 import { installWindowDiagnostics } from './diagnostics/installHangCrashDiagnostics'
 
@@ -49,6 +50,16 @@ export function createMainWindow(): BrowserWindow {
   })
 
   window.on('ready-to-show', () => window.show())
+
+  // Right-clicking the title bar's empty (draggable) space opened Windows' own
+  // Restore / Move / Size / Close menu. The tab strip shows its own menu there instead.
+  // Windows and Linux only; macOS has no system menu on the title bar.
+  window.on('system-context-menu', (event, point) => {
+    event.preventDefault()
+    const dip = screen.screenToDipPoint(point)
+    const content = window.getContentBounds()
+    window.webContents.send(IPC.APP_TITLEBAR_CONTEXT_MENU, { x: dip.x - content.x, y: dip.y - content.y })
+  })
   installWindowDiagnostics(window)
 
   // When the window is hidden/minimized, nudge Chromium to drop unused GPU/renderer caches.

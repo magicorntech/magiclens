@@ -147,7 +147,9 @@
   align-items: center !important;
   gap: 0 !important;
   padding: 0 !important;
-  background: transparent !important;
+  /* The heading sticks to the top while its clusters scroll under it: it needs the sidebar's
+     own background, or the rows show through it. */
+  background: var(--ml-sidebar-bg) !important;
 }
 
 /* Folder row */

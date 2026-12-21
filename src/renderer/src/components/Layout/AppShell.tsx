@@ -76,7 +76,6 @@ function applyResourceSiderLiveWidth(handle: HTMLElement, px: number): boolean {
   sider.style.maxWidth = w
   sider.style.flex = `0 0 ${w}`
   const root = document.documentElement.style
-  root.setProperty('--ml-cluster-tab-width', w)
   root.setProperty('--ml-resource-sider-width', w)
   if (document.documentElement.classList.contains('ml-resource-nav-raised')) {
     root.setProperty('--ml-resource-tab-inset', w)
@@ -141,9 +140,7 @@ function AppShellInner({
       applyLiveWidth: applyResourceSiderLiveWidth
     })
 
-  // Cluster tabs always match expanded resource menu width (not the collapsed rail).
   useEffect(() => {
-    document.documentElement.style.setProperty('--ml-cluster-tab-width', `${resourceSiderWidth}px`)
     const siderPx = `${
       overlayResourceNav
         ? resourceSiderWidth
@@ -153,7 +150,6 @@ function AppShellInner({
     }px`
     document.documentElement.style.setProperty('--ml-resource-sider-width', siderPx)
     return () => {
-      document.documentElement.style.removeProperty('--ml-cluster-tab-width')
       document.documentElement.style.removeProperty('--ml-resource-sider-width')
     }
   }, [overlayResourceNav, resourceMenuCollapsed, resourceSiderWidth])
@@ -284,24 +280,28 @@ function AppShellInner({
               {overlayResourceNav && (
                 <button
                   type="button"
-                  className="ml-icon-btn"
+                  className="ml-icon-btn ml-workspace-header-menu"
                   onClick={() => setResourceNavOpen(true)}
                   aria-label={t('resourceNav.aria')}
                 >
                   <Icon icon={Menu} variant="toolbar" />
+                  <span className="ml-workspace-header-menu__label">{t('resourceNav.aria')}</span>
                 </button>
               )}
               {showClusterName ? (
                 <>
-                  <Tooltip title={clusterMeta || cluster.customName} placement="bottomLeft">
-                    <span className="ml-workspace-cluster-name">
-                      <span
-                        className={`ml-workspace-status-dot ml-workspace-status-dot--${cluster.status}`}
-                        aria-hidden
-                      />
-                      {cluster.customName}
-                    </span>
-                  </Tooltip>
+                  {/* A narrow window names the cluster in its top bar's cluster switcher already. */}
+                  {overlayResourceNav ? null : (
+                    <Tooltip title={clusterMeta || cluster.customName} placement="bottomLeft">
+                      <span className="ml-workspace-cluster-name">
+                        <span
+                          className={`ml-workspace-status-dot ml-workspace-status-dot--${cluster.status}`}
+                          aria-hidden
+                        />
+                        {cluster.customName}
+                      </span>
+                    </Tooltip>
+                  )}
                   {!selectedVirtualPage && resourceWatchDisplay ? (
                     <WatchStatusBadge
                       isError={resourceWatchDisplay.isError}

@@ -1,7 +1,7 @@
 {
   "name": "magiclens",
   "productName": "MagicLens",
-  "version": "0.1.38",
+  "version": "0.1.39",
   "buildNumber": "29",
   "description": "A simple, fast Kubernetes cluster manager",
   "main": "./out/main/index.js",
@@ -70,6 +70,7 @@
     "@xyflow/react": "^12.11.2",
     "antd": "6.7.3",
     "dayjs": "^1.11.13",
+    "dockview-react": "8.11.1",
     "echarts": "^6.1.0",
     "electron-store": "^8.2.0",
     "electron-updater": "^6.3.9",

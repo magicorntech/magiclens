@@ -40,6 +40,8 @@ export function App(): React.JSX.Element {
   const [showTour, setShowTour] = useState(false)
   const [whatsNew, setWhatsNew] = useState<{ version: string; entry: WhatsNewEntry } | null>(null)
   const [tourDismissed, setTourDismissed] = useState(false)
+  const introTourOpen = useSettingsUiStore((s) => s.introTourOpen)
+  const closeIntroTour = useSettingsUiStore((s) => s.closeIntroTour)
 
   useAppShortcuts()
 
@@ -193,6 +195,12 @@ export function App(): React.JSX.Element {
   return (
     <MotionConfig reducedMotion="user">
       <AppLayout />
+      {introTourOpen ? (
+        // Replayed from Settings: drawn over the running app so open clusters and tabs stay as they are.
+        <div className="ml-tour-overlay" role="dialog" aria-modal="true">
+          <FeatureTourScreen onFinish={closeIntroTour} />
+        </div>
+      ) : null}
       {whatsNew ? (
         <WhatsNewModal
           version={whatsNew.version}

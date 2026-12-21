@@ -1,5 +1,6 @@
-import { Button, Typography } from 'antd'
-import { X } from 'lucide-react'
+import { useContext } from 'react'
+import { Button, Tooltip, Typography } from 'antd'
+import { SquareArrowOutUpRight, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ResourceKind } from '@shared/resourceKinds'
 import type { ResourceListItem } from '@shared/types/resource'
@@ -7,6 +8,7 @@ import type { WorkloadActionId } from '@shared/types/workload'
 import { PodDetailView } from '../Pod/PodDetailView'
 import { GenericResourceDetailView } from '../Detail/GenericResourceDetailView'
 import { Icon } from '../ui/Icon'
+import { OpenResourceInTabContext } from '../../workspace/workspaceContext'
 import { useWorkloadAuditStore, workloadAuditCommandText } from '../../stores/workloadAuditStore'
 
 interface ResourceDetailPanelProps {
@@ -14,7 +16,8 @@ interface ResourceDetailPanelProps {
   kind: ResourceKind
   item: ResourceListItem
   isActive: boolean
-  layout?: 'sidebar' | 'bottom' | 'drawer'
+  /** 'tab': the panel is a workspace tab of its own, so it offers no "open in tab". */
+  layout?: 'sidebar' | 'bottom' | 'drawer' | 'tab'
   listQueryKey?: unknown[]
   onClose: () => void
 }
@@ -87,7 +90,9 @@ export function ResourceDetailPanel({
   listQueryKey,
   onClose
 }: ResourceDetailPanelProps): React.JSX.Element {
+  const { t } = useTranslation()
   const isPod = kind === 'Pods'
+  const openInTab = useContext(OpenResourceInTabContext)
 
   const detailHeader = (
     <div className="ml-resource-detail-header">
@@ -104,7 +109,23 @@ export function ResourceDetailPanel({
           {kind}
         </Typography.Text>
       </div>
-      <Button type="text" size="small" icon={<Icon icon={X} variant="action" />} onClick={onClose} />
+      <div className="ml-resource-detail-header__actions">
+        {openInTab && layout !== 'tab' ? (
+          <Tooltip title={t('workspace.openInTab')} placement="bottom">
+            <Button
+              type="text"
+              size="small"
+              aria-label={t('workspace.openInTab')}
+              icon={<Icon icon={SquareArrowOutUpRight} variant="action" />}
+              onClick={() => {
+                openInTab({ kind, namespace: item.namespace ?? '', name: item.name })
+                onClose()
+              }}
+            />
+          </Tooltip>
+        ) : null}
+        <Button type="text" size="small" icon={<Icon icon={X} variant="action" />} onClick={onClose} />
+      </div>
     </div>
   )
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Input, Splitter } from 'antd'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { Icon } from '../ui/Icon'
@@ -64,6 +64,7 @@ import { useClusterStore } from '../../stores/clusterStore'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { useSavedViewsStore } from '../../stores/savedViewsStore'
 import { canUseSplitLayouts, useLayoutMode } from '../../hooks/useLayoutMode'
+import { OpenResourceInTabContext } from '../../workspace/workspaceContext'
 
 interface ResourceTableProps {
   clusterId: string
@@ -90,6 +91,7 @@ export function ResourceTable({
   onNamespaceChange
 }: ResourceTableProps): React.JSX.Element {
   const [search, setSearch] = useState('')
+  const openInTab = useContext(OpenResourceInTabContext)
   const [tableLayoutEpoch, setTableLayoutEpoch] = useState(0)
   const [selectedItem, setSelectedItem] = useState<ResourceListItem | null>(null)
   const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([])
@@ -826,7 +828,20 @@ export function ResourceTable({
                   onChange: (keys) => setSelectedRowKeys(keys as string[])
                 }}
                 onRow={(record) => ({
-                  onClick: () => selectResource(record)
+                  // In the tab workspace, Ctrl/⌘-click or middle-click opens the row in its own tab.
+                  onClick: (e) => {
+                    if (openInTab && (e.ctrlKey || e.metaKey)) {
+                      openInTab({ kind, namespace: record.namespace ?? '', name: record.name })
+                      return
+                    }
+                    selectResource(record)
+                  },
+                  onAuxClick: (e) => {
+                    if (openInTab && e.button === 1) {
+                      e.preventDefault()
+                      openInTab({ kind, namespace: record.namespace ?? '', name: record.name })
+                    }
+                  }
                 })}
               />
             )}

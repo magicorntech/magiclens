@@ -30,16 +30,23 @@ function useAlignUnderTopSearch(toolbar: HTMLDivElement | null, hasLeading: bool
     // Only pages with a namespace picker line up: namespace and search then read as one column
     // under the top search. Without it the search sits right next to the actions instead of
     // leaving a gap (Nodes and other cluster-wide pages).
-    if (!hasLeading || toolbar.closest('.ml-split-cluster-pane')) {
+    // The tab workspace lays its toolbar out on its own (compact, right-aligned), in every group.
+    if (!hasLeading || toolbar.closest('.ml-split-cluster-pane') || toolbar.closest('.ml-workspace')) {
       clear()
       return
     }
     const topBar = document.querySelector<HTMLElement>('.ml-cluster-tab-strip--browser .ml-browser-tabs__actions')
     const align = (): void => {
-      const top = topBar?.querySelector<HTMLElement>('.app-top-bar-search')
+      // Looked up each time: a narrow window swaps the tab strip (and its search) for a small bar.
+      const top = document.querySelector<HTMLElement>('.ml-cluster-tab-strip--browser .app-top-bar-search')
       const search = toolbar.querySelector<HTMLElement>('.ml-resource-toolbar-search')
       const actions = toolbar.querySelector<HTMLElement>('.ml-resource-toolbar-actions')
-      if (!top || !search || !actions || toolbar.offsetWidth === 0) return
+      if (toolbar.offsetWidth === 0) return
+      // Nothing to line up with: drop any width kept from a wider layout.
+      if (!top || !search || !actions) {
+        clear()
+        return
+      }
       const topBox = top.getBoundingClientRect()
       toolbar.style.setProperty('--ml-chrome-search-w', `${Math.round(topBox.width)}px`)
       const actionsBox = actions.getBoundingClientRect()

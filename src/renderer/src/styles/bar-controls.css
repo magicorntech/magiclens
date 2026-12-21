@@ -1,0 +1,179 @@
+/*
+ * One size and one shape for every control in the two bars at the top of a cluster: the title
+ * bar (Ctrl+K search, icon buttons, Molly, bell) and the tab row (namespace, list search, Create /
+ * Refresh / Views / Columns, the split button).
+ *
+ * 30px tall, 8px corners, the search field's 4% ink wash and hairline border for fields, no box
+ * for ghost buttons until hover. Loaded after search-fields.css; several older per-area rules use
+ * !important, hence the !important here.
+ */
+:root {
+  --ml-bar-control-h: 30px;
+  --ml-bar-radius: 8px;
+  --ml-bar-gap: 6px;
+}
+
+/* —— Title bar —— */
+.ml-chrome-actions .ml-icon-btn,
+.ml-chrome-actions .ml-action-btn,
+.ml-chrome-actions--strip .ml-icon-btn,
+.app-top-bar-actions .ml-icon-btn {
+  width: var(--ml-bar-control-h) !important;
+  height: var(--ml-bar-control-h) !important;
+  min-width: var(--ml-bar-control-h) !important;
+  min-height: var(--ml-bar-control-h) !important;
+  border-radius: var(--ml-bar-radius) !important;
+}
+
+.ml-chrome-actions--strip .app-top-bar-search--strip,
+.ml-chrome-actions--strip .app-top-bar-search--strip.is-expanded,
+.app-top-bar-search.ml-search-field {
+  height: var(--ml-bar-control-h) !important;
+  min-height: var(--ml-bar-control-h) !important;
+  border-radius: var(--ml-bar-radius) !important;
+}
+
+/* Molly keeps its ring, in the same rounded box as everything beside it. */
+.ml-chrome-actions .ml-ai-chrome-btn,
+.app-top-bar-actions .ml-ai-chrome-btn {
+  height: var(--ml-bar-control-h);
+  border-radius: var(--ml-bar-radius);
+}
+
+.ml-chrome-actions .ml-ai-chrome-btn__icon,
+.app-top-bar-actions .ml-ai-chrome-btn__icon {
+  border-radius: 6px;
+}
+
+/* —— Tab row: the list toolbar drawn next to the tabs —— */
+.ml-resource-toolbar.ml-resource-toolbar--in-tabs {
+  align-items: center !important;
+  align-self: center;
+  padding: 0 !important;
+  gap: var(--ml-bar-gap) !important;
+}
+
+.ml-resource-toolbar--in-tabs .ml-resource-toolbar-start,
+.ml-resource-toolbar--in-tabs .ml-resource-toolbar-actions {
+  align-items: center !important;
+  gap: var(--ml-bar-gap) !important;
+}
+
+.ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading .ml-ns-trigger,
+.ml-resource-toolbar--in-tabs .ml-resource-search.ml-search-field.ant-input-affix-wrapper,
+.ml-resource-toolbar--in-tabs .ant-input-affix-wrapper,
+.ml-resource-toolbar--in-tabs .ml-action-control.ml-btn,
+.ml-resource-toolbar--in-tabs .ml-resource-toolbar-actions .ml-btn,
+.ml-resource-toolbar--in-tabs .ant-btn {
+  height: var(--ml-bar-control-h) !important;
+  min-height: var(--ml-bar-control-h) !important;
+}
+
+.ml-resource-toolbar--in-tabs .ml-action-control.ml-action-btn.ml-btn {
+  width: var(--ml-bar-control-h) !important;
+  min-width: var(--ml-bar-control-h) !important;
+}
+
+/* Every list toolbar (in the tab row or above a list): same corners and field look. */
+.ml-resource-toolbar .ml-ns-trigger,
+.ml-resource-toolbar .ml-resource-search.ml-search-field.ant-input-affix-wrapper,
+.ml-resource-toolbar .ml-action-control.ml-btn,
+.ml-resource-toolbar .ml-resource-toolbar-actions .ml-btn,
+.ml-resource-toolbar .ant-btn {
+  border-radius: var(--ml-bar-radius) !important;
+}
+
+/* The namespace picker is a field like the search beside it, not a tinted block. */
+.ml-resource-toolbar .ml-ns-trigger {
+  border: 1px solid var(--ml-search-border);
+  background: var(--ml-search-bg);
+  padding: 0 8px 0 5px;
+  transition:
+    border-color 150ms var(--ml-search-ease),
+    background-color 150ms var(--ml-search-ease);
+}
+
+.ml-resource-toolbar .ml-ns-trigger:hover,
+.ml-resource-toolbar .ml-ns-trigger.is-open {
+  border-color: var(--ml-search-border-hover);
+  background: var(--ml-search-bg);
+}
+
+.ml-resource-toolbar .ml-ns-trigger.is-open {
+  border-color: var(--ml-search-border-focus);
+  box-shadow: var(--ml-search-ring);
+}
+
+.ml-resource-toolbar .ml-ns-trigger.has-selection {
+  border-color: color-mix(in srgb, var(--ml-primary) 40%, var(--ml-search-border));
+}
+
+.ml-resource-toolbar .ml-ns-trigger__icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+.ml-resource-toolbar .ml-ns-trigger__badge {
+  border-radius: 999px;
+}
+
+/* —— Workspace group buttons (split, maximize) —— */
+.ml-workspace-actions__btn.ml-icon-btn {
+  width: var(--ml-bar-control-h);
+  height: var(--ml-bar-control-h);
+  border-radius: var(--ml-bar-radius);
+}
+
+.ml-workspace-actions {
+  gap: var(--ml-bar-gap);
+}
+
+/* Emphasis cap (theme/fontEmphasis.ts): never fake a bold the capped font won't draw. */
+:root[data-ui-emphasis='soft'],
+:root[data-ui-emphasis='balanced'] {
+  font-synthesis-weight: none;
+}
+
+/* No rule between the cluster tabs and the tab row under them: one continuous header. */
+.ml-cluster-tab-strip,
+.ml-cluster-tab-strip--browser {
+  border-bottom: 0 !important;
+}
+
+/* Themed hover text for tables (theme/tableTitleTips.ts), in place of the OS title box. */
+.ml-title-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4100;
+  max-width: min(420px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: var(--ml-bar-radius);
+  background: var(--ml-bg-elevated);
+  box-shadow: var(--ml-shadow-md);
+  color: var(--ml-text);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0s linear 120ms;
+}
+
+.ml-title-tip[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-title-tip {
+    transition: none;
+  }
+}

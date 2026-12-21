@@ -26,6 +26,12 @@ function openChordKind(kind: ResourceKind): void {
   clusters.openResourceKind(id, kind)
 }
 
+/** Ctrl/Cmd + 1–9 with no other modifier: the tab position, else null. */
+export function tabPositionShortcut(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>): number | null {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return null
+  return /^[1-9]$/.test(event.key) ? Number(event.key) : null
+}
+
 export function useAppShortcuts(): void {
   const sequence = useRef<string[]>([])
   const timer = useRef<number | null>(null)
@@ -111,6 +117,14 @@ export function useAppShortcuts(): void {
       }
 
       if (useSettingsUiStore.getState().open) return
+      // Browser-style: Ctrl/Cmd+1–8 opens that cluster tab, Ctrl/Cmd+9 the last one.
+      const position = tabPositionShortcut(event)
+      if (position != null && useClusterStore.getState().openedTabs.length > 0) {
+        event.preventDefault()
+        useClusterStore.getState().activateTabAt(position)
+        return
+      }
+
       if (event.metaKey || event.ctrlKey || event.altKey || event.key.length !== 1) {
         if (sequence.current.length) clearSequence()
         return

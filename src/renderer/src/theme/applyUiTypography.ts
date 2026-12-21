@@ -3,6 +3,7 @@ import {
   UI_FONT_WEIGHTS,
   type UiTypographyPrefs
 } from '@shared/types/uiTypography'
+import { applyFontEmphasis } from './fontEmphasis'
 
 /**
  * Apply typography CSS variables on <html> without rewriting theme colors.
@@ -19,4 +20,5 @@ export function applyUiTypography(prefs: UiTypographyPrefs): void {
   root.dataset.uiFont = next.font
   root.dataset.uiWeight = next.weight
   root.dataset.uiContrast = next.contrast
+  applyFontEmphasis(next.font, next.emphasis)
 }

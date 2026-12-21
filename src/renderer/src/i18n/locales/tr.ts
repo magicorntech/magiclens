@@ -243,6 +243,8 @@ export const tr: TranslationOverrides = {
       nodes: 'Düğümler',
       status: 'Durum',
       preferences: 'Tercihler',
+      overview: 'Genel bakış',
+      updatePreferences: 'Güncelleme tercihleri',
       behavior: 'Davranış',
       sources: 'Kaynaklar',
       molly: 'Molly',
@@ -266,7 +268,7 @@ export const tr: TranslationOverrides = {
       sparks: 'Sparks',
       aiAgent: 'AI Agent',
       developer: 'Geliştirici',
-      about: 'Hakkında'
+      about: 'Hakkında ve güncellemeler'
     },
     sectionHints: {
       general: 'Dil, yenileme sıklığı, kubeconfig tarama yolu ve küme bakımı.',
@@ -281,7 +283,7 @@ export const tr: TranslationOverrides = {
       sparks: 'Sparks not defteri temaları ve yerel eklenti modülleri.',
       aiAgent: 'Uygulama içi asistan için yerel veya uzak LLM sağlayıcılarını seçin.',
       developer: 'Hata ayıklama için makine özellikleri ve canlı süreç kullanımı.',
-      about: 'Bu MagicLens kurulumunun sürüm ve çalışma zamanı bilgileri.'
+      about: 'Bu MagicLens kurulumunun sürüm, güncelleme ve çalışma zamanı bilgileri.'
     },
     search: {
       behaviorTitle: 'Arama nasıl çalışsın',
@@ -712,6 +714,8 @@ export const tr: TranslationOverrides = {
       themeCurrent: 'Seçili: {{name}}',
       themeActive: 'Etkin',
       themeUsedFor: '{{mode}} modunda kullanılır',
+      themeForMode: '{{mode}} mod',
+      themeSavedFor: '{{mode}} mod: {{name}}',
       customThemesTitle: 'Özel',
       customThemesHint: '{{mode}} modu için kendi vurgu ve yüzey renklerin. Durum ve metin renkleri temanınki kalır.',
       presetCloud: 'Nötr, serin beyaz ve Lens Mavisi. Uzun oturumlarda en yüksek okunabilirlik.',
@@ -724,6 +728,7 @@ export const tr: TranslationOverrides = {
       presetArctic: 'Net, serin beyazlar ve koyu camgöbeği vurgu. Temiz ve aydınlık.',
       presetContrast: 'Saf beyaz, siyah metin ve belirgin kenarlıklar. Erişilebilirlik ve projeksiyon için.',
       presetOnyx: 'OLED ekranlar için gerçek siyah, net beyaz metin.',
+      presetForest: 'Siyah ağırlıklı yüzeyler; seçim ve vurgularda yeşim yeşili detaylar.',
       presetPlum: 'Koyu patlıcan moru ve yumuşak menekşe vurgu.',
       presetEspresso: 'Sıcak kahve tonlu koyu tema, sakin mavi vurgu. Gece için rahat.',
       presetPeach: 'Yumuşak kayısı pasteli, çivit-mor vurgu.',
@@ -755,6 +760,11 @@ export const tr: TranslationOverrides = {
       weightRegular: 'Normal',
       weightMedium: 'Orta',
       weightSemibold: 'Yarı kalın',
+      emphasis: 'Başlık ve etiket kalınlığı',
+      emphasisHint: 'Başlıkların, sekmelerin ve etiketlerin ne kadar kalın görüneceği. Dengeli, ağır durmadan net bir hiyerarşi sağlar.',
+      emphasisSoft: 'İnce',
+      emphasisBalanced: 'Dengeli (önerilen)',
+      emphasisStrong: 'Kalın',
       contrast: 'Parlaklık',
       contrastSoft: 'Daha soft',
       contrastNormal: 'Normal',
@@ -909,7 +919,9 @@ export const tr: TranslationOverrides = {
       copyFailed: 'Panoya kopyalanamadı',
       releases: 'Sürüm notları',
       releasesHint: 'Tüm sürümler GitHub’da',
-      website: 'Web sitesi'
+      website: 'Web sitesi',
+      introTour: 'Tanıtım turu',
+      introTourHint: 'Karşılama turunu yeniden izleyin'
     },
   },
   yamlEditor: {
@@ -927,6 +939,38 @@ export const tr: TranslationOverrides = {
     create: 'Oluştur',
     applying: 'Uygulanıyor…'
   },
+  usageCell: {
+    usage: 'Kullanım',
+    request: 'İstek',
+    limit: 'Limit',
+    notSet: 'yok',
+    ofLimit: 'Limitin %{{pct}} kadarı',
+    ofRequest: 'İsteğin %{{pct}} kadarı, limit olmadığı için aşabilir',
+    noBasis: 'İstek ya da limit yok, anlık kullanım gösteriliyor'
+  },
+  workspace: {
+    splitRight: 'Sağa böl',
+    splitDown: 'Aşağı böl',
+    pin: 'Sekmeyi sabitle',
+    unpin: 'Sabitlemeyi kaldır',
+    pinned: 'Sabitlendi',
+    close: 'Kapat',
+    closeNamed: '{{name}} kapat',
+    closeOthers: 'Diğerlerini kapat',
+    closeRight: 'Sağdakileri kapat',
+    closeAll: 'Tümünü kapat',
+    reopen: 'Kapatılan sekmeyi geri aç',
+    openInTab: 'Yeni sekmede aç',
+    maximize: 'Bu grubu büyüt',
+    restore: 'Grupları geri getir',
+    resourceGone: 'Bu kaynak artık yok',
+    resourceGoneHint: '{{kind}} {{name}} bu kümede artık yok ya da bağlantı kopuk.',
+    pinnedCannotClose: 'Kapatmadan önce sabitlemeyi kaldırın',
+    emptyTitle: 'Açık sekme yok',
+    emptyHint: 'Kenar çubuğundan bir kaynak açın ya da aramak için Ctrl+K’ya basın.',
+    settingTitle: 'Sekmeli çalışma alanı',
+    settingHint: 'Sekmeleri sürükleyerek görünümü yan yana veya alt alta bölün, tek kaynakları kendi sekmelerinde açın (satıra Ctrl+tık veya orta tık). Kapalıyken klasik sekme çubuğu kullanılır.'
+  },
   tour: {
     skip: 'Atla',
     back: 'Geri',
@@ -941,73 +985,126 @@ export const tr: TranslationOverrides = {
     themeHint:
       'Açık veya koyu modu, sonra bir paleti seçin. Uygulama bu görünümle açılır; sonra Ayarlar’dan değiştirebilirsiniz.',
     slidesAria: 'Özellik slaytları',
-    slides: {
+    features: {
       welcome: {
         eyebrow: 'Hoş geldiniz',
-        title: 'Kubernetes için MagicLens',
-        body:
-          'Kümeler, kaynaklar, güvenlik taraması ve Molly — hepsi tek masaüstü istemcide, makinenizde offline-first.'
+        title: 'Altyapınızı net görün',
+        body: 'MagicLens, Kubernetes için hızlı bir masaüstü istemcisi: tüm kümeler, kaynaklar ve sinyaller tek, sakin bir çalışma alanında.',
+        p1: 'Kümeyle birlikte güncellenen canlı tablolar, yenilemeye gerek yok',
+        p2: 'Her kubeconfig ile çalışır: EKS, GKE, AKS, kurum içi ve yerel',
+        p3: 'Önce çevrimdışı: kümeler, notlar ve ayarlar makinenizde kalır'
       },
-      clusters: {
-        eyebrow: 'Kümeler',
-        title: 'Çoklu küme, tek çalışma alanı',
-        body:
-          'Kubeconfig içe aktarın, favorilere sabitleyin ve çalıştığınız her küme arasında anında sekme değiştirin.'
+      workspace: {
+        eyebrow: 'Çalışma alanı',
+        title: 'Tüm kümeler tek pencerede',
+        body: 'Kümeler tarayıcıdaki gibi sekme olarak açılır. Onları çalışma alanlarında gruplayın, favorilere sabitleyin, staging ile production’ı karşılaştırmak için ikisini yan yana koyun.',
+        p1: 'Ctrl+1–9 doğrudan sekmeye atlar; sekmeleri sürükleyerek sıralayın',
+        p2: 'Bölünmüş görünüm iki kümeyi ya da iki listeyi yan yana tutar',
+        p3: 'Çalışma alanları ve renkler ekipleri ve ortamları ayırır'
       },
-      split: {
-        eyebrow: 'Bölünmüş görünüm',
-        title: 'İki kümeyi aynı anda karşılaştırın',
-        body:
-          'İki küme sekmesini yan yana tutmak için bölünmüş görünümü açın — staging vs production veya aynı kaynağı ortamlar arasında kontrol etmek için ideal.'
+      explorer: {
+        eyebrow: 'Gezgin',
+        title: 'Her kaynak, canlı',
+        body: 'Workload, config, network, storage ve özel kaynakları gerçek zamanlı güncellenen tablolarda gezin; detay paneli bir tık uzakta.',
+        p1: 'Logları izleyin, container’a exec ile girin, YAML’ı doğrulamayla düzenleyin',
+        p2: 'Workload’ları ölçekleyin ve yeniden başlatın, her değişiklikten önce onay alınır',
+        p3: 'Toplu işlemler, kayıtlı sütun görünümleri ve namespace filtreleri'
       },
       search: {
         eyebrow: 'Arama',
-        title: 'Her şeyi hızlı bulun',
-        body:
-          'Global arama tek kısayolla kümelere, namespace’lere ve kaynaklara atlar (varsayılan ⌘K / Ctrl+K — Ayarlar → Klavye’den değiştirebilirsiniz).'
+        title: 'Her şeyi tek tuşla bulun',
+        body: 'Ctrl+K kümeleri, namespace’leri ve kaynakları bulur ve menülerde dolaşmadan doğrudan açar.',
+        p1: 'Sonuçlar türe göre gruplu, küme ve namespace yanında',
+        p2: 'Klavye öncelikli: oklarla gezin, Enter ile açın',
+        p3: 'Kısayolu istediğiniz zaman Ayarlar → Klavye’den değiştirin'
       },
-      resources: {
-        eyebrow: 'Gezgin',
-        title: 'Her kaynağa göz atın',
-        body:
-          'Workload, Config, Network, Storage ve daha fazlası — canlı izleme, YAML düzenleme, toplu işlemler ve odaklı detay paneli.'
+      nodes: {
+        eyebrow: 'Node’lar',
+        title: 'Filonun sağlığı tek bakışta',
+        body: 'Her node için bir pano: CPU, bellek ve disk, Prometheus ile zaman içindeki kullanım, sürüm farkları ve kapasite payı.',
+        p1: 'En yoğun node’lar pod’ları tahliye etmeye başlamadan öne çıkar',
+        p2: 'Pano bölümlerini gösterin, gizleyin ve sıralayın',
+        p3: 'Herhangi bir node’u pod’ları, durumları ve olaylarıyla açın'
       },
       topology: {
         eyebrow: 'Topoloji',
-        title: 'Uygulamaların nasıl bağlandığını görün',
-        body:
-          'Deployment, Service ve Ingress’i tek grafikte haritalayın — sağlıksız pod’ları tespit edin, detaya inin ve uygulamalardan canlı bağımlılık haritasına geçin.'
-      },
-      sparks: {
-        eyebrow: 'Sparks',
-        title: 'Yerel notlar, seninle kalsın',
-        body:
-          'Makinedeki vault’ta Markdown yaz — klasörler, wiki linkler, graf & canvas, çizim, hatırlatıcılar ve bölünmüş görünüm. Vault klasörünü sen taşımadıkça hiçbir şey cihaz dışına çıkmaz.'
-      },
-      ai: {
-        eyebrow: 'Molly',
-        title: 'Kümenize sorun, gerçek yanıt alın',
-        body:
-          'Üst çubuktan (bildirimlerin yanı) Molly’yi açın. Ayarlar → AI Agent’ta Ollama, OpenAI, Claude veya yerel CLI seçin — her sağlayıcı için kurulum ve giriş rehberi var.'
+        title: 'Uygulamalarınızın nasıl bağlandığını görün',
+        body: 'Topoloji; Ingress, Service, Deployment ve Pod’ları tek canlı grafikte gösterir, Visualizer ise tüm kümeyi namespace’lere göre çizer.',
+        p1: 'Sağlıksız pod’lar haritada hemen göze çarpar',
+        p2: 'Haritadaki her şeye tıklayıp detayını açın',
+        p3: 'Haritayı ayrı bir pencereye taşıyın'
       },
       security: {
         eyebrow: 'Güvenlik',
-        title: 'Kümedeki riskleri tarayın',
-        body:
-          'Kaynak menüsünden Security taraması çalıştırın — bulgular, grafikler ve tablolar RBAC, ağ ve iş yükü sorunlarını önceliklendirmenize yardım eder.'
+        title: 'Riskinizi önce siz bilin',
+        body: 'Kümeyi yanlış yapılandırmalar, riskli RBAC ve açıkta kalan workload’lar için tarayın. Bulgular puanlanır, önem derecesine ve namespace’e göre gruplanır ve açıklanır.',
+        p1: 'Yalnızca kural listesi değil, giriş noktaları ve saldırı yolları',
+        p2: 'Önem, kaynak ve namespace’e göre filtreleyin',
+        p3: 'Raporu ekibinizle paylaşmak için dışa aktarın'
       },
-      ops: {
-        eyebrow: 'Günlük iş',
-        title: 'Log, exec ve terminaller',
-        body:
-          'Pod loglarını izleyin ve indirin, container’lara exec yapın, yerel terminaller açın — hepsi alt panelde elinizin altında.'
+      alerts: {
+        eyebrow: 'Uyarılar',
+        title: 'Gürültü değil, sinyal',
+        body: 'Tüm kümelerinizden CrashLoop, OOM, başarısız imaj çekme ve node baskısı tek yerde, kümeye göre gruplu toplanır.',
+        p1: 'Olanları filtreleyin ve arayın',
+        p2: 'Geçmiş saklanır, yokken olan hiçbir şey kaçmaz',
+        p3: 'Uyarıdan doğrudan sorunlu kaynağa geçin'
       },
-      forward: {
-        eyebrow: 'Erişim',
-        title: 'Port yönlendirme kolay',
-        body:
-          'Bir Pod veya Service’i birkaç tıkla yerel porta yönlendirin — MagicLens oturumu çalışırken görünür tutar.'
+      molly: {
+        eyebrow: 'Molly',
+        title: 'Kümenize sorun, gerçek yanıt alın',
+        body: 'Molly yerleşik yapay zekâ asistanıdır. Kümenin canlı durumunu okur, sorunu açıklar ve önce sizin incelediğiniz düzeltmeler önerir.',
+        p1: 'Ollama, OpenAI, Claude veya yerel bir CLI ile çalışır',
+        p2: 'Yanıtlar olaylara, loglara ve kaynak tanımlarına dayanır',
+        p3: 'Önerilen değişiklikler her zaman onayınızı bekler'
+      },
+      sparks: {
+        eyebrow: 'Sparks',
+        title: 'Kümelerinizin yanında yaşayan notlar',
+        body: 'Runbook’ları ve olay notlarını yerel bir vault’ta Markdown ile yazın, kaynaklara bağlayın ve hatırlatıcılarla geri dönün.',
+        p1: 'Klasörler, wiki bağlantıları, graf ve canvas',
+        p2: 'Takip için görevler ve hatırlatıcılar',
+        p3: 'Seçtiğiniz bir klasörde düz dosyalar'
       }
+    },
+    demo: {
+      label: 'Örnek veri',
+      live: 'Canlı',
+      splitView: 'Bölünmüş görünüm',
+      switchTabs: 'küme sekmesine geç',
+      overview: 'Genel bakış',
+      logs: 'Loglar',
+      events: 'Olaylar',
+      following: 'İzleniyor',
+      editYaml: 'YAML düzenle',
+      search: 'Arama',
+      nodes: 'node',
+      ready: '{{count}} Hazır',
+      hot: '{{count}} yoğun',
+      memory: 'Bellek',
+      securityTitle: 'Güvenlik · prod-eu-1',
+      score: 'Puan',
+      critical: 'Kritik',
+      high: 'Yüksek',
+      medium: 'Orta',
+      low: 'Düşük',
+      finding1: 'Container ayrıcalıklı (privileged) çalışıyor',
+      finding2: 'Service account tüm Secret’ları okuyabiliyor',
+      finding3: 'Namespace’i ayıran NetworkPolicy yok',
+      notifications: 'Bildirimler',
+      all: 'Tümü',
+      warnings: 'Uyarılar',
+      mollyQuestion: 'payments-worker neden sürekli yeniden başlıyor?',
+      mollyAnswer: 'OOMKilled oluyor: her başlangıçtan birkaç dakika sonra bellek 256Mi sınırına ulaşıyor.',
+      mollyEvidence1: 'son bir saatte',
+      mollyEvidence2: 'payments-worker container’ında',
+      proposal: 'Bellek sınırını artır',
+      review: 'İncele',
+      noteTitle: 'Olay 18 Ara',
+      noteBody: 'Payments dağıtımından sonra checkout gecikmesi arttı. Kök neden:',
+      noteTask1: 'payments-worker’ı geri al',
+      noteTask2: 'Bellek uyarısı ekle',
+      noteReminder: 'Yarın 10:00'
     }
   },
   workspaces: {
@@ -1103,6 +1200,8 @@ export const tr: TranslationOverrides = {
     paneRight: 'Sağ',
     moreTabs_one: '{{count}} sekme daha',
     moreTabs_other: '{{count}} sekme daha',
+    searchTabs: 'Sekme bul',
+    noTabMatch: 'Eşleşen açık sekme yok',
     closeTab: 'Sekmeyi kapat',
     kinds: {
       Nodes: 'Nodes',
@@ -1995,6 +2094,7 @@ export const tr: TranslationOverrides = {
     allTabs_one: '{{count}} açık sekme',
     allTabs_other: '{{count}} açık sekmenin tümü',
     newTab: 'Küme aç',
+    switcher: 'Küme değiştir',
     openCluster: 'Yeni sekmede aç',
     allClusters: 'Tüm kümeler',
     addCluster: 'Küme ekle…',

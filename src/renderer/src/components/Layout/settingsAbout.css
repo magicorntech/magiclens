@@ -1,16 +1,20 @@
-/* Settings → About. Tokens only; card language shared with the Updates screen (updates.css). */
+/* Settings → About & updates. Tokens only; card language shared with the Updates screen (updates.css). */
 .ml-about {
   --ml-about-ease: cubic-bezier(0.23, 1, 0.32, 1);
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-width: 760px;
+}
+
+/* The page runs the full width of the settings pane. */
+.ml-about .ml-update-status {
+  max-width: none;
 }
 
 /* —— Hero —— */
 .ml-about-hero {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 18px;
   padding: 22px;
@@ -76,79 +80,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Update status shortcut: a small card that opens Settings → Updates. */
-.ml-about-hero__status {
-  --tone-solid: var(--ml-text-tertiary);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--ml-border-secondary);
-  border-radius: 10px;
-  background: var(--ml-bg-container);
-  color: var(--ml-text-tertiary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 150ms var(--ml-about-ease),
-    background-color 150ms var(--ml-about-ease);
-}
-
-.ml-about-hero__status:hover {
-  border-color: var(--ml-border);
-  background: color-mix(in srgb, var(--ml-text) 3%, var(--ml-bg-container));
-}
-
-.ml-about-hero__status:focus-visible {
-  outline: 2px solid var(--ml-focus-ring);
-  outline-offset: 2px;
-}
-
-.ml-about-hero__status.is-info {
-  --tone-solid: var(--ml-primary);
-}
-
-.ml-about-hero__status.is-success {
-  --tone-solid: var(--ml-status-success-solid);
-}
-
-.ml-about-hero__status.is-warning {
-  --tone-solid: var(--ml-status-warning-solid);
-}
-
-.ml-about-hero__status.is-danger {
-  --tone-solid: var(--ml-status-danger-solid);
-}
-
-.ml-about-hero__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--tone-solid);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-solid) 20%, transparent);
-}
-
-.ml-about-hero__status-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.ml-about-hero__status-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ml-text);
-  white-space: nowrap;
-}
-
-.ml-about-hero__status-hint {
-  font-size: 11.5px;
-  color: var(--ml-text-tertiary);
-  white-space: nowrap;
-}
-
 /* —— Details card —— */
 .ml-about-card {
   border: 1px solid var(--ml-border-secondary);
@@ -175,7 +106,7 @@
 
 .ml-about-details {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
 }
 
@@ -217,7 +148,7 @@
 /* —— Links —— */
 .ml-about-links {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 

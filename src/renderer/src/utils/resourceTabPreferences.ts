@@ -110,3 +110,9 @@ export function sortResourceKinds(
   const rest = kinds.filter((k) => !pinnedSet.has(k))
   return [...pinnedOrdered, ...rest]
 }
+
+/** Tabs whose name contains the query, case- and locale-insensitive; all of them for an empty query. */
+export function filterTabsByQuery<T extends { label: string }>(tabs: T[], query: string): T[] {
+  const q = query.trim().toLocaleLowerCase()
+  return q ? tabs.filter((tab) => tab.label.toLocaleLowerCase().includes(q)) : tabs
+}

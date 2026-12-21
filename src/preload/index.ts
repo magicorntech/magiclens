@@ -531,6 +531,12 @@ const api = {
       ipcRenderer.on(IPC.APP_FULLSCREEN_CHANGED, listener)
       return () => ipcRenderer.removeListener(IPC.APP_FULLSCREEN_CHANGED, listener)
     },
+    /** Right-click on the title bar's empty space (Windows/Linux), in page coordinates. */
+    onTitlebarContextMenu: (cb: (point: { x: number; y: number }) => void): (() => void) => {
+      const listener = (_e: Electron.IpcRendererEvent, point: { x: number; y: number }): void => cb(point)
+      ipcRenderer.on(IPC.APP_TITLEBAR_CONTEXT_MENU, listener)
+      return () => ipcRenderer.removeListener(IPC.APP_TITLEBAR_CONTEXT_MENU, listener)
+    },
     /** Fired after OS sleep/wake (lid open). Debounce reconnects in the renderer. */
     onPowerResume: (cb: () => void): (() => void) => {
       const listener = (): void => cb()

@@ -329,64 +329,6 @@ export const zh: TranslationOverrides = {
     chooseLanguage: '选择语言',
     languageHint: '可随时在设置中更改。功能介绍将使用所选语言。',
     slidesAria: '功能幻灯片',
-    slides: {
-      welcome: {
-        eyebrow: '欢迎',
-        title: '面向 Kubernetes 的 MagicLens',
-        body: '在一台桌面客户端中管理集群、资源、日志与终端 — 本机优先的离线体验。'
-      },
-      clusters: {
-        eyebrow: '集群',
-        title: '多集群，一个工作区',
-        body: '导入 kubeconfig、固定收藏，并在集群标签间即时切换。'
-      },
-      split: {
-        eyebrow: '分屏',
-        title: '同时比较两个集群',
-        body: '分屏让两个集群标签并排显示 — 适合对比预发与生产。'
-      },
-      search: {
-        eyebrow: '搜索',
-        title: '快速查找一切',
-        body: '全局搜索一键跳到集群、命名空间与资源（默认 ⌘K / Ctrl+K — 可在设置 → 键盘中修改）。'
-      },
-      resources: {
-        eyebrow: '资源浏览器',
-        title: '浏览每类资源',
-        body: '工作负载、配置、网络、存储等 — 实时监视、YAML 编辑、批量操作与详情面板。'
-      },
-      topology: {
-        eyebrow: '拓扑',
-        title: '看清应用如何连接',
-        body: '在一张图中映射 Deployment、Service 与 Ingress — 发现异常 Pod、打开详情，并从应用跳到依赖关系图。'
-      },
-      sparks: {
-        eyebrow: 'Sparks',
-        title: '留在本地的笔记',
-        body:
-          '在本机保险库中写 Markdown — 文件夹、Wiki 链接、图谱与画布、绘图、提醒与分屏。除非你移动保险库文件夹，否则不会离开本机。'
-      },
-      ai: {
-        eyebrow: 'Copilot',
-        title: 'Ask your cluster, get real answers',
-        body: 'Open Copilot from the top bar. Configure Ollama, OpenAI, Claude, or a local CLI in Settings → AI Agent.'
-      },
-      security: {
-        eyebrow: 'Security',
-        title: 'Scan the cluster for risk',
-        body: 'Run a Security scan from the resource menu — findings, charts, and tables help prioritize issues.'
-      },
-      ops: {
-        eyebrow: '日常运维',
-        title: '日志、exec 与终端',
-        body: '跟踪并下载 Pod 日志、进入容器、打开本地终端 — 都在底部面板。'
-      },
-      forward: {
-        eyebrow: '访问',
-        title: '端口转发更简单',
-        body: '几步将 Pod 或 Service 转到本地端口 — 会话在工作时保持可见。'
-      }
-    }
   },
   resourceNav: {
     virtual: {

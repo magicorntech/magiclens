@@ -14,7 +14,8 @@ export type StatusBadgeVariant =
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral'
 
-const tone = (name: Tone, dot: Tone = name): { bg: string; fg: string; dot: string } => ({
+const tone = (name: Tone, dot: Tone = name): { tone: Tone; bg: string; fg: string; dot: string } => ({
+  tone: name,
   bg: `var(--ml-status-${name}-bg)`,
   fg: `var(--ml-status-${name}-fg)`,
   dot: `var(--ml-status-${dot}-solid)`
@@ -26,7 +27,7 @@ const tone = (name: Tone, dot: Tone = name): { bg: string; fg: string; dot: stri
  * Warning/Degraded = warning, Failed/CrashLoop/ImagePull = danger, Unknown = neutral,
  * Terminating = neutral with a warning dot.
  */
-const VARIANT_STYLES: Record<StatusBadgeVariant, { bg: string; fg: string; dot: string }> = {
+const VARIANT_STYLES: Record<StatusBadgeVariant, ReturnType<typeof tone>> = {
   running: tone('success'),
   pending: tone('info'),
   info: tone('info'),
@@ -109,10 +110,17 @@ export function StatusBadge({ label, variant = 'default', detail, size = 'sm' }:
   const badge = (
     <span
       className={`ml-status-badge ml-status-badge--${size}`}
-      style={{ background: style.bg, color: style.fg }}
+      data-tone={style.tone}
+      style={
+        {
+          '--ml-badge-bg': style.bg,
+          '--ml-badge-fg': style.fg,
+          '--ml-badge-dot': style.dot
+        } as React.CSSProperties
+      }
     >
-      <span className="ml-status-badge-dot" style={{ background: style.dot }} />
-      {label}
+      <span className="ml-status-badge-dot" aria-hidden />
+      <span className="ml-status-badge__label">{label}</span>
     </span>
   )
   if (!detail) return badge

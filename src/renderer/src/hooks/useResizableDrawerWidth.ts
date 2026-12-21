@@ -96,16 +96,20 @@ export function useResizableDrawerWidth({
   } | null>(null)
 
   // Limits can change after mount (a cap measured from the layout); keep the width inside them.
-  // With nothing stored yet, follow the default as it changes too.
+  // Clamped from the stored width, not the current one, so a panel squeezed by a narrow host
+  // goes back to the chosen width when the host grows again. Nothing stored: the default.
   useEffect(() => {
-    setWidth((w) => clamp(readStoredWidth(storageKey) == null ? defaultWidth : w))
+    setWidth(clamp(readStoredWidth(storageKey) ?? defaultWidth))
   }, [clamp, defaultWidth, storageKey])
 
   useEffect(() => {
-    const onWindowResize = (): void => setWidth((w) => clamp(w))
+    // Skipped mid-drag: the drag clamps its own frames and stores the result on release.
+    const onWindowResize = (): void => {
+      if (!dragRef.current) setWidth(clamp(readStoredWidth(storageKey) ?? defaultWidth))
+    }
     window.addEventListener('resize', onWindowResize)
     return () => window.removeEventListener('resize', onWindowResize)
-  }, [clamp])
+  }, [clamp, defaultWidth, storageKey])
 
   const writeStored = useCallback(
     (px: number): void => {

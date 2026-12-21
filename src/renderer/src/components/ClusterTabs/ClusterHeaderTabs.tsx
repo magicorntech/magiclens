@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Dropdown, Tooltip, message } from 'antd'
 import type { MenuProps } from 'antd'
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion'
@@ -33,6 +34,8 @@ import { Icon } from '../ui/Icon'
 import { ChromeActions } from '../Layout/ChromeActions'
 import { TabIndicator } from '../ui/motion/primitives'
 import { ClusterAvatar } from './ClusterAvatar'
+import { useClusterGroupsStore } from '../../stores/clusterGroupsStore'
+import { workspaceAccentColor } from '@shared/types/clusterGroup'
 import './browserTabs.css'
 
 const DRAG_THRESHOLD_PX = 5
@@ -40,6 +43,13 @@ const DRAG_THRESHOLD_PX = 5
 const EDGE_SCROLL_PX = 48
 const IS_MAC = navigator.platform.includes('Mac')
 const TAB_EASE = [0.23, 1, 0.32, 1] as const
+/** Tabs shrink to this width before the strip starts to scroll (Chrome/Firefox behaviour). */
+const TAB_MIN_PX = 92
+const TAB_GAP_PX = 2
+/** The new-tab button and its margin, which sit after the last tab while everything fits. */
+const NEW_TAB_PX = 34
+/** The list's own side padding. */
+const LIST_INSET_PX = 4
 
 interface DragState {
   id: string
@@ -50,7 +60,7 @@ interface DragState {
 }
 
 /**
- * Browser-style cluster tabs: tabs shrink before they scroll, arrows and the wheel scroll an
+ * Browser-style cluster tabs: tabs share the strip and shrink to TAB_MIN_PX before it scrolls, arrows and the wheel scroll an
  * overflowing strip, a dragged tab follows the pointer while the others slide aside, and a
  * right-click menu carries split, connection and close actions.
  */
@@ -60,6 +70,10 @@ export function ClusterHeaderTabs(): React.JSX.Element {
   const reduceMotion = useReducedMotion()
   const clusters = useClusterStore((s) => s.clusters)
   const openedTabs = useClusterStore((s) => s.openedTabs)
+  const groups = useClusterGroupsStore((s) => s.groups)
+  // A cluster's tile takes its workspace colour, as in the sidebar.
+  const workspaceAccentFor = (clusterId: string): string | undefined =>
+    workspaceAccentColor(groups.find((g) => g.clusterIds.includes(clusterId))?.accent) ?? undefined
   const activeView = useClusterStore((s) => s.activeView)
   const activeClusterId = useClusterStore((s) => s.activeClusterId)
   const splitView = useClusterStore((s) => s.splitView)
@@ -78,9 +92,15 @@ export function ClusterHeaderTabs(): React.JSX.Element {
   const setActiveView = useClusterStore((s) => s.setActiveView)
   const setAddClusterModalOpen = useClusterStore((s) => s.setAddClusterModalOpen)
   const showClusterTabLogos = useDisplaySettingsStore((s) => s.showClusterTabLogos)
+  /** Where the title bar's empty space was right-clicked; the strip menu opens there. */
+  const [stripMenuAt, setStripMenuAt] = useState<{ x: number; y: number } | null>(null)
+
+  // The main process blocks Windows' own window menu on the title bar and reports the point.
+  useEffect(() => window.api.app.onTitlebarContextMenu?.((point) => setStripMenuAt(point)), [])
   const shortcuts = useDisplaySettingsStore((s) => s.keyboardShortcuts)
   const allowSplit = canUseSplitLayouts(useLayoutMode())
 
+  const railRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
   const suppressClickRef = useRef(false)
@@ -105,32 +125,42 @@ export function ClusterHeaderTabs(): React.JSX.Element {
   }, [clusters, openedTabs])
   const canReopen = recentlyClosedTabs.some((id) => clusters.some((c) => c.id === id))
 
-  /* —— Overflow: arrows + fades only when the tabs don't fit —— */
+  /* —— Overflow: arrows + fades only when the tabs can't shrink any further ——
+     Decided from the tab count and the rail's width, never from scrollWidth: a closing tab stays
+     in the DOM while it animates out, and the arrows themselves take room, so measuring the
+     list made the strip flip into scroll mode on close and stay there. */
+  const tabCount = openClusters.length
   const measure = useCallback((): void => {
+    const rail = railRef.current
     const el = listRef.current
-    if (!el) return
-    const overflow = el.scrollWidth > el.clientWidth + 1
+    if (!rail || !el) return
+    const style = getComputedStyle(rail)
+    const railWidth = rail.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const needed = tabCount * TAB_MIN_PX + Math.max(0, tabCount - 1) * TAB_GAP_PX + NEW_TAB_PX + LIST_INSET_PX * 2
+    const overflow = needed > railWidth
     const next = {
       overflow,
-      atStart: el.scrollLeft <= 1,
-      atEnd: el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
+      atStart: !overflow || el.scrollLeft <= 1,
+      atEnd: !overflow || el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
     }
     setEdges((prev) =>
       prev.overflow === next.overflow && prev.atStart === next.atStart && prev.atEnd === next.atEnd ? prev : next
     )
-  }, [])
+  }, [tabCount])
 
   useLayoutEffect(() => {
     measure()
-  }, [measure, openClusters.length])
+  }, [measure])
 
   useEffect(() => {
-    const el = listRef.current
-    if (!el) return
+    const rail = railRef.current
+    const list = listRef.current
+    if (!rail || !list) return
     const ro = new ResizeObserver(measure)
-    ro.observe(el)
+    ro.observe(rail)
+    ro.observe(list)
     return () => ro.disconnect()
-  }, [measure, openClusters.length > 0])
+  }, [measure, tabCount > 0])
 
   // Keep the active tab in view, as a browser does after Ctrl+Tab or opening a cluster.
   useEffect(() => {
@@ -158,12 +188,20 @@ export function ClusterHeaderTabs(): React.JSX.Element {
       if (!drag || !list || !slot) return
       const listLeft = list.getBoundingClientRect().left
       // offsetLeft ignores transforms, so it is the slot's settled place in the row.
-      const x = clientX - listLeft + list.scrollLeft - drag.grabX - slot.offsetLeft
+      const slots = [...list.querySelectorAll<HTMLElement>('[data-tab-slot]')]
+      const first = slots[0]
+      const last = slots[slots.length - 1]
+      // Keep the dragged tab inside the row: past either end it would widen the strip's
+      // scroll area, flash the overflow arrows and clip the tab.
+      const minX = first.offsetLeft - slot.offsetLeft
+      const maxX = last.offsetLeft + last.offsetWidth - (slot.offsetLeft + slot.offsetWidth)
+      const rawX = clientX - listLeft + list.scrollLeft - drag.grabX - slot.offsetLeft
+      const x = Math.min(maxX, Math.max(minX, rawX))
       slot.style.transform = `translateX(${x}px)`
 
       // Insert where the dragged tab's centre falls among the other tabs' centres.
       const centre = slot.offsetLeft + x + slot.offsetWidth / 2
-      const others = [...list.querySelectorAll<HTMLElement>('[data-tab-slot]')].filter((s) => s !== slot)
+      const others = slots.filter((s) => s !== slot)
       const index = others.filter((s) => s.offsetLeft + s.offsetWidth / 2 < centre).length
       const order = useClusterStore.getState().openedTabs
       if (order.indexOf(drag.id) !== index) moveOpenedTab(drag.id, index)
@@ -398,6 +436,35 @@ export function ClusterHeaderTabs(): React.JSX.Element {
     onClick: ({ key }) => setActiveCluster(key)
   }
 
+  // Same entries as the new-tab button, opened where the empty title bar was right-clicked.
+  // The anchor lives in <body>: the title bar has transformed ancestors, which would make
+  // position: fixed relative to them instead of the window.
+  const stripMenu = createPortal(
+    <Dropdown
+      open={stripMenuAt != null}
+      onOpenChange={(next) => {
+        if (!next) setStripMenuAt(null)
+      }}
+      trigger={['contextMenu']}
+      placement="bottomLeft"
+      destroyOnHidden
+      menu={{
+        ...newTabMenu,
+        onClick: (info) => {
+          setStripMenuAt(null)
+          newTabMenu.onClick?.(info)
+        }
+      }}
+    >
+      <span
+        className="ml-browser-tabs__menu-anchor"
+        aria-hidden
+        style={stripMenuAt ? { left: stripMenuAt.x, top: stripMenuAt.y } : undefined}
+      />
+    </Dropdown>,
+    document.body
+  )
+
   const newTabButton = (
     <Dropdown menu={newTabMenu} trigger={['click']} placement="bottomLeft">
       <Tooltip title={t('clusterTabs.newTab')} placement="bottom" mouseEnterDelay={0.4}>
@@ -415,6 +482,7 @@ export function ClusterHeaderTabs(): React.JSX.Element {
         <div className="ml-browser-tabs__actions titlebar-no-drag">
           <ChromeActions showSplit={false} strip />
         </div>
+        {stripMenu}
       </div>
     )
   }
@@ -423,7 +491,11 @@ export function ClusterHeaderTabs(): React.JSX.Element {
 
   return (
     <div className="ml-browser-tabs">
-      <div className="ml-browser-tabs__rail">
+      <div
+        ref={railRef}
+        className={`ml-browser-tabs__rail${edges.overflow ? ' is-overflowing' : ''}`}
+        style={{ '--ml-tab-min': `${TAB_MIN_PX}px` } as React.CSSProperties}
+      >
         {edges.overflow ? (
           <button
             type="button"
@@ -450,7 +522,7 @@ export function ClusterHeaderTabs(): React.JSX.Element {
               if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
             }}
           >
-            <AnimatePresence initial={false} mode="popLayout">
+            <AnimatePresence initial={false} mode="popLayout" onExitComplete={measure}>
               {openClusters.map((cluster, index) => {
                 const inLeft = splitView && cluster.id === splitLeftClusterId
                 const inRight = splitView && cluster.id === splitRightClusterId
@@ -501,6 +573,7 @@ export function ClusterHeaderTabs(): React.JSX.Element {
                             <span className="ml-browser-tab__logo">
                               <ClusterAvatar
                                 logoUrl={cluster.logoUrl}
+                                accentColor={workspaceAccentFor(cluster.id)}
                                 name={cluster.customName}
                                 contextName={cluster.contextName}
                                 endpoint={cluster.endpoint}
@@ -526,7 +599,7 @@ export function ClusterHeaderTabs(): React.JSX.Element {
                           >
                             <Icon icon={X} variant="micro" />
                           </span>
-                          {active ? <TabIndicator layoutId="ml-cluster-tab" variant="topline" /> : null}
+                          {active ? <TabIndicator layoutId="ml-cluster-tab" variant="fill" /> : null}
                         </button>
                       </Tooltip>
                     </Dropdown>
@@ -569,6 +642,7 @@ export function ClusterHeaderTabs(): React.JSX.Element {
       <div className="ml-browser-tabs__actions titlebar-no-drag">
         <ChromeActions showSplit={openClusters.length >= 1} strip />
       </div>
+      {stripMenu}
     </div>
   )
 }

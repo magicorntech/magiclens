@@ -37,3 +37,23 @@ export function scaleFallbackPollInterval(base: number | false, itemCount: numbe
   if (itemCount > 1_000) return base * 2
   return base
 }
+
+/** How soon a list that came back with an error is fetched again. */
+export const LIST_ERROR_RETRY_MS = 5_000
+
+/**
+ * Refetch interval for a resource list. A failed fetch resolves to `{ error }` rather than
+ * throwing, so React Query never retries it; and while the live watch is connected nothing
+ * polls either. One failure (a network blip after sleep, a VPN reconnect) would then stay on
+ * screen until a restart. Keep retrying the visible list until it loads again, but only when
+ * polling is allowed at all (active tab, focused window, live refresh not paused).
+ */
+export function resourceListRefetchInterval(
+  data: unknown,
+  base: number | false,
+  canRetry: boolean
+): number | false {
+  if (data && typeof data === 'object' && 'error' in data) return canRetry ? LIST_ERROR_RETRY_MS : false
+  const items = (data as { items?: unknown[] } | undefined)?.items
+  return scaleFallbackPollInterval(base, items?.length ?? 0)
+}

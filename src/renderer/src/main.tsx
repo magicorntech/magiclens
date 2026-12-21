@@ -9,7 +9,9 @@ import { buildAntdTheme, syncDocumentTheme } from './theme'
 import { useResolvedDarkMode } from './stores/useResolvedDarkMode'
 import { useThemeStore } from './stores/themeStore'
 import { useDisplaySettingsStore } from './stores/displaySettingsStore'
-import { UI_FONT_STACKS } from '@shared/types/uiTypography'
+import { applyFontEmphasis, uiFontStack } from './theme/fontEmphasis'
+import { installTableTitleTips } from './theme/tableTitleTips'
+import { defaultUiTypography } from '@shared/types/uiTypography'
 import { getAntdLocale } from './i18n/antdLocales'
 import {
   parseTopologyPopoutRoute,
@@ -33,6 +35,7 @@ import './styles/motion-budget.css'
 import './styles/window-chrome.css'
 import './styles/motion-ui.css'
 import './styles/search-fields.css'
+import './styles/bar-controls.css'
 import { installPointerEffects } from './components/ui/motion/pointerEffects'
 
 // Pause ambient CSS animations while the window is in the background (see motion-budget.css).
@@ -45,6 +48,9 @@ window.addEventListener('blur', syncAppActivity)
 document.addEventListener('visibilitychange', syncAppActivity)
 syncAppActivity()
 installPointerEffects()
+installTableTitleTips()
+// The default (balanced) emphasis from the first frame, before saved settings arrive over IPC.
+applyFontEmphasis(defaultUiTypography.font, defaultUiTypography.emphasis)
 
 function Root(): React.JSX.Element {
   const { i18n } = useTranslation()
@@ -54,7 +60,8 @@ function Root(): React.JSX.Element {
   const customPaletteLight = useThemeStore((s) => s.customPaletteLight)
   const customPaletteDark = useThemeStore((s) => s.customPaletteDark)
   const uiFont = useDisplaySettingsStore((s) => s.uiTypography.font)
-  const fontSans = UI_FONT_STACKS[uiFont]
+  const uiEmphasis = useDisplaySettingsStore((s) => s.uiTypography.emphasis)
+  const fontSans = uiFontStack(uiFont, uiEmphasis)
   const colorScheme = isDark ? darkScheme : lightScheme
   const customPalette = isDark ? customPaletteDark : customPaletteLight
   const antdTheme = useMemo(

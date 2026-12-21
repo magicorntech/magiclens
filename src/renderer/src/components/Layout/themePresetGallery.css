@@ -91,6 +91,12 @@
   outline-offset: 1px;
 }
 
+/* The other mode's pick: remembered, not on screen, so it stays quiet. */
+.ml-theme-gallery__swatches span.is-saved {
+  outline: 1px solid var(--ml-text-secondary);
+  outline-offset: 1px;
+}
+
 .ml-theme-gallery__hint {
   margin-left: auto;
   font-size: 11px;
@@ -148,6 +154,10 @@
   box-shadow: inset 0 0 0 1px var(--ml-primary);
 }
 
+.ml-theme-card.is-saved {
+  border-color: var(--ml-border-strong, var(--ml-text-secondary));
+}
+
 .ml-theme-card__meta {
   display: flex;
   flex-direction: column;
@@ -174,6 +184,12 @@
   font-weight: 500;
   color: var(--ml-on-primary);
   background: var(--ml-primary);
+}
+
+.ml-theme-card__badge--saved {
+  color: var(--ml-text-secondary);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ml-border-strong, var(--ml-text-secondary));
 }
 
 .ml-theme-card__desc {

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Dropdown, Modal, Tooltip, message } from 'antd'
 import type { MenuProps } from 'antd'
@@ -41,7 +42,12 @@ export function ResourceRowActions({
   const queryClient = useQueryClient()
   const { openYamlEditor } = useBottomPanel()
   const openCreateNote = useNotesStore((s) => s.openCreate)
-  const { data: permissions } = useResourcePermissions(clusterId, target, namespace, name, true)
+  // Ask for permissions only once the menu is opened: checking on render sent 8–16 access reviews
+  // per visible row at once, which made proxies (warden, Teleport) reset connections and failed
+  // unrelated requests such as the Nodes list. Until the answer arrives the actions stay enabled
+  // (the API server still refuses what is not allowed).
+  const [menuOpened, setMenuOpened] = useState(false)
+  const { data: permissions } = useResourcePermissions(clusterId, target, namespace, name, menuOpened)
 
   const canEdit = (permissions?.canGet ?? true) && ((permissions?.canUpdate ?? true) || (permissions?.canPatch ?? true))
   const canDelete = permissions?.canDelete ?? true
@@ -144,7 +150,14 @@ export function ResourceRowActions({
 
   return (
     <div onClick={(e) => e.stopPropagation()}>
-      <Dropdown menu={{ items: menuItems, onClick: handleMenuClick }} trigger={['click']} placement="bottomRight">
+      <Dropdown
+        menu={{ items: menuItems, onClick: handleMenuClick }}
+        trigger={['click']}
+        placement="bottomRight"
+        onOpenChange={(open) => {
+          if (open) setMenuOpened(true)
+        }}
+      >
         <Button size="small" aria-label="More actions" icon={<Icon icon={MoreHorizontal} variant="detail" />} />
       </Dropdown>
     </div>

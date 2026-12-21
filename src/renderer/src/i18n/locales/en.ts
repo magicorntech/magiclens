@@ -118,6 +118,8 @@ export const en = {
       nodes: 'Nodes',
       status: 'Status',
       preferences: 'Preferences',
+      overview: 'Overview',
+      updatePreferences: 'Update preferences',
       behavior: 'Behavior',
       sources: 'Sources',
       molly: 'Molly',
@@ -141,7 +143,7 @@ export const en = {
       sparks: 'Sparks',
       aiAgent: 'AI Agent',
       developer: 'Developer',
-      about: 'About'
+      about: 'About & updates'
     },
     sectionHints: {
       general: 'Language, refresh cadence, kubeconfig scan path, and cluster housekeeping.',
@@ -156,7 +158,7 @@ export const en = {
       sparks: 'Vault themes and built-in modules for your local Sparks notebook.',
       aiAgent: 'Choose local or remote LLM providers for the in-app assistant.',
       developer: 'Host specs and live process usage for debugging.',
-      about: 'Version and runtime information for this MagicLens build.'
+      about: 'Version, updates and runtime information for this MagicLens build.'
     },
     search: {
       behaviorTitle: 'How search runs',
@@ -585,6 +587,8 @@ export const en = {
       themeCurrent: 'Current: {{name}}',
       themeActive: 'Active',
       themeUsedFor: 'Used in {{mode}} mode',
+      themeForMode: '{{mode}} mode',
+      themeSavedFor: '{{mode}} mode: {{name}}',
       customThemesTitle: 'Custom',
       customThemesHint: 'Your own accent and surfaces for {{mode}} mode. Status and text colors stay the theme\'s.',
       presetCloud: 'Neutral cool white with Lens Blue. Maximum legibility for long sessions.',
@@ -597,6 +601,7 @@ export const en = {
       presetArctic: 'Crisp, cool whites with a deep cyan accent. Clean and bright.',
       presetContrast: 'Pure white, black text and firm borders. For accessibility and projectors.',
       presetOnyx: 'True black for OLED screens, with crisp white text.',
+      presetForest: 'Near-black surfaces with jade-green accents for selection and focus.',
       presetPlum: 'Deep aubergine with a soft violet accent.',
       presetEspresso: 'Warm coffee-brown dark with a calm blue accent. Easy at night.',
       presetPeach: 'Soft apricot pastel with an indigo-violet accent.',
@@ -628,6 +633,11 @@ export const en = {
       weightRegular: 'Regular',
       weightMedium: 'Medium',
       weightSemibold: 'Semibold',
+      emphasis: 'Heading & label weight',
+      emphasisHint: 'How bold titles, tabs and labels get. Balanced keeps a clear hierarchy without heavy text.',
+      emphasisSoft: 'Light',
+      emphasisBalanced: 'Balanced (recommended)',
+      emphasisStrong: 'Bold',
       contrast: 'Brightness',
       contrastSoft: 'Softer',
       contrastNormal: 'Normal',
@@ -781,7 +791,9 @@ export const en = {
       copyFailed: 'Could not copy to the clipboard',
       releases: 'Release notes',
       releasesHint: 'Every version on GitHub',
-      website: 'Website'
+      website: 'Website',
+      introTour: 'Intro tour',
+      introTourHint: 'Replay the welcome tour'
     },
   },
   yamlEditor: {
@@ -799,6 +811,38 @@ export const en = {
     create: 'Create',
     applying: 'Applying…'
   },
+  usageCell: {
+    usage: 'Usage',
+    request: 'Request',
+    limit: 'Limit',
+    notSet: 'not set',
+    ofLimit: '{{pct}}% of the limit',
+    ofRequest: '{{pct}}% of the request, no limit so it can burst',
+    noBasis: 'No request or limit, showing current usage'
+  },
+  workspace: {
+    splitRight: 'Split right',
+    splitDown: 'Split down',
+    pin: 'Pin tab',
+    unpin: 'Unpin tab',
+    pinned: 'Pinned',
+    close: 'Close',
+    closeNamed: 'Close {{name}}',
+    closeOthers: 'Close others',
+    closeRight: 'Close tabs to the right',
+    closeAll: 'Close all',
+    reopen: 'Reopen closed tab',
+    openInTab: 'Open in a new tab',
+    maximize: 'Maximize this group',
+    restore: 'Restore groups',
+    resourceGone: 'This resource is gone',
+    resourceGoneHint: '{{kind}} {{name}} no longer exists in this cluster, or the connection is down.',
+    pinnedCannotClose: 'Unpin this tab before closing it',
+    emptyTitle: 'Nothing open',
+    emptyHint: 'Open a resource from the sidebar, or press Ctrl+K to search.',
+    settingTitle: 'Tab workspace',
+    settingHint: 'Drag tabs to split the view side by side or stacked, and open single resources in their own tabs (Ctrl+click or middle-click a row). Off: the classic tab bar.'
+  },
   tour: {
     skip: 'Skip',
     back: 'Back',
@@ -811,62 +855,126 @@ export const en = {
     chooseTheme: 'Choose a theme',
     themeHint: 'Pick light or dark, then a palette. The app opens with this look, and you can change it later in Settings.',
     slidesAria: 'Feature slides',
-    slides: {
+    features: {
       welcome: {
         eyebrow: 'Welcome',
-        title: 'MagicLens for Kubernetes',
-        body: 'A fast desktop client for clusters, resources, security scans, and Molly — offline-first on your machine.'
+        title: 'See your infrastructure clearly',
+        body: 'MagicLens is a fast desktop client for Kubernetes: every cluster, resource and signal in one calm workspace.',
+        p1: 'Live tables that follow the cluster, no refresh needed',
+        p2: 'Works with any kubeconfig: EKS, GKE, AKS, on-prem and local',
+        p3: 'Offline-first: clusters, notes and settings stay on your machine'
       },
-      clusters: {
-        eyebrow: 'Clusters',
-        title: 'Multi-cluster, one workspace',
-        body: 'Import kubeconfigs, pin favorites, and switch tabs instantly across every cluster you work with.'
+      workspace: {
+        eyebrow: 'Workspace',
+        title: 'Every cluster, one window',
+        body: 'Clusters open as tabs, like a browser. Group them into workspaces, pin favourites and put two side by side to compare staging with production.',
+        p1: 'Ctrl+1–9 jumps straight to a tab; drag tabs to reorder',
+        p2: 'Split view keeps two clusters or two lists side by side',
+        p3: 'Workspaces and colours keep teams and environments apart'
       },
-      split: {
-        eyebrow: 'Split view',
-        title: 'Compare two clusters at once',
-        body: 'Open split view to keep two cluster tabs side by side — perfect for staging vs production or checking the same resource across environments.'
+      explorer: {
+        eyebrow: 'Explorer',
+        title: 'Every resource, live',
+        body: 'Browse workloads, config, network, storage and custom resources in tables that update in real time, with a detail panel one click away.',
+        p1: 'Follow logs, exec into containers and edit YAML with validation',
+        p2: 'Scale and restart workloads, with a confirmation before anything changes',
+        p3: 'Batch actions, saved column views and namespace filters'
       },
       search: {
         eyebrow: 'Search',
-        title: 'Find anything fast',
-        body: 'Global search jumps to clusters, namespaces, and resources in one shortcut (⌘K / Ctrl+K by default — change it anytime in Settings → Keyboard).'
+        title: 'Find anything in a keystroke',
+        body: 'Ctrl+K finds clusters, namespaces and resources and opens them directly, without clicking through menus.',
+        p1: 'Results grouped by kind, with cluster and namespace alongside',
+        p2: 'Keyboard-first: arrows to move, Enter to open',
+        p3: 'Change the shortcut anytime in Settings → Keyboard'
       },
-      resources: {
-        eyebrow: 'Explorer',
-        title: 'Browse every resource',
-        body: 'Workloads, Config, Network, Storage, and more — live watch, YAML edit, batch actions, and a focused detail panel.'
+      nodes: {
+        eyebrow: 'Nodes',
+        title: 'Fleet health at a glance',
+        body: 'A dashboard for every node: CPU, memory and disk, usage over time with Prometheus, version skew and capacity headroom.',
+        p1: 'The busiest nodes are called out before they start evicting pods',
+        p2: 'Show, hide and arrange the dashboard sections',
+        p3: 'Open any node for its pods, conditions and events'
       },
       topology: {
         eyebrow: 'Topology',
-        title: 'See how apps connect',
-        body: 'Map Deployments, Services, and Ingress in one graph — spot unhealthy pods, open details, and jump from applications to the live dependency map.'
-      },
-      sparks: {
-        eyebrow: 'Sparks',
-        title: 'Local notes that stay with you',
-        body: 'Write Markdown in a vault on your machine — folders, wiki links, graph & canvas, drawings, reminders, and split views. Nothing syncs off-device unless you choose to move the vault folder.'
-      },
-      ai: {
-        eyebrow: 'Molly',
-        title: 'Ask your cluster, get real answers',
-        body: 'Open Molly from the top bar (next to notifications). Pick Ollama, OpenAI, Claude, or a local CLI in Settings → AI Agent — each provider has a setup guide for install and sign-in.'
+        title: 'See how your apps connect',
+        body: 'Topology maps Ingresses, Services, Deployments and Pods into one live graph; the Visualizer shows the whole cluster by namespace.',
+        p1: 'Unhealthy pods stand out right on the map',
+        p2: 'Click anything on the map to open its details',
+        p3: 'Pop the map out into its own window'
       },
       security: {
         eyebrow: 'Security',
-        title: 'Scan the cluster for risk',
-        body: 'Run a Security scan from the resource menu — findings, charts, and tables help you prioritize RBAC, network, and workload issues before they bite.'
+        title: 'Know your risk first',
+        body: 'Scan a cluster for misconfigurations, risky RBAC and exposed workloads. Findings are scored, grouped by severity and namespace, and explained.',
+        p1: 'Entry points and attack vectors, not just a list of rules',
+        p2: 'Filter by severity, source and namespace',
+        p3: 'Export the report to share with your team'
       },
-      ops: {
-        eyebrow: 'Day-to-day',
-        title: 'Logs, exec & terminals',
-        body: 'Tail and download pod logs, exec into containers, open local terminals, and keep everything handy in the bottom panel.'
+      alerts: {
+        eyebrow: 'Alerts',
+        title: 'Signals, not noise',
+        body: 'CrashLoops, OOM kills, failed image pulls and node pressure from all your clusters land in one place, grouped by cluster.',
+        p1: 'Filter and search what happened',
+        p2: 'History is kept, so nothing slips past while you are away',
+        p3: 'Jump from an alert straight to the failing resource'
       },
-      forward: {
-        eyebrow: 'Access',
-        title: 'Port forwarding made simple',
-        body: 'Forward a Pod or Service to a local port in a couple of clicks — MagicLens keeps the session visible while you work.'
+      molly: {
+        eyebrow: 'Molly',
+        title: 'Ask your cluster, get real answers',
+        body: 'Molly is the built-in AI assistant. She reads live cluster state, explains what is wrong and proposes fixes that you review first.',
+        p1: 'Works with Ollama, OpenAI, Claude or a local CLI',
+        p2: 'Answers grounded in events, logs and resource specs',
+        p3: 'Proposed changes always wait for your approval'
+      },
+      sparks: {
+        eyebrow: 'Sparks',
+        title: 'Notes that live next to your clusters',
+        body: 'Write Markdown runbooks and incident notes in a local vault, attach them to resources and come back to them with reminders.',
+        p1: 'Folders, wiki links, graph and canvas',
+        p2: 'Tasks and reminders for follow-ups',
+        p3: 'Plain files in a folder you choose'
       }
+    },
+    demo: {
+      label: 'Example data',
+      live: 'Live',
+      splitView: 'Split view',
+      switchTabs: 'switch cluster tabs',
+      overview: 'Overview',
+      logs: 'Logs',
+      events: 'Events',
+      following: 'Following',
+      editYaml: 'Edit YAML',
+      search: 'Search',
+      nodes: 'nodes',
+      ready: '{{count}} Ready',
+      hot: '{{count}} hot',
+      memory: 'Memory',
+      securityTitle: 'Security · prod-eu-1',
+      score: 'Score',
+      critical: 'Critical',
+      high: 'High',
+      medium: 'Medium',
+      low: 'Low',
+      finding1: 'Container runs as privileged',
+      finding2: 'Service account can read all Secrets',
+      finding3: 'No NetworkPolicy isolates the namespace',
+      notifications: 'Notifications',
+      all: 'All',
+      warnings: 'Warnings',
+      mollyQuestion: 'Why does payments-worker keep restarting?',
+      mollyAnswer: 'It is being OOMKilled: memory reaches its 256Mi limit within minutes of each start.',
+      mollyEvidence1: 'in the last hour',
+      mollyEvidence2: 'on the payments-worker container',
+      proposal: 'Raise the memory limit',
+      review: 'Review',
+      noteTitle: 'Incident 18 Dec',
+      noteBody: 'Checkout latency spike after the payments deploy. Root cause in',
+      noteTask1: 'Roll back payments-worker',
+      noteTask2: 'Add a memory alert',
+      noteReminder: 'Tomorrow 10:00'
     }
   },
 
@@ -921,6 +1029,8 @@ export const en = {
     paneRight: 'Right',
     moreTabs_one: '{{count}} more tab',
     moreTabs_other: '{{count}} more tabs',
+    searchTabs: 'Find a tab',
+    noTabMatch: 'No open tab matches',
     closeTab: 'Close tab',
     kinds: {
       Nodes: 'Nodes',
@@ -1705,6 +1815,7 @@ export const en = {
     allTabs_one: '{{count}} open tab',
     allTabs_other: 'All {{count}} open tabs',
     newTab: 'Open a cluster',
+    switcher: 'Switch cluster',
     openCluster: 'Open in a new tab',
     allClusters: 'All clusters',
     addCluster: 'Add cluster…',

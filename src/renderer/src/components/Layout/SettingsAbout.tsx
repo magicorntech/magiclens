@@ -1,13 +1,12 @@
 import { Button, Tooltip, message } from 'antd'
-import { ArrowRight, BookOpen, Copy, ExternalLink, Globe } from 'lucide-react'
+import { BookOpen, ChevronRight, Copy, ExternalLink, Globe, Presentation } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AppInfoResponse } from '@shared/types/app'
-import { useUpdateStore } from '../../stores/updateStore'
-import { useSettingsUiStore } from '../../stores/settingsUiStore'
-import { describeUpdate } from '../Update/updateUi'
-import { Icon } from '../ui/Icon'
+import { UpdateStatusPanel } from '../Update/UpdateStatusPanel'
 import logo from '../../assets/logo.png'
+import { Icon } from '../ui/Icon'
 import magicornLogo from '../../assets/magicorn-logo.png'
+import { useSettingsUiStore } from '../../stores/settingsUiStore'
 import '../Update/updates.css'
 import './settingsAbout.css'
 
@@ -20,15 +19,10 @@ const PLATFORM_NAME: Record<string, string> = {
   linux: 'Linux'
 }
 
-/** Settings → About: who and what this install is, in one glance, plus copyable runtime details. */
+/** Settings → About & updates: who and what this install is, its update status, and copyable runtime details. */
 export function SettingsAbout({ appInfo }: { appInfo: AppInfoResponse | null }): React.JSX.Element {
   const { t } = useTranslation()
-  const updateState = useUpdateStore((s) => s.state)
-  const setSection = useSettingsUiStore((s) => s.setSection)
-  const view = describeUpdate(updateState, t)
   const platform = appInfo?.platform ? (PLATFORM_NAME[appInfo.platform] ?? appInfo.platform) : null
-  const updatePending =
-    updateState?.phase === 'available' || updateState?.phase === 'downloading' || updateState?.phase === 'downloaded'
 
   const rows: Array<[string, string | null | undefined]> = [
     [t('common.version'), appInfo?.version],
@@ -50,6 +44,7 @@ export function SettingsAbout({ appInfo }: { appInfo: AppInfoResponse | null }):
   }
 
   const open = (url: string): void => void window.api.app.openExternalUrl(url)
+  const openIntroTour = useSettingsUiStore((s) => s.openIntroTour)
 
   return (
     <div className="ml-about">
@@ -68,21 +63,9 @@ export function SettingsAbout({ appInfo }: { appInfo: AppInfoResponse | null }):
             {platform ? <span className="ml-about-chip">{platform}</span> : null}
           </div>
         </div>
-        <button
-          type="button"
-          className={`ml-about-hero__status is-${view.tone}`}
-          onClick={() => setSection('updates')}
-        >
-          <span className="ml-about-hero__dot" aria-hidden />
-          <span className="ml-about-hero__status-copy">
-            <span className="ml-about-hero__status-title">
-              {updatePending ? view.title : updateState?.phase === 'not-available' ? view.title : t('settings.about.updates')}
-            </span>
-            <span className="ml-about-hero__status-hint">{t('settings.about.openUpdates')}</span>
-          </span>
-          <Icon icon={ArrowRight} variant="micro" />
-        </button>
       </section>
+
+      <UpdateStatusPanel embedded />
 
       <section className="ml-about-card">
         <header className="ml-about-card__head">
@@ -119,6 +102,14 @@ export function SettingsAbout({ appInfo }: { appInfo: AppInfoResponse | null }):
             <span className="ml-about-link__hint">magicorn.co</span>
           </span>
           <Icon icon={ExternalLink} variant="micro" className="ml-about-link__out" />
+        </button>
+        <button type="button" className="ml-about-link" onClick={openIntroTour}>
+          <Icon icon={Presentation} variant="detail" />
+          <span className="ml-about-link__copy">
+            <span className="ml-about-link__title">{t('settings.about.introTour')}</span>
+            <span className="ml-about-link__hint">{t('settings.about.introTourHint')}</span>
+          </span>
+          <Icon icon={ChevronRight} variant="micro" className="ml-about-link__out" />
         </button>
       </div>
 

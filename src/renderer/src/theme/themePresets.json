@@ -1782,6 +1782,105 @@
         "tooltipBg": "#E8EBF4",
         "tooltipFg": "#1E2332"
       }
+    },
+    "forest": {
+      "name": "Forest",
+      "family": "dark",
+      "description": "Near-black surfaces with jade-green accents for selection and focus.",
+      "brand": {
+        "primary": "#2DD4AA",
+        "primaryHover": "#5EE2BF",
+        "primaryActive": "#1FB892",
+        "onPrimary": "#03140E",
+        "secondary": "#5EEAD4",
+        "accent": "#6EE7B7",
+        "focus": "#5EE2BF"
+      },
+      "surface": {
+        "background": "#050706",
+        "backgroundSecondary": "#080A09",
+        "sidebar": "#030404",
+        "header": "#050706",
+        "surface": "#0B0D0C",
+        "surfaceHover": "#141716",
+        "surfaceActive": "#1B1F1D",
+        "surfaceElevated": "#101312",
+        "surfaceOverlay": "rgba(0, 0, 0, 0.62)",
+        "surfaceSelected": "#0F2A21"
+      },
+      "text": {
+        "primary": "#EEF2F0",
+        "secondary": "#B8BFBB",
+        "muted": "#8E9792",
+        "disabled": "#5A615D",
+        "inverse": "#050706"
+      },
+      "border": {
+        "default": "#262B29",
+        "subtle": "#1A1E1C",
+        "strong": "#6E7672",
+        "focus": "#5EE2BF"
+      },
+      "interactive": {
+        "hover": "rgba(238, 242, 240, 0.05)",
+        "active": "rgba(238, 242, 240, 0.09)",
+        "selected": "#0F2A21",
+        "focusRing": "#5EE2BF",
+        "disabled": "#101312"
+      },
+      "semantic": {
+        "success": {
+          "fg": "#6EE79A",
+          "bg": "#0F2416",
+          "border": "#1E4A2C",
+          "solid": "#4ADE80",
+          "solidHover": "#86EFAC"
+        },
+        "warning": {
+          "fg": "#FBBF24",
+          "bg": "#291E0C",
+          "border": "#5D3E0C",
+          "solid": "#F59E0B",
+          "solidHover": "#FBBF24"
+        },
+        "danger": {
+          "fg": "#FC8181",
+          "bg": "#2A1819",
+          "border": "#5E2F2F",
+          "solid": "#F87171",
+          "solidHover": "#FCA5A5"
+        },
+        "info": {
+          "fg": "#56C6F5",
+          "bg": "#11222B",
+          "border": "#1B495F",
+          "solid": "#38BDF8",
+          "solidHover": "#7DD3FC"
+        },
+        "neutral": {
+          "fg": "#A7AFAB",
+          "bg": "#1A1D1C",
+          "border": "#363C39",
+          "solid": "#8F9893",
+          "solidHover": "#B5BCB8"
+        }
+      },
+      "chart": {
+        "series": [
+          "#338CED",
+          "#E76624",
+          "#00A888",
+          "#D28E05",
+          "#E24D8B",
+          "#B8742A",
+          "#9887EF",
+          "#1AA3C2"
+        ],
+        "grid": "#1A1E1C",
+        "axis": "#8E9792",
+        "tooltipBg": "#EEF2F0",
+        "tooltipFg": "#050706"
+      }
     }
   }
 }

@@ -4,6 +4,28 @@ import { CLOUD_PROVIDER_LABELS, detectCloudProvider } from '@shared/cloudProvide
 import { CLOUD_PROVIDER_ICONS } from '../../icons/cloudProviderIcons'
 import { Icon } from '../ui/Icon'
 import { readableOn } from '../../theme/colorUtils'
+import { WORKSPACE_ACCENTS } from '@shared/types/clusterGroup'
+
+// Red and green mean failing / healthy everywhere in the app, so they are never picked
+// automatically; a workspace may still choose them on purpose.
+const TILE_COLORS = [
+  WORKSPACE_ACCENTS.blue,
+  WORKSPACE_ACCENTS.purple,
+  WORKSPACE_ACCENTS.teal,
+  WORKSPACE_ACCENTS.pink,
+  WORKSPACE_ACCENTS.amber
+]
+
+/**
+ * A logo-less cluster without a workspace colour still gets a colour of its own, picked from the
+ * workspace palette by its name, so tabs and lists tell clusters apart at a glance (instead of
+ * every tile being the same theme accent). Stable: the same name always gets the same colour.
+ */
+export function clusterTileColor(key: string): string {
+  let hash = 0
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0
+  return TILE_COLORS[Math.abs(hash) % TILE_COLORS.length]
+}
 
 interface ClusterAvatarProps {
   logoUrl?: string
@@ -83,13 +105,15 @@ export function ClusterAvatar({
   const initial = name.trim().charAt(0).toUpperCase()
   // The letter takes whichever ink reads on the tile: workspace colors can be light or dark,
   // and the theme accent has its own onPrimary ink.
-  const tileHex = accentColor && /^#[0-9a-f]{6}$/i.test(accentColor.trim()) ? accentColor.trim() : null
+  const tile = accentColor || clusterTileColor(contextName || name)
+  const tileHex = /^#[0-9a-f]{6}$/i.test(tile.trim()) ? tile.trim() : null
   const ink = tileHex ? readableOn(tileHex, ['#FFFFFF', '#0B1220']) : 'var(--ml-on-primary)'
   return (
     <Avatar
       size={size}
       shape="square"
-      style={{ ...style, backgroundColor: accentColor || 'var(--ml-primary)', color: ink }}
+      className="ml-cluster-avatar-tile"
+      style={{ ...style, backgroundColor: tile, color: ink, fontWeight: 650 }}
     >
       {initial || <Icon icon={Layers} size={size * 0.45} />}
     </Avatar>

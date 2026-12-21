@@ -1,0 +1,550 @@
+/*
+ * Cluster tab workspace (dockview). dockview's own theme variables are mapped onto the --ml-*
+ * tokens, so the workspace follows every MagicLens theme. Tabs look like the cluster tabs in
+ * the title bar: the active tab is a raised card, idle tabs show a pill on hover.
+ */
+
+.ml-workspace {
+  /* Lists run edge to edge under the tabs: the table's own cell padding is the only gutter. */
+  --ml-resource-inline-pad: 0px;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.ml-dockview-theme {
+  color-scheme: inherit;
+  --dv-group-view-background-color: var(--ml-bg-layout);
+  /* As the classic tab bar: title bar (layout) → tab row (container) → column header (layout). */
+  --dv-tabs-and-actions-container-background-color: var(--ml-bg-container);
+  --dv-tabs-and-actions-container-height: 40px;
+  --dv-tabs-and-actions-container-font-size: 13px;
+  --dv-activegroup-visiblepanel-tab-background-color: transparent;
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-visiblepanel-tab-background-color: transparent;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-activegroup-visiblepanel-tab-color: var(--ml-text);
+  --dv-activegroup-hiddenpanel-tab-color: var(--ml-text-secondary);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--ml-text);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--ml-text-tertiary);
+  --dv-tab-divider-color: transparent;
+  --dv-separator-border: var(--ml-border-secondary);
+  --dv-paneview-header-border-color: var(--ml-border-secondary);
+  --dv-paneview-active-outline-color: var(--ml-focus-ring);
+  --dv-drag-over-background-color: color-mix(in srgb, var(--ml-primary) 14%, transparent);
+  --dv-drag-over-border-color: var(--ml-primary);
+  --dv-drag-over-border: 1px solid var(--ml-primary);
+  --dv-edge-dock-indicator-color: var(--ml-primary);
+  --dv-tabs-container-scrollbar-color: var(--ml-border-strong);
+  --dv-scrollbar-background-color: var(--ml-border-strong);
+  --dv-icon-hover-background-color: var(--ml-bg-hover);
+  --dv-sash-color: transparent;
+  --dv-active-sash-color: var(--ml-primary);
+  --dv-active-sash-transition-duration: 0.12s;
+  --dv-active-sash-transition-delay: 0.25s;
+  --dv-border-radius: 8px;
+  --dv-tab-border-radius: 9px;
+  --dv-sash-border-radius: 2px;
+  --dv-dropdown-border-radius: 8px;
+  --dv-tab-margin: 0;
+  --dv-tab-font-size: 13px;
+  --dv-tab-close-icon-size: 12px;
+  --dv-spacing-padding: 0px;
+  --dv-floating-box-shadow: var(--ml-shadow-lg);
+  --dv-floating-border: 1px solid var(--ml-border-secondary);
+  --dv-overlay-z-index: 999;
+  --dv-transition-duration: 0.15s;
+  font-family: var(--ml-font-sans);
+}
+
+/* Header row: tabs on the left, the active list's toolbar and the group buttons on the right. */
+/* Left inset and tab padding match the cluster tabs in the title bar (browserTabs.css: 4px list
+   inset + 8px rail padding, 13px tab padding), so both rows of tabs start on the same line. */
+/* No rule under the tabs: the title bar, the tab row and the list read as one surface. */
+.ml-dockview-theme .dv-tabs-and-actions-container {
+  border-bottom: 0;
+  padding-inline: 12px 4px;
+  box-sizing: border-box;
+}
+
+.ml-dockview-theme .dv-tab {
+  position: relative;
+  padding: 0;
+  min-width: 0;
+  max-width: var(--ml-tab-width, 184px);
+}
+
+.ml-dockview-theme .dv-tab:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: -3px;
+}
+
+/* —— Our tab content —— */
+.ml-workspace-tab {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  min-width: 0;
+  max-width: var(--ml-tab-width, 184px);
+  padding: 0 8px 0 13px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* The card shape: a pill on hover, a raised card when active. */
+.ml-workspace-tab::after {
+  content: '';
+  position: absolute;
+  inset: 5px 1px;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  transition:
+    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-dockview-theme .dv-tab:hover .ml-workspace-tab {
+  color: var(--ml-text);
+}
+
+.ml-dockview-theme .dv-tab.dv-inactive-tab:hover .ml-workspace-tab::after {
+  background: var(--ml-bg-hover);
+}
+
+.ml-dockview-theme .dv-tab.dv-active-tab .ml-workspace-tab {
+  font-weight: 600;
+}
+
+.ml-dockview-theme .dv-tab.dv-active-tab .ml-workspace-tab::after {
+  border-color: var(--ml-border-secondary);
+  background: var(--ml-bg-container);
+  box-shadow: var(--ml-shadow-sm);
+}
+
+/* In the group you are not working in, the visible tab is a flat card. */
+.ml-dockview-theme .dv-groupview:not(.dv-active-group) .dv-tab.dv-active-tab .ml-workspace-tab::after {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--ml-bg-container) 60%, transparent);
+}
+
+.ml-workspace-tab__icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--ml-text-tertiary);
+  transition: color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-dockview-theme .dv-tab.dv-inactive-tab:hover .ml-workspace-tab__icon {
+  color: var(--ml-text-secondary);
+}
+
+/* The open tab's icon takes the theme accent, matching the line on its top edge. */
+.ml-dockview-theme .dv-tab.dv-active-tab .ml-workspace-tab__icon {
+  color: var(--ml-primary);
+}
+
+.ml-dockview-theme .dv-groupview:not(.dv-active-group) .dv-tab.dv-active-tab .ml-workspace-tab__icon {
+  color: var(--ml-text-secondary);
+}
+
+.ml-workspace-tab__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-workspace-tab__ns {
+  flex: none;
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--ml-bg-secondary);
+  color: var(--ml-text-tertiary);
+  font-family: var(--ml-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.ml-workspace-tab__close,
+.ml-workspace-tab__pin {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-workspace-tab__close {
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-dockview-theme .dv-tab:hover .ml-workspace-tab__close,
+.ml-dockview-theme .dv-tab.dv-active-tab .ml-workspace-tab__close,
+.ml-workspace-tab__close:focus-visible {
+  opacity: 1;
+}
+
+.ml-workspace-tab__close:hover {
+  background: var(--ml-bg-hover);
+  color: var(--ml-text);
+}
+
+.ml-workspace-tab__close:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 0;
+}
+
+/* —— Group actions (right of the tabs) —— */
+.ml-workspace-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  min-width: 0;
+}
+
+.ml-workspace-actions__toolbar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.ml-workspace-actions__toolbar:empty {
+  display: none;
+}
+
+.ml-workspace-actions__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* —— Panels —— */
+.ml-workspace-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ml-bg-layout);
+}
+
+.ml-workspace-panel--center {
+  align-items: center;
+  justify-content: center;
+}
+
+.ml-resource-detail-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+/* Sashes: invisible until hovered, then the accent line. */
+.ml-dockview-theme .dv-sash {
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-workspace-tab::after,
+  .ml-workspace-tab__close,
+  .ml-dockview-theme .dv-sash {
+    transition: none;
+  }
+}
+
+/* —— The list toolbar in the tab row ——
+   Right-aligned after the tabs, one compact block: [namespace][search] | [actions] | [split].
+   Fixed widths so it reads the same on every list; it narrows before the tabs lose room. */
+.ml-workspace .ml-resource-toolbar.ml-resource-toolbar--in-tabs {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: 8px !important;
+}
+
+.ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-start {
+  gap: 6px !important;
+}
+
+.ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
+  flex: 0 1 210px !important;
+  max-width: 210px !important;
+  min-width: 150px !important;
+}
+
+.ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search {
+  flex: 0 1 230px !important;
+  min-width: 140px !important;
+}
+
+.ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-divider,
+.ml-workspace-actions__toolbar:not(:empty)::after {
+  content: '';
+  display: block !important;
+  flex: none;
+  width: 1px;
+  height: 18px !important;
+  margin: 0 !important;
+  background: var(--ml-border-secondary);
+  opacity: 1;
+}
+
+.ml-workspace-actions__toolbar:not(:empty) {
+  gap: 8px;
+}
+
+.ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-actions {
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+
+/* —— Narrow headers (small window, or one group of a split) ——
+   The tabs keep at least room for two tabs; the toolbar gives way first: button labels go
+   (the icon stays, the label stays the accessible name), then the fields narrow. */
+.ml-dockview-theme .dv-tabs-and-actions-container {
+  container-type: inline-size;
+  container-name: ml-dv-header;
+}
+
+.ml-dockview-theme .dv-scrollable {
+  flex: 0 1 auto;
+  min-width: min(240px, 40%);
+}
+
+.ml-dockview-theme .dv-right-actions-container {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.ml-workspace-actions,
+.ml-workspace-actions__toolbar {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+@container ml-dv-header (max-width: 1040px) {
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-actions .ml-btn {
+    width: var(--ml-bar-control-h) !important;
+    min-width: var(--ml-bar-control-h) !important;
+    padding-inline: 0 !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    /* Labels shrink to nothing but stay in the accessible name. */
+    font-size: 0 !important;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
+    flex-basis: 170px !important;
+    min-width: 120px !important;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search {
+    flex-basis: 180px !important;
+    min-width: 120px !important;
+  }
+}
+
+@container ml-dv-header (max-width: 760px) {
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-ns-trigger__eyebrow {
+    display: none;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
+    flex-basis: 130px !important;
+    min-width: 96px !important;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search {
+    flex-basis: 140px !important;
+    min-width: 96px !important;
+  }
+}
+
+/* —— Drag and drop ——
+   Over the empty header space a tab would land at the end of the row: a short accent line at the
+   left of that space marks it, instead of a box over the whole header. Over a panel the drop
+   area (the whole group, or a half for a split) is a soft rounded wash with a hairline. */
+.ml-dockview-theme .dv-void-container .dv-drop-target-dropzone > .dv-drop-target-selection {
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.ml-dockview-theme .dv-void-container .dv-drop-target-dropzone > .dv-drop-target-selection::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 2px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--ml-primary);
+  transform: translateY(-50%);
+}
+
+.ml-dockview-theme .dv-groupview .dv-content-container .dv-drop-target-dropzone > .dv-drop-target-selection,
+.ml-dockview-theme .dv-drop-target-container .dv-drop-target-anchor {
+  border: 1px solid color-mix(in srgb, var(--ml-primary) 55%, transparent) !important;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ml-primary) 10%, transparent) !important;
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--ml-bg-layout) 40%, transparent);
+}
+
+/* The insertion line between tabs ('line' indicator): the accent, rounded. */
+.ml-dockview-theme .dv-tabs-container .dv-drop-target-dropzone > .dv-drop-target-selection {
+  border: 0 !important;
+  border-radius: 2px;
+  background: var(--ml-primary) !important;
+}
+
+/* The tab being dragged stays a card while it is in flight. */
+.ml-dockview-theme .dv-tab.dv-tab-dragging .ml-workspace-tab::after,
+.ml-dockview-theme .dv-tab.dv-tab--dragging .ml-workspace-tab::after {
+  border-color: var(--ml-border-secondary);
+  background: var(--ml-bg-container);
+  box-shadow: var(--ml-shadow-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-dockview-theme {
+    --dv-transition-duration: 0s;
+  }
+}
+
+/* Accent line on the active resource tab's top edge, as on the cluster tabs above. In a group you
+   are not working in it is a muted line, so the focused pane's tab is the one that reads. */
+.ml-workspace-tab::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 11px;
+  right: 11px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--ml-primary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-dockview-theme .dv-tab.dv-active-tab .ml-workspace-tab::before {
+  opacity: 1;
+}
+
+.ml-dockview-theme .dv-groupview:not(.dv-active-group) .dv-tab.dv-active-tab .ml-workspace-tab::before {
+  background: var(--ml-text-tertiary);
+  opacity: 0.6;
+}
+
+/* —— Tab overflow: the "› 2" button and the list of tabs that don't fit ——
+   The list reuses the real tab elements, so the card, the accent line and the row height of the
+   strip are switched off here and the rows are drawn as a menu. */
+.ml-dockview-theme .dv-tabs-overflow-dropdown-root {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.ml-dockview-theme .dv-tabs-overflow-dropdown-default {
+  gap: 4px;
+  height: var(--ml-bar-control-h, 30px);
+  margin: 0 2px;
+  padding: 0 8px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: var(--ml-bar-radius, 8px);
+  color: var(--ml-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-dockview-theme .dv-tabs-overflow-dropdown-default:hover {
+  border-radius: var(--ml-bar-radius, 8px);
+  background: var(--ml-bg-hover);
+  color: var(--ml-text);
+}
+
+.ml-dockview-theme .dv-tabs-overflow-dropdown-default > span {
+  padding-left: 0;
+}
+
+.ml-dockview-theme .dv-tabs-overflow-dropdown-default > svg {
+  width: 9px;
+  height: 9px;
+  fill: currentColor;
+}
+
+.ml-dockview-theme .dv-tabs-overflow-container {
+  min-width: 220px;
+  max-width: 320px;
+  max-height: min(60vh, 420px);
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 10px;
+  background: var(--ml-bg-elevated);
+  box-shadow: var(--ml-shadow-lg);
+}
+
+.ml-dockview-theme .dv-tabs-overflow-container .dv-tab {
+  width: 100%;
+  max-width: none;
+  height: 32px;
+  min-height: 32px;
+  border-bottom: 0 !important;
+  border-radius: 6px;
+  background: transparent !important;
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-dockview-theme .dv-tabs-overflow-container .dv-tab + .dv-tab {
+  margin-top: 2px;
+}
+
+.ml-dockview-theme .dv-tabs-overflow-container .dv-tab:hover {
+  background: var(--ml-bg-hover) !important;
+}
+
+.ml-dockview-theme .dv-tabs-overflow-container .dv-tab.dv-active-tab {
+  background: color-mix(in srgb, var(--ml-primary) 12%, transparent) !important;
+}
+
+.ml-dockview-theme .dv-tabs-overflow-container .ml-workspace-tab {
+  width: 100%;
+  height: 100%;
+  padding: 0 6px 0 10px;
+  font-size: 13px;
+}
+
+.ml-dockview-theme .dv-tabs-overflow-container .ml-workspace-tab::after,
+.ml-dockview-theme .dv-tabs-overflow-container .ml-workspace-tab::before {
+  display: none;
+}
+
+.ml-dockview-theme .dv-tabs-overflow-container .ml-workspace-tab__label {
+  flex: 1 1 auto;
+}
+
+.ml-dockview-theme .dv-tabs-overflow-container .dv-active-tab .ml-workspace-tab__icon {
+  color: var(--ml-primary);
+}

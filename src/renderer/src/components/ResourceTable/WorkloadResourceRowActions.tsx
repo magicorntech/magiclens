@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Button, Dropdown, Modal, Space, Tooltip, message } from 'antd'
 import type { MenuProps } from 'antd'
 import { MoreHorizontal, Pencil, PlayCircle, RefreshCw, Scissors, Sparkles, Trash2 } from 'lucide-react'
@@ -58,7 +59,11 @@ export function WorkloadResourceRowActions({
   const openCreateNote = useNotesStore((s) => s.openCreate)
   const clusterStatus = useClusterStore((s) => s.clusters.find((c) => c.id === clusterId)?.status)
   const isConnected = clusterStatus === 'connected'
-  const { data: permissions } = useResourcePermissions(clusterId, target, namespace, name, isConnected)
+  // Ask for permissions only once the menu is opened: checking on render sent 8–16 access reviews
+  // per visible row (twice for workloads), which made proxies (warden, Teleport) reset connections
+  // and failed unrelated requests such as the Nodes list. Until then actions stay enabled.
+  const [menuOpened, setMenuOpened] = useState(false)
+  const { data: permissions } = useResourcePermissions(clusterId, target, namespace, name, isConnected && menuOpened)
 
   const workload = useWorkloadActions({
     clusterId,
@@ -67,7 +72,8 @@ export function WorkloadResourceRowActions({
     name,
     target,
     listQueryKey,
-    enabled: isConnected
+    enabled: isConnected,
+    checkPermissions: menuOpened
   })
 
   const canEdit =
@@ -207,7 +213,14 @@ export function WorkloadResourceRowActions({
           ))}
         </Space>
       ) : null}
-      <Dropdown menu={{ items: menuItems, onClick: handleMenuClick }} trigger={['click']} placement="bottomRight">
+      <Dropdown
+        menu={{ items: menuItems, onClick: handleMenuClick }}
+        trigger={['click']}
+        placement="bottomRight"
+        onOpenChange={(open) => {
+          if (open) setMenuOpened(true)
+        }}
+      >
         <Button size="small" aria-label="More actions" icon={<Icon icon={MoreHorizontal} variant="detail" />} />
       </Dropdown>
       <WorkloadActionModals clusterId={clusterId} kind={kind} namespace={namespace} name={name} workload={workload} />

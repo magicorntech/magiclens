@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Empty, Splitter } from 'antd'
 import { Layers } from 'lucide-react'
 import logo from '../../assets/logo.png'
@@ -7,6 +8,7 @@ import { useAiAgentStore } from '../../stores/aiAgentStore'
 import { canUseSplitLayouts, useLayoutMode } from '../../hooks/useLayoutMode'
 import { ClusterView } from '../../pages/ClusterView'
 import { Icon } from '../ui/Icon'
+import { useEnterAnimation } from '../ui/motion/enterAnimation'
 import { AiAssistantPanel } from '../Layout/AiAssistantPanel'
 import { SplitClusterPane } from './SplitClusterPane'
 
@@ -25,10 +27,16 @@ export function ClusterTabBar(): React.JSX.Element {
   const focusedClusterId = focusedSplitPane === 'right' ? splitRightClusterId : splitLeftClusterId
   const focusedCluster = clusters.find((cluster) => cluster.id === focusedClusterId) ?? null
   const showSplitAssistant = splitActive && !hideAssistant && assistantOpen && focusedCluster != null
+  // Switching clusters fades the new one in (a touch further than a tab switch: a bigger change).
+  const bodyRef = useRef<HTMLDivElement>(null)
+  useEnterAnimation(bodyRef, splitActive ? 'split' : activeClusterId, true, 10)
 
   return (
     <div className="ml-cluster-workspace">
-      <div className={`ml-cluster-workspace-body${showSplitAssistant ? ' ml-cluster-workspace-body--assistant' : ''}`}>
+      <div
+        ref={bodyRef}
+        className={`ml-cluster-workspace-body${showSplitAssistant ? ' ml-cluster-workspace-body--assistant' : ''}`}
+      >
         {splitActive && splitLeftClusterId && splitRightClusterId ? (
           <>
             <div className="ml-cluster-workspace-split">

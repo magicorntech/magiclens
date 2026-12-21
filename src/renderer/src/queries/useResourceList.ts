@@ -9,7 +9,7 @@ import {
   isNoNamespaceSelection,
   listNamespaceParam
 } from '@shared/namespaceSelection'
-import { scaleFallbackPollInterval, useWatchFallbackPollInterval } from '../stores/useLiveRefetchInterval'
+import { resourceListRefetchInterval, useWatchFallbackPollInterval } from '../stores/useLiveRefetchInterval'
 import { useClusterConnected } from './useClusterConnected'
 import { useBuiltinResourceWatch } from './useResourceWatch'
 
@@ -49,10 +49,7 @@ export function useResourceList(
         kind: kind as ResourceKind
       }),
     enabled: isConnected && !!clusterId && canFetch,
-    refetchInterval: (q) => {
-      const d = q.state.data as { items?: unknown[] } | undefined
-      return scaleFallbackPollInterval(basePollInterval, d?.items?.length ?? 0)
-    }
+    refetchInterval: (q) => resourceListRefetchInterval(q.state.data, basePollInterval, fallbackPollInterval !== false)
   })
 
   const data = useMemo((): ResourceListResponse | undefined => {

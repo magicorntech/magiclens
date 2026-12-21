@@ -1,8 +1,9 @@
 /*
  * Cluster tabs in the window title bar (ClusterHeaderTabs). The only place tab styles live:
- * tokens only, no !important. Tabs start at the resource menu's width and shrink to 120px
- * before the strip scrolls; the active tab takes the page colour and bridges the strip's
- * bottom border so it reads as attached to the content below.
+ * tokens only, no !important. Like Chrome and Firefox: tabs are --ml-tab-width wide, like the
+ * resource tabs below them, share the strip by shrinking evenly to --ml-tab-min, and only then
+ * does the strip scroll. Like Firefox and Arc, the active tab is a raised card that glides from
+ * tab to tab (TabIndicator "fill"); hovering an idle tab shows the same shape, flat.
  */
 
 .ml-browser-tabs {
@@ -16,7 +17,7 @@
 
 .ml-browser-tabs__rail {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   flex: 1 1 auto;
   min-width: 0;
   gap: 2px;
@@ -31,12 +32,12 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
 .ml-browser-tabs__list {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   flex: 0 1 auto;
   min-width: 0;
   height: 100%;
   gap: 2px;
-  padding-top: 6px;
+  padding: 0 4px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -64,9 +65,15 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
 .ml-browser-tab-slot {
   position: relative;
   display: flex;
-  flex: 0 1 var(--ml-cluster-tab-width, 220px);
-  min-width: 140px;
-  max-width: var(--ml-cluster-tab-width, 220px);
+  align-self: stretch;
+  flex: 0 1 var(--ml-tab-width, 184px);
+  /* The width also sets the strip's own size; without it a short name makes every tab narrower. */
+  width: var(--ml-tab-width, 184px);
+  min-width: var(--ml-tab-min, 92px);
+  max-width: var(--ml-tab-width, 184px);
+  /* Lets a squeezed tab drop its logo and idle close button (container queries below). */
+  container-type: inline-size;
+  container-name: ml-tab;
 }
 
 /* Hairline between neighbouring inactive tabs, hidden next to the active / hovered one. */
@@ -74,9 +81,10 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
   content: '';
   position: absolute;
   left: -2px;
-  bottom: 11px;
+  top: 50%;
   width: 1px;
-  height: 18px;
+  height: 16px;
+  margin-top: -8px;
   background: var(--ml-border);
   opacity: 0.8;
   pointer-events: none;
@@ -102,17 +110,17 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
 /* —— Tab —— */
 .ml-browser-tab {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 7px;
   width: 100%;
   min-width: 0;
-  height: 38px;
+  height: 100%;
   margin: 0;
-  padding: 0 10px 0 12px;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: 10px 10px 0 0;
+  padding: 0 10px 0 13px;
+  border: 0;
+  border-radius: 9px;
   background: transparent;
   color: var(--ml-text-secondary);
   font: inherit;
@@ -135,25 +143,72 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
   pointer-events: none;
 }
 
+/* The card shape, shared by the hover pill and the active tab's sliding card. */
+.ml-browser-tab::after,
+.ml-browser-tab .ml-tab-indicator--fill {
+  content: '';
+  position: absolute;
+  inset: 6px 1px;
+  z-index: -1;
+  border-radius: 9px;
+  pointer-events: none;
+}
+
+.ml-browser-tab::after {
+  background: transparent;
+  transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 .ml-browser-tab:not(.is-active):hover {
-  background: color-mix(in srgb, var(--ml-bg-container) 60%, transparent);
   color: var(--ml-text);
 }
 
-.ml-browser-tab.is-active {
-  z-index: 2;
-  height: 39px;
-  margin-bottom: -1px;
-  border-color: var(--ml-border-secondary);
-  background: var(--ml-bg-container);
-  color: var(--ml-text);
-  font-weight: 600;
+.ml-browser-tab:not(.is-active):hover::after {
+  background: var(--ml-bg-hover);
 }
 
 /* A tab showing in a split pane that isn't focused: half-way between active and idle. */
 .ml-browser-tab.is-in-split:not(.is-active) {
-  background: color-mix(in srgb, var(--ml-bg-container) 45%, transparent);
   color: var(--ml-text);
+}
+
+.ml-browser-tab.is-in-split:not(.is-active)::after {
+  border: 1px dashed var(--ml-border);
+}
+
+.ml-browser-tab.is-active {
+  z-index: 2;
+  color: var(--ml-text);
+  font-weight: 600;
+}
+
+.ml-browser-tab .ml-tab-indicator--fill {
+  border: 1px solid color-mix(in srgb, var(--ml-primary) 34%, var(--ml-border-secondary));
+  background: color-mix(in srgb, var(--ml-primary) 13%, var(--ml-bg-container));
+  box-shadow:
+    var(--ml-shadow-sm),
+    inset 0 1px 0 color-mix(in srgb, var(--ml-primary) 22%, transparent);
+}
+
+/* The cluster you are in reads at a glance: its tile is full strength, the others a step back. */
+.ml-browser-tab__logo {
+  transition:
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    filter 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-browser-tab:not(.is-active) .ml-browser-tab__logo {
+  opacity: 0.82;
+  filter: saturate(0.85);
+}
+
+.ml-browser-tab:not(.is-active):hover .ml-browser-tab__logo {
+  opacity: 1;
+  filter: none;
+}
+
+.ml-browser-tab.is-active .ml-browser-tab__logo {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ml-text) 14%, transparent);
 }
 
 .ml-browser-tab:focus-visible {
@@ -162,29 +217,18 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
 }
 
 .ml-browser-tab-slot.is-dragging .ml-browser-tab {
-  border-color: var(--ml-border);
-  border-bottom: 1px solid var(--ml-border);
-  border-radius: 10px;
-  background: var(--ml-bg-container);
   color: var(--ml-text);
+}
+
+.ml-browser-tab-slot.is-dragging .ml-browser-tab::after {
+  border: 1px solid var(--ml-border);
+  background: var(--ml-bg-container);
   box-shadow: var(--ml-shadow-md);
-  margin-bottom: 3px;
-  height: 34px;
 }
 
 body.ml-browser-tab-dragging,
 body.ml-browser-tab-dragging * {
   cursor: grabbing !important;
-}
-
-/* Active-tab accent, slid between tabs by framer-motion (TabIndicator layoutId). */
-.ml-browser-tab .ml-tab-indicator--topline {
-  left: 10px;
-  right: 10px;
-  top: -1px;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
-  background: var(--ml-primary);
 }
 
 /* —— Tab parts —— */
@@ -225,8 +269,14 @@ body.ml-browser-tab-dragging * {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: 5px;
   overflow: hidden;
+}
+
+.ml-browser-tab__logo .ant-avatar-string {
+  font-size: 10.5px;
+  line-height: 18px !important;
+  letter-spacing: 0;
 }
 
 .ml-browser-tab__label {
@@ -295,6 +345,27 @@ body.ml-browser-tab-dragging .ml-browser-tab__close {
   opacity: 0;
 }
 
+/* Squeezed tabs keep the status, name and (when active) close; the logo and idle close go. */
+@container ml-tab (max-width: 128px) {
+  .ml-browser-tab {
+    gap: 6px;
+    padding-left: 10px;
+  }
+
+  .ml-browser-tab__logo,
+  .ml-browser-tab__pane {
+    display: none;
+  }
+
+  .ml-browser-tab:not(.is-active):hover {
+    padding-right: 10px;
+  }
+
+  .ml-browser-tab:not(.is-active) .ml-browser-tab__close {
+    display: none;
+  }
+}
+
 .ml-browser-tab__tip {
   display: flex;
   flex-direction: column;
@@ -316,7 +387,7 @@ body.ml-browser-tab-dragging .ml-browser-tab__close {
   gap: 2px;
   min-width: 28px;
   height: 28px;
-  margin-bottom: 6px;
+  margin-bottom: 0;
   padding: 0;
   border: 0;
   border-radius: 6px;
@@ -347,6 +418,8 @@ body.ml-browser-tab-dragging .ml-browser-tab__close {
   margin-left: 4px;
 }
 
+
+
 .ml-browser-tabs__all {
   padding: 0 6px;
 }
@@ -372,4 +445,28 @@ body.ml-browser-tab-dragging .ml-browser-tab__close {
   .ml-browser-tab__status--connecting {
     animation: none;
   }
+}
+
+/* Invisible 1px point the title bar's right-click menu opens from (page coordinates).
+   Not 0px: a popup anchored to an element with no size is treated as hidden and misplaced. */
+.ml-browser-tabs__menu-anchor {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Accent line on the active cluster tab's top edge. It rides on the sliding fill, so it moves
+   with the card from tab to tab. */
+.ml-browser-tab .ml-tab-indicator--fill::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--ml-primary);
+  pointer-events: none;
 }

@@ -4,17 +4,18 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowLeft,
   ArrowRight,
+  BellRing,
   Bot,
   Box,
-  Cable,
+  Check,
   Columns2,
+  FileText,
   Globe,
-  Layers,
+  LayoutDashboard,
   Palette,
   Search,
+  Server,
   ShieldCheck,
-  Sparkles,
-  Terminal,
   Waypoints
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -24,6 +25,19 @@ import { APP_LOCALES, APP_LOCALE_LABELS, type AppLocale } from '@shared/types/lo
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { ThemePresetGallery } from './ThemePresetGallery'
 import { ThemeToggle } from './ThemeToggle'
+import {
+  AlertsPreview,
+  ExplorerPreview,
+  MollyPreview,
+  NodesPreview,
+  SearchPreview,
+  SecurityPreview,
+  SparksPreview,
+  TopologyPreview,
+  WelcomePreview,
+  WorkspacePreview
+} from './tour/TourPreviews'
+import './tour/featureTour.css'
 
 interface FeatureTourScreenProps {
   onFinish: () => void
@@ -31,39 +45,43 @@ interface FeatureTourScreenProps {
 
 type TourPhase = 'language' | 'theme' | 'slides'
 
-type SlideMeta = {
-  id:
-    | 'welcome'
-    | 'clusters'
-    | 'split'
-    | 'search'
-    | 'resources'
-    | 'topology'
-    | 'sparks'
-    | 'ai'
-    | 'security'
-    | 'ops'
-    | 'forward'
-  icon: typeof Layers
-  accent: string
-}
+type SlideId =
+  | 'welcome'
+  | 'workspace'
+  | 'explorer'
+  | 'search'
+  | 'nodes'
+  | 'topology'
+  | 'security'
+  | 'alerts'
+  | 'molly'
+  | 'sparks'
 
-const SLIDES: SlideMeta[] = [
-  { id: 'welcome', icon: Layers, accent: '#8b5cf6' },
-  { id: 'clusters', icon: Layers, accent: '#6366f1' },
-  { id: 'split', icon: Columns2, accent: '#14b8a6' },
-  { id: 'search', icon: Search, accent: '#38bdf8' },
-  { id: 'resources', icon: Box, accent: '#0ea5e9' },
-  { id: 'topology', icon: Waypoints, accent: '#06b6d4' },
-  { id: 'sparks', icon: Sparkles, accent: '#a78bfa' },
-  { id: 'ai', icon: Bot, accent: '#f97316' },
-  { id: 'security', icon: ShieldCheck, accent: '#10b981' },
-  { id: 'ops', icon: Terminal, accent: '#f59e0b' },
-  { id: 'forward', icon: Cable, accent: '#ec4899' }
+const SLIDES: Array<{ id: SlideId; icon: typeof Box; Preview: () => React.JSX.Element }> = [
+  { id: 'welcome', icon: LayoutDashboard, Preview: WelcomePreview },
+  { id: 'workspace', icon: Columns2, Preview: WorkspacePreview },
+  { id: 'explorer', icon: Box, Preview: ExplorerPreview },
+  { id: 'search', icon: Search, Preview: SearchPreview },
+  { id: 'nodes', icon: Server, Preview: NodesPreview },
+  { id: 'topology', icon: Waypoints, Preview: TopologyPreview },
+  { id: 'security', icon: ShieldCheck, Preview: SecurityPreview },
+  { id: 'alerts', icon: BellRing, Preview: AlertsPreview },
+  { id: 'molly', icon: Bot, Preview: MollyPreview },
+  { id: 'sparks', icon: FileText, Preview: SparksPreview }
 ]
 
+const POINTS = ['p1', 'p2', 'p3'] as const
+
+const cardMotion = {
+  initial: { opacity: 0, x: 28 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -28 },
+  transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] as const }
+}
+
 /**
- * Full-screen setup shown on first launch. Language, then theme, then feature slides.
+ * Full-screen setup shown on first launch (and from Settings → About): language, then theme, then
+ * the feature slides. It follows the theme picked in step two, so that step previews it live.
  */
 export function FeatureTourScreen({ onFinish }: FeatureTourScreenProps): React.JSX.Element {
   const { t } = useTranslation()
@@ -83,100 +101,76 @@ export function FeatureTourScreen({ onFinish }: FeatureTourScreenProps): React.J
 
   useEffect(() => {
     function onKey(e: KeyboardEvent): void {
+      if (e.key === 'Escape') {
+        onFinish()
+        return
+      }
       if (phase === 'language') {
         if (e.key === 'Enter') {
           e.preventDefault()
           void goToTheme()
-        } else if (e.key === 'Escape') {
-          onFinish()
         }
         return
       }
-
       if (phase === 'theme') {
         if (e.key === 'Enter') {
           e.preventDefault()
-          void goToSlides()
-        } else if (e.key === 'Escape') {
-          onFinish()
+          goToSlides()
         }
         return
       }
-
       if (e.key === 'ArrowRight' || e.key === 'Enter') {
         e.preventDefault()
         if (isLast) onFinish()
         else setIndex((i) => Math.min(SLIDES.length - 1, i + 1))
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
-        setIndex((i) => Math.max(0, i - 1))
-      } else if (e.key === 'Escape') {
-        onFinish()
+        if (index === 0) setPhase('theme')
+        else setIndex((i) => Math.max(0, i - 1))
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, isLast, onFinish, draftLocale])
+  }, [phase, isLast, index, onFinish, draftLocale])
 
   async function goToTheme(): Promise<void> {
-    if (draftLocale !== locale) {
-      await setLocale(draftLocale)
-    }
+    if (draftLocale !== locale) await setLocale(draftLocale)
     setPhase('theme')
   }
 
-  async function goToSlides(): Promise<void> {
+  function goToSlides(): void {
     setIndex(0)
     setPhase('slides')
   }
 
+  const Preview = slide.Preview
+
   return (
-    <div className="ml-feature-tour">
-      <div className="splash-blob splash-blob-1" />
-      <div className="splash-blob splash-blob-2" />
-      <div className="splash-blob splash-blob-3" />
-      <div className="splash-blob splash-blob-4" />
-      <div className="splash-blob splash-blob-5" />
-      <div className="splash-noise" />
+    <div className="ml-tour">
+      <div className={`ml-tour__inner${phase === 'slides' ? '' : ' ml-tour__inner--setup'}`}>
+        <header className="ml-tour__brand">
+          <img src={logo} alt="" className="ml-tour__logo" />
+          <Typography.Text className="ml-tour__brand-name">MagicLens</Typography.Text>
+          {phase === 'slides' ? (
+            <span className="ml-tour__step ml-tour-mono">
+              {index + 1} / {SLIDES.length}
+            </span>
+          ) : null}
+        </header>
 
-      <div className={`ml-feature-tour__inner splash-content${phase === 'theme' ? ' ml-feature-tour__inner--wide' : ''}`}>
-        <div className="ml-feature-tour__brand">
-          <img src={logo} alt="" className="ml-feature-tour__logo" />
-          <Typography.Text className="ml-feature-tour__brand-name">MagicLens</Typography.Text>
-        </div>
-
-        <div className="ml-feature-tour__stage">
+        <div className="ml-tour__stage">
           <AnimatePresence mode="wait">
             {phase === 'language' ? (
-              <motion.article
-                key="language"
-                className="ml-feature-tour__card"
-                initial={{ opacity: 0, x: 36, scale: 0.98 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -36, scale: 0.98 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <div
-                  className="ml-feature-tour__icon"
-                  style={{
-                    background: 'color-mix(in srgb, #38bdf8 22%, transparent)',
-                    color: '#38bdf8',
-                    boxShadow: '0 0 0 1px color-mix(in srgb, #38bdf8 35%, transparent)'
-                  }}
-                >
+              <motion.article key="language" className="ml-tour__card ml-tour__card--setup" {...cardMotion}>
+                <span className="ml-tour__icon">
                   <Icon icon={Globe} variant="action" />
-                </div>
-                <Typography.Text className="ml-feature-tour__eyebrow">
-                  {APP_LOCALE_LABELS[draftLocale]}
-                </Typography.Text>
-                <Typography.Title level={2} className="ml-feature-tour__title">
+                </span>
+                <Typography.Text className="ml-tour__eyebrow">{APP_LOCALE_LABELS[draftLocale]}</Typography.Text>
+                <Typography.Title level={2} className="ml-tour__title">
                   {t('tour.chooseLanguage')}
                 </Typography.Title>
-                <Typography.Paragraph className="ml-feature-tour__body">
-                  {t('tour.languageHint')}
-                </Typography.Paragraph>
-                <div className="ml-feature-tour__langs" role="listbox" aria-label={t('tour.chooseLanguage')}>
+                <Typography.Paragraph className="ml-tour__body">{t('tour.languageHint')}</Typography.Paragraph>
+                <div className="ml-tour__langs" role="listbox" aria-label={t('tour.chooseLanguage')}>
                   {APP_LOCALES.map((code) => {
                     const selected = draftLocale === code
                     return (
@@ -185,170 +179,119 @@ export function FeatureTourScreen({ onFinish }: FeatureTourScreenProps): React.J
                         type="button"
                         role="option"
                         aria-selected={selected}
-                        className={`ml-feature-tour__lang${selected ? ' ml-feature-tour__lang--selected' : ''}`}
+                        className={`ml-tour__lang${selected ? ' is-selected' : ''}`}
                         onClick={() => {
                           setDraftLocale(code)
                           void setLocale(code)
                         }}
                       >
-                        <span className="ml-feature-tour__lang-code">{code.toUpperCase()}</span>
-                        <span className="ml-feature-tour__lang-label">{APP_LOCALE_LABELS[code]}</span>
+                        <span className="ml-tour__lang-code">{code.toUpperCase()}</span>
+                        <span className="ml-tour__lang-label">{APP_LOCALE_LABELS[code]}</span>
                       </button>
                     )
                   })}
                 </div>
               </motion.article>
             ) : phase === 'theme' ? (
-              <motion.article
-                key="theme"
-                className="ml-feature-tour__card"
-                initial={{ opacity: 0, x: 36, scale: 0.98 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -36, scale: 0.98 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <div
-                  className="ml-feature-tour__icon"
-                  style={{
-                    background: 'color-mix(in srgb, #c4b5fd 22%, transparent)',
-                    color: '#c4b5fd',
-                    boxShadow: '0 0 0 1px color-mix(in srgb, #c4b5fd 35%, transparent)'
-                  }}
-                >
+              <motion.article key="theme" className="ml-tour__card ml-tour__card--setup" {...cardMotion}>
+                <span className="ml-tour__icon">
                   <Icon icon={Palette} variant="action" />
-                </div>
-                <Typography.Text className="ml-feature-tour__eyebrow">{t('tour.themeEyebrow')}</Typography.Text>
-                <Typography.Title level={2} className="ml-feature-tour__title">
+                </span>
+                <Typography.Text className="ml-tour__eyebrow">{t('tour.themeEyebrow')}</Typography.Text>
+                <Typography.Title level={2} className="ml-tour__title">
                   {t('tour.chooseTheme')}
                 </Typography.Title>
-                <Typography.Paragraph className="ml-feature-tour__body">{t('tour.themeHint')}</Typography.Paragraph>
-                <div className="ml-feature-tour__mode">
+                <Typography.Paragraph className="ml-tour__body">{t('tour.themeHint')}</Typography.Paragraph>
+                <div className="ml-tour__mode">
                   <ThemeToggle labeled />
                 </div>
-                <div className="ml-feature-tour__themes">
+                <div className="ml-tour__themes">
                   <ThemePresetGallery />
                 </div>
               </motion.article>
             ) : (
-              <motion.article
-                key={slide.id}
-                className="ml-feature-tour__card"
-                initial={{ opacity: 0, x: 36, scale: 0.98 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -36, scale: 0.98 }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <div
-                  className="ml-feature-tour__icon"
-                  style={{
-                    background: `color-mix(in srgb, ${slide.accent} 22%, transparent)`,
-                    color: slide.accent,
-                    boxShadow: `0 0 0 1px color-mix(in srgb, ${slide.accent} 35%, transparent)`
-                  }}
-                >
-                  <Icon icon={slide.icon} variant="action" />
+              <motion.article key={slide.id} className="ml-tour__card ml-tour__card--feature" {...cardMotion}>
+                <div className="ml-tour__copy">
+                  <span className="ml-tour__icon">
+                    <Icon icon={slide.icon} variant="action" />
+                  </span>
+                  <Typography.Text className="ml-tour__eyebrow">
+                    {t(`tour.features.${slide.id}.eyebrow`)}
+                  </Typography.Text>
+                  <Typography.Title level={2} className="ml-tour__title">
+                    {t(`tour.features.${slide.id}.title`)}
+                  </Typography.Title>
+                  <Typography.Paragraph className="ml-tour__body">
+                    {t(`tour.features.${slide.id}.body`)}
+                  </Typography.Paragraph>
+                  <ul className="ml-tour__points">
+                    {POINTS.map((p) => (
+                      <li key={p}>
+                        <Icon icon={Check} size={14} />
+                        <span>{t(`tour.features.${slide.id}.${p}`)}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <Typography.Text className="ml-feature-tour__eyebrow">
-                  {t(`tour.slides.${slide.id}.eyebrow`)}
-                </Typography.Text>
-                <Typography.Title level={2} className="ml-feature-tour__title">
-                  {t(`tour.slides.${slide.id}.title`)}
-                </Typography.Title>
-                <Typography.Paragraph className="ml-feature-tour__body">
-                  {t(`tour.slides.${slide.id}.body`)}
-                </Typography.Paragraph>
+                <div className="ml-tour__visual">
+                  <Preview />
+                </div>
               </motion.article>
             )}
           </AnimatePresence>
         </div>
 
         {phase === 'slides' ? (
-          <div className="ml-feature-tour__dots" role="tablist" aria-label={t('tour.slidesAria')}>
+          <div className="ml-tour__dots" role="tablist" aria-label={t('tour.slidesAria')}>
             {SLIDES.map((s, i) => (
               <button
                 key={s.id}
                 type="button"
                 role="tab"
                 aria-selected={i === index}
-                className={`ml-feature-tour__dot${i === index ? ' ml-feature-tour__dot--active' : ''}`}
+                aria-label={t(`tour.features.${s.id}.eyebrow`)}
+                className={`ml-tour__dot${i === index ? ' is-active' : ''}`}
                 onClick={() => setIndex(i)}
               />
             ))}
           </div>
         ) : (
-          <div className="ml-feature-tour__dots ml-feature-tour__dots--spacer" aria-hidden />
+          <div className="ml-tour__dots ml-tour__dots--spacer" aria-hidden />
         )}
 
-        <div className="ml-feature-tour__nav">
-          <Button type="text" className="ml-feature-tour__skip" onClick={onFinish}>
+        <nav className="ml-tour__nav">
+          <Button type="text" className="ml-tour__skip" onClick={onFinish}>
             {t('tour.skip')}
           </Button>
-          <div className="ml-feature-tour__nav-right">
-            {phase === 'language' ? (
+          <div className="ml-tour__nav-right">
+            {phase === 'language' ? null : (
               <Button
-                type="primary"
-                size="large"
-                shape="round"
-                icon={<Icon icon={ArrowRight} variant="action" />}
-                iconPosition="end"
-                onClick={() => void goToTheme()}
+                icon={<Icon icon={ArrowLeft} variant="action" />}
+                onClick={() => {
+                  if (phase === 'theme') setPhase('language')
+                  else if (isFirst) setPhase('theme')
+                  else setIndex((i) => Math.max(0, i - 1))
+                }}
               >
-                {t('tour.continue')}
+                {t('tour.back')}
               </Button>
-            ) : phase === 'theme' ? (
-              <>
-                <Button icon={<Icon icon={ArrowLeft} variant="action" />} onClick={() => setPhase('language')}>
-                  {t('tour.back')}
-                </Button>
-                <Button
-                  type="primary"
-                  size="large"
-                  shape="round"
-                  icon={<Icon icon={ArrowRight} variant="action" />}
-                  iconPosition="end"
-                  onClick={() => void goToSlides()}
-                >
-                  {t('tour.continue')}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  icon={<Icon icon={ArrowLeft} variant="action" />}
-                  onClick={() => {
-                    if (isFirst) setPhase('theme')
-                    else setIndex((i) => Math.max(0, i - 1))
-                  }}
-                >
-                  {t('tour.back')}
-                </Button>
-                {isLast ? (
-                  <Button
-                    type="primary"
-                    size="large"
-                    shape="round"
-                    icon={<Icon icon={ArrowRight} variant="action" />}
-                    iconPosition="end"
-                    onClick={onFinish}
-                  >
-                    {t('tour.getStarted')}
-                  </Button>
-                ) : (
-                  <Button
-                    type="primary"
-                    size="large"
-                    shape="round"
-                    icon={<Icon icon={ArrowRight} variant="action" />}
-                    iconPosition="end"
-                    onClick={() => setIndex((i) => Math.min(SLIDES.length - 1, i + 1))}
-                  >
-                    {t('tour.next')}
-                  </Button>
-                )}
-              </>
             )}
+            <Button
+              type="primary"
+              size="large"
+              icon={<Icon icon={ArrowRight} variant="action" />}
+              iconPlacement="end"
+              onClick={() => {
+                if (phase === 'language') void goToTheme()
+                else if (phase === 'theme') goToSlides()
+                else if (isLast) onFinish()
+                else setIndex((i) => Math.min(SLIDES.length - 1, i + 1))
+              }}
+            >
+              {phase !== 'slides' ? t('tour.continue') : isLast ? t('tour.getStarted') : t('tour.next')}
+            </Button>
           </div>
-        </div>
+        </nav>
       </div>
     </div>
   )

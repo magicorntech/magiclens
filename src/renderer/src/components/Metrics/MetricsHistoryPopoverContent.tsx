@@ -47,7 +47,14 @@ export function MetricsHistoryPopoverContent({
   ) : chart.points.length < 2 ? (
     <Empty description="No history in this range" image={Empty.PRESENTED_IMAGE_SIMPLE} style={{ margin: '8px 0' }} />
   ) : (
-    <PodMetricsChart title={compact ? '' : title} points={chart.points} seriesNames={chart.seriesNames} formatValue={formatValue} />
+    <PodMetricsChart
+      title={compact ? '' : title}
+      points={chart.points}
+      seriesNames={chart.seriesNames}
+      formatValue={formatValue}
+      // CPU labels are whole millicores; finer ticks would print the same label twice (2m, 2m).
+      minInterval={metric === 'cpu' ? 0.001 : undefined}
+    />
   )
 
   if (!compact) {

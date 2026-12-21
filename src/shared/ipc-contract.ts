@@ -132,6 +132,8 @@ export const IPC = {
   APP_GET_FULLSCREEN: 'app:getFullscreen',
   APP_TOGGLE_FULLSCREEN: 'app:toggleFullscreen',
   APP_FULLSCREEN_CHANGED: 'app:fullscreenChanged',
+  /** Main -> renderer: right-click on the title bar's empty space, at this point in the page. */
+  APP_TITLEBAR_CONTEXT_MENU: 'app:titlebarContextMenu',
   /** Renderer -> main: recolor the Windows/Linux window-controls overlay to match the theme. */
   APP_SET_TITLEBAR_OVERLAY: 'app:setTitleBarOverlay',
   /** Main -> renderer: OS resumed from sleep / lid open — reconnect clusters & soft-retry updates. */

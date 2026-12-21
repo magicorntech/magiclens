@@ -15,6 +15,18 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: Record<string, WhatsNewEntry> = {
+  '0.1.39': {
+    title: 'A tabbed workspace, live history, and a lighter look',
+    items: [
+      'Resources open as tabs you can pin, split side by side or below, reopen after closing, and move by dragging. Ctrl-click or middle-click a row to open it in its own tab.',
+      'Hover a pod’s CPU or memory to see its usage history.',
+      'Choose how bold headings and labels are in Settings. The new default is lighter.',
+      'The cluster you are in is tinted, and clusters without a logo get their own colour.',
+      'Status badges, hover text in tables, and the list of tabs that do not fit match your theme.',
+      'Switching tabs or clusters fades the new view in.',
+      'Live data keeps updating after the app has been open for a long time.'
+    ]
+  },
   '0.1.38': {
     title: 'Tidier tabs, split views, and grouped notifications',
     items: [

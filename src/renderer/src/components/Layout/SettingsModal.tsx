@@ -15,7 +15,6 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Bell,
   Bot,
-  CloudDownload,
   Code2,
   FolderOpen,
   Gauge,
@@ -33,6 +32,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { normalizeUtilityFabSide, type UiFontId, type UiFontWeightId, type UiTextContrastId } from '@shared/types/app'
+import type { UiEmphasisId } from '@shared/types/uiTypography'
 import { UI_FONT_STACKS } from '@shared/types/uiTypography'
 import { Icon } from '../ui/Icon'
 import { DirectionalSwap, TabIndicator } from '../ui/motion/primitives'
@@ -40,11 +40,11 @@ import { refreshIntervalOptions, useLiveRefreshStore } from '../../stores/liveRe
 import { useTablePageSizeStore } from '../../stores/tablePageSizeStore'
 import { TABLE_PAGE_SIZE_OPTIONS } from '../../utils/tablePagination'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
+import { useWorkspaceStore } from '../../stores/workspaceStore'
 import { useUpdateStore } from '../../stores/updateStore'
 import { useThemeStore, type CustomColorSlot, type ThemeFamily } from '../../stores/themeStore'
 import { useResolvedDarkMode } from '../../stores/useResolvedDarkMode'
 import { ThemePresetGallery } from './ThemePresetGallery'
-import { UpdateStatusPanel } from '../Update/UpdateStatusPanel'
 import { SettingsAbout } from './SettingsAbout'
 import type { AppInfoResponse } from '@shared/types/app'
 import { APP_LOCALES, APP_LOCALE_LABELS, type AppLocale } from '@shared/types/locale'
@@ -149,6 +149,17 @@ function AppearanceSettings({
             { value: 'regular', label: t('settings.appearance.weightRegular') },
             { value: 'medium', label: t('settings.appearance.weightMedium') },
             { value: 'semibold', label: t('settings.appearance.weightSemibold') }
+          ]}
+        />
+        <SettingsSelectRow
+          title={t('settings.appearance.emphasis')}
+          description={t('settings.appearance.emphasisHint')}
+          value={uiTypography.emphasis}
+          onChange={(value: UiEmphasisId) => void setUiTypography({ emphasis: value })}
+          options={[
+            { value: 'soft', label: t('settings.appearance.emphasisSoft') },
+            { value: 'balanced', label: t('settings.appearance.emphasisBalanced') },
+            { value: 'strong', label: t('settings.appearance.emphasisStrong') }
           ]}
         />
         <SettingsSelectRow
@@ -303,7 +314,7 @@ function paneForSettingsKey(key: string): string | null {
   ) {
     return 'preferences'
   }
-  if (key.includes('updates')) return 'status'
+  if (key.includes('updates') || key.startsWith('settings.about') || key.includes('sections.about')) return 'overview'
   if (key.includes('nodes')) return 'nodes'
   if (key.includes('workspaceOrder') || key.includes('resourceNav')) return 'order'
   if (
@@ -347,7 +358,6 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'widget', icon: Gauge, group: 'preferences' },
   { key: 'keyboard', icon: Keyboard, group: 'preferences' },
   { key: 'search', icon: Search, group: 'preferences' },
-  { key: 'updates', icon: CloudDownload, group: 'system' },
   { key: 'portForwarding', icon: Link, group: 'system' },
   { key: 'developer', icon: Code2, group: 'system' },
   { key: 'about', icon: Info, group: 'system' }
@@ -394,6 +404,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
   const kubeconfigScanPath = useDisplaySettingsStore((s) => s.kubeconfigScanPath)
   const setShowClusterTabLogos = useDisplaySettingsStore((s) => s.setShowClusterTabLogos)
   const setShowResourceTabIcons = useDisplaySettingsStore((s) => s.setShowResourceTabIcons)
+  const workspaceEnabled = useWorkspaceStore((s) => s.enabled)
+  const setWorkspaceEnabled = useWorkspaceStore((s) => s.setEnabled)
   const setShowFavoritesSection = useDisplaySettingsStore((s) => s.setShowFavoritesSection)
   const setShowWorkspacesSection = useDisplaySettingsStore((s) => s.setShowWorkspacesSection)
   const setShowSidebarLogos = useDisplaySettingsStore((s) => s.setShowSidebarLogos)
@@ -416,6 +428,13 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
   const [settingsQuery, setSettingsQuery] = useState('')
   const [settingsJump, setSettingsJump] = useState<string | null>(null)
   const [paneBySection, setPaneBySection] = useState<Partial<Record<SettingsSectionId, string>>>({})
+  const requestedPane = useSettingsUiStore((s) => s.pane)
+  const clearRequestedPane = useSettingsUiStore((s) => s.clearPane)
+  useEffect(() => {
+    if (!requestedPane) return
+    setPaneBySection((current) => ({ ...current, [section]: requestedPane }))
+    clearRequestedPane()
+  }, [requestedPane, section, clearRequestedPane])
 
   useEffect(() => {
     if (open) setKubePathDraft(kubeconfigScanPath)
@@ -683,20 +702,22 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
       case 'alerts':
         return <AlertsSettings />
 
-      case 'updates': {
-        const updatesPane = paneBySection.updates ?? 'status'
+      // About and updates share one page: the overview (app + update status) and the update preferences.
+      case 'updates':
+      case 'about': {
+        const aboutPane = paneBySection.about === 'preferences' ? 'preferences' : 'overview'
         return (
           <>
             <SettingsPaneTabs
-              value={updatesPane}
-              onChange={(pane) => setPaneBySection((current) => ({ ...current, updates: pane }))}
+              value={aboutPane}
+              onChange={(pane) => setPaneBySection((current) => ({ ...current, about: pane }))}
               options={[
-                { value: 'status', label: t('settings.panes.status') },
-                { value: 'preferences', label: t('settings.panes.preferences') }
+                { value: 'overview', label: t('settings.panes.overview') },
+                { value: 'preferences', label: t('settings.panes.updatePreferences') }
               ]}
             />
-            {updatesPane === 'preferences' ? null : <UpdateStatusPanel />}
-            {updatesPane === 'preferences' ? (
+            {aboutPane === 'overview' ? <SettingsAbout appInfo={appInfo} /> : null}
+            {aboutPane === 'preferences' ? (
             <SettingsSection
               title={t('settings.updates.preferencesTitle')}
               description={t('settings.updates.preferencesHint')}
@@ -905,6 +926,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
                 checked={showResourceTabIcons}
                 onChange={(checked) => void setShowResourceTabIcons(checked)}
               />
+              <SettingsToggleRow
+                title={t('workspace.settingTitle')}
+                description={t('workspace.settingHint')}
+                checked={workspaceEnabled}
+                onChange={(checked) => setWorkspaceEnabled(checked)}
+              />
             </SettingsSection>
 
             <SettingsSection
@@ -983,8 +1010,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
       case 'developer':
         return <DeveloperSettings />
 
-      case 'about':
-        return <SettingsAbout appInfo={appInfo} />
     }
   }
 

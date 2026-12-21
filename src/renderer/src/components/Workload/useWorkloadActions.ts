@@ -25,6 +25,8 @@ interface UseWorkloadActionsOptions {
   target: ResourceMutationTarget
   listQueryKey: unknown[]
   enabled?: boolean
+  /** Table rows pass false until their menu opens, so a long list does not check every row at once. */
+  checkPermissions?: boolean
 }
 
 export function useWorkloadActions({
@@ -34,7 +36,8 @@ export function useWorkloadActions({
   name,
   target,
   listQueryKey,
-  enabled = true
+  enabled = true,
+  checkPermissions = true
 }: UseWorkloadActionsOptions) {
   const queryClient = useQueryClient()
   const openResourceKind = useClusterStore((s) => s.openResourceKind)
@@ -49,7 +52,7 @@ export function useWorkloadActions({
   const { data: permissions, isFetching: permissionsLoading, isError: permissionsError } = useQuery({
     queryKey: ['workload-permissions', clusterId, clusterStatus, target, namespace, name],
     queryFn: () => window.api.workload.getPermissions({ clusterId, target, namespace, name }),
-    enabled: enabled && isConnected,
+    enabled: enabled && isConnected && checkPermissions,
     staleTime: 30_000,
     retry: 1
   })

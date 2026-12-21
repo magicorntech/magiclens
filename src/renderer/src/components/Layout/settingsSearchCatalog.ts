@@ -106,15 +106,6 @@ export const SETTINGS_SEARCH: Array<{ section: SettingsSection; keys: string[] }
     ]
   },
   {
-    section: 'updates',
-    keys: [
-      'settings.sections.updates',
-      'settings.updates.preferencesTitle',
-      'settings.updates.checkAutomatically',
-      'settings.updates.autoDownload'
-    ]
-  },
-  {
     section: 'portForwarding',
     keys: [
       'settings.sections.portForwarding',
@@ -134,6 +125,14 @@ export const SETTINGS_SEARCH: Array<{ section: SettingsSection; keys: string[] }
   },
   {
     section: 'about',
-    keys: ['settings.sections.about', 'settings.about.appTitle', 'settings.about.developedBy']
+    keys: [
+      'settings.sections.about',
+      'settings.about.appTitle',
+      'settings.about.developedBy',
+      'settings.sections.updates',
+      'settings.updates.preferencesTitle',
+      'settings.updates.checkAutomatically',
+      'settings.updates.autoDownload'
+    ]
   }
 ]
