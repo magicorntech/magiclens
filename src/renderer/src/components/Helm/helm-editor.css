@@ -1,6 +1,6 @@
 .ml-helm-editor {
-  --ml-helm-accent: var(--ml-primary);
-  --ml-helm-accent-dim: color-mix(in srgb, var(--ml-primary) 16%, transparent);
+  --ml-helm-accent: var(--ml-accent-indicator);
+  --ml-helm-accent-dim: color-mix(in srgb, var(--ml-accent-indicator) 16%, transparent);
   --ml-helm-on-accent: var(--ml-bg-layout);
   display: flex;
   flex-direction: column;
@@ -680,14 +680,14 @@
 .ml-helm-editor__resize:focus-visible::after,
 .ml-helm-editor__grid.is-resizing .ml-helm-editor__resize:active::after {
   width: 3px;
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
 }
 
 .ml-helm-editor__resize:hover::before,
 .ml-helm-editor__resize:focus-visible::before,
 .ml-helm-editor__grid.is-resizing .ml-helm-editor__resize:active::before {
   height: 56px;
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
 }
 
 .ml-helm-editor__resize:focus-visible {

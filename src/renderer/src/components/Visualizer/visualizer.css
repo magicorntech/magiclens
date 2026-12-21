@@ -160,7 +160,7 @@
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  background: color-mix(in srgb, var(--ml-bg-container) 92%, #111);
+  background: var(--ml-panel-raised);
   border: 1px solid color-mix(in srgb, var(--ml-text) 12%, transparent);
   cursor: pointer;
 }
@@ -171,8 +171,9 @@
   align-items: center;
   gap: 6px;
   padding: 5px 8px;
-  background: #6fbf4a;
-  color: #10240c;
+  background: var(--ml-status-success-bg);
+  color: var(--ml-status-success-fg);
+  border-bottom: 1px solid var(--ml-status-success-border);
   min-height: 26px;
 }
 
@@ -241,13 +242,13 @@
   padding: 1px 6px 1px 4px;
   font-size: 10px;
   font-weight: 650;
-  color: #f0c9c9;
-  background: color-mix(in srgb, #7a2a2a 70%, #1a1a1a);
-  border: 1px solid color-mix(in srgb, #d94c4c 45%, transparent);
+  color: var(--ml-status-danger-fg);
+  background: var(--ml-status-danger-bg);
+  border: 1px solid var(--ml-status-danger-border);
 }
 
 .ml-viz-chip__x {
-  color: #ef6666;
+  color: var(--ml-status-danger-fg);
   font-size: 11px;
   line-height: 1;
 }
@@ -281,7 +282,7 @@
 }
 
 .ml-viz-replica--on {
-  background: #6fbf4a;
+  background: var(--ml-status-success-solid);
 }
 
 .ml-viz-handle {
@@ -329,10 +330,10 @@
 
 .ml-viz-svc--error,
 .ml-viz-wl--error {
-  outline: 1px solid color-mix(in srgb, #d94c4c 55%, transparent);
+  outline: 1px solid var(--ml-status-danger-border);
 }
 
 .ml-viz-svc--degraded,
 .ml-viz-wl--degraded {
-  outline: 1px solid color-mix(in srgb, #d4a017 50%, transparent);
+  outline: 1px solid var(--ml-status-warning-border);
 }

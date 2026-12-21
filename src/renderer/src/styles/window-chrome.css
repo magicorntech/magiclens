@@ -124,7 +124,7 @@ html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav {
 .ml-theme-menu .ml-theme-menu__check {
   display: inline-flex;
   width: 12px;
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 /*
@@ -142,7 +142,7 @@ html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav {
 
 .ml-ws-flyout-overlay .ml-resource-nav-flyout-item.is-active,
 .ml-ws-flyout-overlay .ml-resource-nav-flyout-item.is-session-live.is-active {
-  background: color-mix(in srgb, var(--ml-primary) 13%, transparent);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 13%, transparent);
   color: var(--ml-text);
   font-weight: 600;
 }
@@ -154,11 +154,11 @@ html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav {
   top: 4px;
   bottom: 4px;
   width: 2px;
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
 }
 
 .ml-ws-flyout-overlay .ml-resource-nav-flyout-item.is-active:hover {
-  background: color-mix(in srgb, var(--ml-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 18%, transparent);
 }
 
 .ml-ws-flyout-status {
@@ -217,7 +217,7 @@ html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav {
   display: inline-flex;
   width: 12px;
   flex-shrink: 0;
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 /* Molly panel open: the top bar's action area keeps its natural width whether or not the panel is

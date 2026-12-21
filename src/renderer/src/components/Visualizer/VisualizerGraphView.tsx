@@ -215,13 +215,13 @@ function VisualizerCanvas({ graph, query, onSelectNode }: VisualizerGraphViewPro
             position="bottom-left"
             className="nopan nodrag nowheel ml-viz-minimap"
             bgColor="transparent"
-            maskColor="rgba(0, 0, 0, 0.28)"
+            maskColor="var(--ml-overlay)"
             nodeColor={(n) => {
               if (n.type === 'vizFrame') return 'color-mix(in srgb, var(--ml-text) 18%, transparent)'
               const status = (n.data as VizServiceData | VizWorkloadData).node?.status
-              if (status === 'healthy') return '#6fbf4a'
-              if (status === 'error') return '#d94c4c'
-              if (status === 'degraded') return '#d4a017'
+              if (status === 'healthy') return 'var(--ml-status-success-solid)'
+              if (status === 'error') return 'var(--ml-status-danger-solid)'
+              if (status === 'degraded') return 'var(--ml-status-warning-solid)'
               return 'var(--ml-text-secondary)'
             }}
           />

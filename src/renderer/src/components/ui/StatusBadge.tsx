@@ -12,7 +12,7 @@ export type StatusBadgeVariant =
   | 'info'
   | 'default'
 
-type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral'
+type Tone = 'success' | 'pending' | 'warning' | 'danger' | 'info' | 'neutral'
 
 const tone = (name: Tone, dot: Tone = name): { tone: Tone; bg: string; fg: string; dot: string } => ({
   tone: name,
@@ -22,14 +22,15 @@ const tone = (name: Tone, dot: Tone = name): { tone: Tone; bg: string; fg: strin
 })
 
 /**
- * One status mapping for the whole app, identical in all six themes:
- * Running/Ready = success, Pending/Creating = info (normal transition, not a problem),
- * Warning/Degraded = warning, Failed/CrashLoop/ImagePull = danger, Unknown = neutral,
- * Terminating = neutral with a warning dot.
+ * One status mapping for the whole app, identical in all 19 themes:
+ * Running/Ready = success (green), Pending/Progressing = pending (amber),
+ * Warning/Degraded = warning (orange), Failed/CrashLoop/ImagePull = danger (red),
+ * Informational = info (blue), Unknown = neutral (gray), Terminating = neutral with an orange dot.
+ * Every badge pairs the color with a dot and a text label, never color alone.
  */
 const VARIANT_STYLES: Record<StatusBadgeVariant, ReturnType<typeof tone>> = {
   running: tone('success'),
-  pending: tone('info'),
+  pending: tone('pending'),
   info: tone('info'),
   warning: tone('warning'),
   failed: tone('danger'),
@@ -84,6 +85,7 @@ export function antColorToVariant(color: string): StatusBadgeVariant {
     case 'success':
       return 'running'
     case 'gold':
+      return 'pending'
     case 'orange':
     case 'warning':
       return 'warning'

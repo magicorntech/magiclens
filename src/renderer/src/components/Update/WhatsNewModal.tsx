@@ -29,7 +29,7 @@ export function WhatsNewModal({
       width={480}
       title={
         <span className="ml-whats-new__title">
-          <Icon icon={Sparkles} variant="toolbar" style={{ color: 'var(--ml-primary)' }} />
+          <Icon icon={Sparkles} variant="toolbar" style={{ color: 'var(--ml-accent-indicator)' }} />
           <span>{entry.title}</span>
           <span className="ml-whats-new__version">v{version}</span>
         </span>

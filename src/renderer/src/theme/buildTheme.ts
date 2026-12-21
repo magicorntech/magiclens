@@ -6,6 +6,7 @@ import { getSchemeTokens } from './schemes'
 import { tokensToAppPalette } from './presets'
 import { mixHex, readableOn, withAlpha } from './colorUtils'
 import { syncWindowChrome } from './windowChrome'
+import { deriveSemanticTokens, semanticCssVars } from './semanticTokens'
 import { typography, radius } from '../design-system/tokens'
 
 export function buildAntdTheme(
@@ -16,6 +17,7 @@ export function buildAntdTheme(
 ): ThemeConfig {
   const t = getSchemeTokens(colorScheme, isDark, customAccent)
   const p = tokensToAppPalette(t)
+  const x = deriveSemanticTokens(t)
   // antd draws tooltips, badges and solid tags with colorTextLightSolid on their own fill, so
   // each gets whichever text ink (theme text or its inverse) reads best on that fill. Text on
   // the brand fill is onPrimary, set per component below (light accents need dark text).
@@ -27,7 +29,7 @@ export function buildAntdTheme(
   return {
     algorithm: isDark ? antdThemeApi.darkAlgorithm : antdThemeApi.defaultAlgorithm,
     // Every color is passed explicitly so antd does not derive tints of its own: status and
-    // text pairs stay the contrast-checked preset values in all six themes.
+    // text pairs stay the contrast-checked preset values in all 19 themes.
     token: {
       colorPrimary: t.brand.primary,
       colorPrimaryHover: t.brand.primaryHover,
@@ -54,7 +56,7 @@ export function buildAntdTheme(
       colorErrorText: t.semantic.danger.fg,
       colorBgLayout: t.surface.background,
       colorBgContainer: t.surface.surface,
-      colorBgElevated: t.surface.surfaceElevated,
+      colorBgElevated: x.surfaces.panelRaised,
       colorBgSpotlight: spotlight,
       colorBgMask: t.surface.surfaceOverlay,
       colorBgContainerDisabled: t.interactive.disabled,
@@ -66,10 +68,13 @@ export function buildAntdTheme(
       colorTextQuaternary: t.text.disabled,
       colorTextDisabled: t.text.disabled,
       colorTextPlaceholder: t.text.muted,
-      controlItemBgHover: t.interactive.hover,
-      controlItemBgActive: t.interactive.selected,
-      controlItemBgActiveHover: t.interactive.selected,
-      controlOutline: withAlpha(t.interactive.focusRing, 0.35),
+      controlItemBgHover: x.interaction.hoverBackground,
+      controlItemBgActive: x.interaction.selectedBackground,
+      controlItemBgActiveHover: x.interaction.selectedBackground,
+      controlOutline: withAlpha(x.interaction.focusRing, 0.35),
+      colorPrimaryBorder: x.interaction.selectedBorder,
+      colorPrimaryBg: x.accent.subtle,
+      colorPrimaryBgHover: x.accent.muted,
       borderRadius: radius.sm,
       borderRadiusLG: radius.md,
       borderRadiusSM: radius.xs,
@@ -83,15 +88,19 @@ export function buildAntdTheme(
       controlHeight: 32,
       motionDurationMid: '0.18s',
       motionEaseInOut: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      boxShadowSecondary: `0 0 0 1px ${t.border.default}`
+      // Raised layers (dropdowns, popovers, dialogs): hairline ring plus one soft shadow.
+      boxShadowSecondary: x.elevation.raised,
+      boxShadow: x.elevation.raised
     },
     components: {
       Tooltip: {
         borderRadius: radius.sm
       },
       Badge: { colorTextLightSolid: onDanger },
-      Checkbox: { colorWhite: t.brand.onPrimary },
-      Radio: { buttonSolidCheckedColor: t.brand.onPrimary },
+      // Like inputs, check and radio boxes need a real 3:1 outline: with the global lineWidth 0
+      // an unchecked box vanished on light panels (WCAG 1.4.11 non-text contrast).
+      Checkbox: { colorWhite: t.brand.onPrimary, lineWidth: 1, colorBorder: t.border.strong },
+      Radio: { buttonSolidCheckedColor: t.brand.onPrimary, lineWidth: 1, colorBorder: t.border.strong },
       Steps: { colorTextLightSolid: t.brand.onPrimary },
       FloatButton: { colorTextLightSolid: t.brand.onPrimary },
       Layout: {
@@ -103,8 +112,9 @@ export function buildAntdTheme(
       Menu: {
         itemBg: 'transparent',
         subMenuItemBg: 'transparent',
-        itemSelectedBg: t.surface.surfaceSelected,
-        itemHoverBg: t.interactive.hover,
+        itemSelectedBg: x.surfaces.sidebarActive,
+        itemHoverBg: x.surfaces.sidebarHover,
+        itemActiveBg: x.surfaces.sidebarActive,
         itemSelectedColor: t.text.primary,
         itemColor: t.text.secondary,
         itemHeight: 34,
@@ -117,16 +127,19 @@ export function buildAntdTheme(
         itemSelectedColor: t.text.primary,
         itemColor: t.text.secondary,
         itemHoverColor: t.text.primary,
-        inkBarColor: t.brand.primary,
+        inkBarColor: x.tabs.activeIndicator,
         horizontalMargin: '0'
       },
       Table: {
-        headerBg: t.surface.surface,
-        headerColor: t.text.secondary,
-        // Hover must not look like selection: selected rows use surfaceSelected.
-        rowHoverBg: t.surface.surfaceHover,
-        rowSelectedBg: t.surface.surfaceSelected,
-        rowSelectedHoverBg: t.surface.surfaceSelected,
+        headerBg: x.table.header,
+        headerColor: x.table.headerForeground,
+        headerSortActiveBg: x.table.header,
+        headerSortHoverBg: x.table.header,
+        bodySortBg: 'transparent',
+        // Hover must not look like selection: selected rows use the accent-tinted panel.
+        rowHoverBg: x.table.rowHover,
+        rowSelectedBg: x.table.rowSelected,
+        rowSelectedHoverBg: x.table.rowSelected,
         borderColor: 'transparent',
         headerBorderRadius: 0,
         cellPaddingBlock: 6,
@@ -192,20 +205,26 @@ export function buildAntdTheme(
         // no way to say "type here" against the page.
         lineWidth: 1,
         colorBorder: t.border.strong,
-        activeShadow: `0 0 0 2px ${withAlpha(t.interactive.focusRing, 0.25)}`,
+        activeShadow: `0 0 0 2px ${withAlpha(x.interaction.focusRing, 0.25)}`,
         borderRadius: radius.sm,
         hoverBorderColor: t.text.muted,
-        activeBorderColor: t.border.focus
+        activeBorderColor: x.borders.focus
       },
       Select: {
-        optionSelectedBg: t.surface.surfaceSelected,
-        optionActiveBg: t.interactive.hover
+        optionSelectedBg: x.interaction.selectedBackground,
+        optionSelectedColor: x.interaction.selectedForeground,
+        optionActiveBg: x.interaction.hoverBackground
       },
+      Dropdown: {
+        controlItemBgHover: x.interaction.hoverBackground,
+        controlItemBgActive: x.interaction.selectedBackground
+      },
+      Popover: { colorBgElevated: x.surfaces.panelRaised },
       Modal: {
         borderRadiusLG: radius.md,
-        headerBg: t.surface.surfaceElevated,
-        contentBg: t.surface.surfaceElevated,
-        footerBg: t.surface.surfaceElevated
+        headerBg: x.surfaces.panelRaised,
+        contentBg: x.surfaces.panelRaised,
+        footerBg: x.surfaces.panelRaised
       },
       Drawer: {
         borderRadiusLG: radius.md
@@ -237,70 +256,70 @@ export function syncDocumentTheme(
   root.setAttribute('data-theme-preset', colorScheme)
   root.style.colorScheme = isDark ? 'dark' : 'light'
 
+  const x = deriveSemanticTokens(t)
+  const side = t.sidebarText ?? { primary: t.text.primary, secondary: t.text.secondary, muted: t.text.muted }
+
+  // Semantic tokens first (semanticTokens.ts), then the older --ml-* names as aliases of them, so
+  // existing stylesheets and new ones resolve to the same values.
   const vars: Record<string, string> = {
-    // Brand and interaction
-    '--ml-primary': t.brand.primary,
-    '--ml-primary-hover': t.brand.primaryHover,
-    '--ml-primary-active': t.brand.primaryActive,
-    '--ml-on-primary': t.brand.onPrimary,
+    ...semanticCssVars(x),
+    // Brand and interaction (aliases)
+    '--ml-primary': x.accent.base,
+    '--ml-primary-hover': x.accent.hover,
+    '--ml-primary-active': x.accent.active,
+    '--ml-on-primary': x.accent.foreground,
     // Text on the solid danger fill (count badges, destructive confirm buttons).
     '--ml-on-danger': readableOn(t.semantic.danger.solid, [t.text.primary, t.text.inverse]),
     '--ml-brand-secondary': t.brand.secondary,
     '--ml-brand-accent': t.brand.accent,
-    '--ml-focus-ring': t.interactive.focusRing,
-    '--ml-selection-bg': t.interactive.selected,
+    '--ml-selection-bg': x.interaction.selectedBackground,
     '--ml-interactive-hover': t.interactive.hover,
     '--ml-interactive-active': t.interactive.active,
-    '--ml-interactive-disabled': t.interactive.disabled,
-    // Surfaces
-    '--ml-bg-layout': t.surface.background,
-    '--ml-bg-secondary': t.surface.backgroundSecondary,
+    '--ml-interactive-disabled': x.interaction.disabledBackground,
+    // Surfaces (aliases)
+    '--ml-bg': x.surfaces.background,
+    '--ml-bg-layout': x.surfaces.background,
+    '--ml-bg-subtle': x.surfaces.backgroundSubtle,
+    '--ml-bg-secondary': x.surfaces.backgroundSubtle,
     '--ml-bg-header': t.surface.header,
-    '--ml-bg-container': t.surface.surface,
-    '--ml-panel-bg': t.surface.surface,
-    '--ml-bg-elevated': t.surface.surfaceElevated,
+    '--ml-bg-container': x.surfaces.panel,
+    '--ml-panel-bg': x.surfaces.panel,
+    '--ml-bg-elevated': x.surfaces.panelRaised,
     '--ml-bg-spotlight': p.bgSpotlight,
-    '--ml-bg-hover': t.surface.surfaceHover,
+    '--ml-bg-hover': x.surfaces.panelHover,
     '--ml-bg-active': t.surface.surfaceActive,
-    '--ml-bg-selected': t.surface.surfaceSelected,
-    '--ml-overlay': t.surface.surfaceOverlay,
-    // Text
-    '--ml-text': t.text.primary,
-    '--ml-text-secondary': t.text.secondary,
-    '--ml-text-tertiary': t.text.muted,
-    '--ml-text-muted': t.text.muted,
-    '--ml-text-disabled': t.text.disabled,
-    '--ml-text-inverse': t.text.inverse,
-    // Borders
-    '--ml-border': t.border.default,
-    '--ml-border-secondary': t.border.subtle,
-    '--ml-border-strong': t.border.strong,
-    '--ml-border-focus': t.border.focus,
+    '--ml-bg-selected': x.surfaces.panelSelected,
+    // Text (aliases)
+    '--ml-text': x.typography.primary,
+    '--ml-text-tertiary': x.typography.muted,
+    // Borders (aliases)
+    '--ml-border': x.borders.default,
+    '--ml-border-secondary': x.borders.subtle,
     // Sidebars
-    '--ml-sidebar-bg': t.surface.sidebar,
-    '--ml-sidebar-text': t.text.primary,
-    '--ml-sidebar-muted': t.text.secondary,
-    '--ml-sidebar-subtle': t.text.muted,
-    '--ml-sidebar-divider': t.border.subtle,
-    '--ml-sidebar-hover': t.interactive.hover,
-    '--ml-sidebar-active': t.interactive.active,
-    '--ml-sidebar-control-bg': t.surface.surface,
-    '--ml-sidebar-control-border': t.border.default,
+    '--ml-sidebar-bg': x.surfaces.sidebar,
+    '--ml-sidebar-text': side.primary,
+    '--ml-sidebar-muted': side.secondary,
+    '--ml-sidebar-subtle': side.muted,
+    '--ml-sidebar-divider': x.borders.subtle,
+    '--ml-sidebar-hover': x.surfaces.sidebarHover,
+    '--ml-sidebar-active': x.surfaces.sidebarActive,
+    '--ml-sidebar-control-bg': x.surfaces.panel,
+    '--ml-sidebar-control-border': x.borders.default,
     // Two-tone chrome: the workspace dock keeps the sidebar tone, the resource menu sits one
-    // step up on the surface tone so the two columns read as separate panels.
-    '--ml-resource-sider-bg': t.surface.surface,
+    // step up on the panel tone so the two columns read as separate panels.
+    '--ml-resource-sider-bg': x.surfaces.panel,
     // Terminals stay dark in every theme
     '--ml-terminal-bg': p.terminalBg,
     '--ml-terminal-fg': p.terminalFg,
     '--ml-terminal-muted': p.terminalMuted,
-    // Elevation
+    // Elevation: flat at rest; raised layers get a hairline ring and one soft shadow.
     '--ml-shadow-sm': 'none',
-    '--ml-shadow-md': 'none',
-    '--ml-shadow-lg': `0 0 0 1px ${t.border.default}`,
-    '--ml-splash-accent': t.brand.primary,
-    '--ml-splash-accent-2': t.brand.primaryHover,
-    '--ml-glass-bg': withAlpha(t.surface.sidebar, isDark ? 0.88 : 0.92),
-    '--ml-glass-border': t.border.subtle,
+    '--ml-shadow-md': x.elevation.ring,
+    '--ml-shadow-lg': x.elevation.raised,
+    '--ml-splash-accent': x.accent.base,
+    '--ml-splash-accent-2': x.accent.hover,
+    '--ml-glass-bg': withAlpha(x.surfaces.sidebar, isDark ? 0.88 : 0.92),
+    '--ml-glass-border': x.borders.subtle,
     // Shape and spacing
     '--ml-radius-sm': '0px',
     '--ml-radius-md': '0px',
@@ -327,20 +346,8 @@ export function syncDocumentTheme(
     '--ml-font-mono': typography.fontMono
   }
 
-  // Status: same meaning in every theme (see the brand skill's color-system.md).
-  for (const [name, tone] of Object.entries(t.semantic)) {
-    vars[`--ml-status-${name}-fg`] = tone.fg
-    vars[`--ml-status-${name}-bg`] = tone.bg
-    vars[`--ml-status-${name}-border`] = tone.border
-    vars[`--ml-status-${name}-solid`] = tone.solid
-    vars[`--ml-status-${name}-solid-hover`] = tone.solidHover
-  }
-  vars['--ml-success'] = t.semantic.success.solid
-  vars['--ml-warning'] = t.semantic.warning.solid
-  vars['--ml-error'] = t.semantic.danger.solid
-  vars['--ml-info'] = t.semantic.info.solid
-
-  // Charts: series order is fixed (1 CPU, 2 Memory, 3 Network, 4 Storage).
+  // Charts: one adapter (components/ui/chart/chartTheme.ts) reads the same values for canvases.
+  // Series order is fixed (1 CPU, 2 Memory, 3 Network, 4 Storage).
   t.chart.series.forEach((color, i) => {
     vars[`--ml-chart-${i + 1}`] = color
   })

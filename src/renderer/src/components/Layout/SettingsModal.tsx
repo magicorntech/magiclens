@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
-  ColorPicker,
   Input,
   Modal,
   Segmented,
@@ -10,7 +9,6 @@ import {
   Typography,
   message
 } from 'antd'
-import type { AggregationColor } from 'antd/es/color-picker/color'
 import type { LucideIcon } from 'lucide-react'
 import {
   Bell,
@@ -24,11 +22,9 @@ import {
   Layers2,
   Link,
   Palette,
-  Save,
   Search,
   Settings2,
-  Sparkles,
-  Trash2
+  Sparkles
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { normalizeUtilityFabSide, type UiFontId, type UiFontWeightId, type UiTextContrastId } from '@shared/types/app'
@@ -42,9 +38,9 @@ import { TABLE_PAGE_SIZE_OPTIONS } from '../../utils/tablePagination'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { useWorkspaceStore } from '../../stores/workspaceStore'
 import { useUpdateStore } from '../../stores/updateStore'
-import { useThemeStore, type CustomColorSlot, type ThemeFamily } from '../../stores/themeStore'
 import { useResolvedDarkMode } from '../../stores/useResolvedDarkMode'
 import { ThemePresetGallery } from './ThemePresetGallery'
+import { CustomThemeEditor } from './CustomThemeEditor'
 import { SettingsAbout } from './SettingsAbout'
 import type { AppInfoResponse } from '@shared/types/app'
 import { APP_LOCALES, APP_LOCALE_LABELS, type AppLocale } from '@shared/types/locale'
@@ -68,8 +64,7 @@ import {
   SettingsPaneTabs,
   SettingsSection,
   SettingsToggleRow,
-  SettingsSelectRow,
-  ThemeSwatch
+  SettingsSelectRow
 } from './SettingsPrimitives'
 import { type SettingsSection as SettingsSectionId, useSettingsUiStore } from '../../stores/settingsUiStore'
 import { SETTINGS_SEARCH } from './settingsSearchCatalog'
@@ -90,29 +85,8 @@ function AppearanceSettings({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const isDark = useResolvedDarkMode()
-  const family: ThemeFamily = isDark ? 'dark' : 'light'
-  const scheme = useThemeStore((s) => (isDark ? s.darkScheme : s.lightScheme))
-  const customPalette = useThemeStore((s) => (isDark ? s.customPaletteDark : s.customPaletteLight))
-  const setCustomColor = useThemeStore((s) => s.setCustomColor)
-  const customThemes = useThemeStore((s) => (isDark ? s.customThemesDark : s.customThemesLight))
-  const activeCustomThemeId = useThemeStore((s) =>
-    isDark ? s.activeCustomThemeIdDark : s.activeCustomThemeIdLight
-  )
-  const saveCustomTheme = useThemeStore((s) => s.saveCustomTheme)
-  const renameCustomTheme = useThemeStore((s) => s.renameCustomTheme)
-  const selectCustomTheme = useThemeStore((s) => s.selectCustomTheme)
-  const deleteCustomTheme = useThemeStore((s) => s.deleteCustomTheme)
-  const beginCustomDraft = useThemeStore((s) => s.beginCustomDraft)
   const uiTypography = useDisplaySettingsStore((s) => s.uiTypography)
   const setUiTypography = useDisplaySettingsStore((s) => s.setUiTypography)
-  const [newThemeName, setNewThemeName] = useState('')
-  const customSelected = scheme === 'custom'
-  const activeThemeName = customThemes.find((theme) => theme.id === activeCustomThemeId)?.name ?? ''
-
-  useEffect(() => {
-    setNewThemeName(activeThemeName)
-  }, [activeCustomThemeId, activeThemeName])
-
   return (
     <>
       <SettingsPaneTabs
@@ -197,97 +171,7 @@ function AppearanceSettings({
           mode: t(isDark ? 'settings.appearance.modeDark' : 'settings.appearance.modeLight')
         })}
       >
-        <div className="ml-settings-swatch-grid">
-          <ThemeSwatch
-            name={t('common.custom')}
-            color={customPalette.accent}
-            colors={[customPalette.accent, customPalette.sidebar, customPalette.background]}
-            selected={customSelected && activeCustomThemeId === null}
-            onSelect={() => beginCustomDraft(family)}
-          />
-          {customThemes.map((theme) => (
-            <ThemeSwatch
-              key={theme.id}
-              name={theme.name}
-              color={theme.accentColor}
-              colors={[theme.accentColor, theme.sidebar, theme.background]}
-              selected={customSelected && activeCustomThemeId === theme.id}
-              onSelect={() => selectCustomTheme(theme.id, family)}
-            />
-          ))}
-        </div>
-        {customSelected ? (
-          <div className="ml-settings-theme-editor">
-            <div className="ml-settings-theme-colors">
-              {(
-                [
-                  ['accent', 'settings.appearance.customAccent'],
-                  ['background', 'settings.appearance.customBackground'],
-                  ['surface', 'settings.appearance.customSurface'],
-                  ['sidebar', 'settings.appearance.customSidebar']
-                ] as const
-              ).map(([slot, label]) => (
-                <label key={slot} className="ml-settings-theme-color">
-                  <ColorPicker
-                    value={customPalette[slot]}
-                    onChange={(color: AggregationColor) =>
-                      setCustomColor(slot as CustomColorSlot, color.toHexString(), family)
-                    }
-                  />
-                  <span>{t(label)}</span>
-                </label>
-              ))}
-            </div>
-            <div className="ml-settings-theme-custom">
-              <Input
-                value={newThemeName}
-                placeholder={t('settings.appearance.saveCustomThemePlaceholder')}
-                onChange={(e) => setNewThemeName(e.target.value)}
-                onPressEnter={() => {
-                  if (!newThemeName.trim()) return
-                  if (activeCustomThemeId) renameCustomTheme(newThemeName, family)
-                  else {
-                    saveCustomTheme(newThemeName, family)
-                    setNewThemeName('')
-                  }
-                }}
-                style={{ flex: 1, minWidth: 140, maxWidth: 240 }}
-              />
-              {activeCustomThemeId ? (
-                <Button
-                  type="primary"
-                  icon={<Icon icon={Save} variant="detail" />}
-                  disabled={!newThemeName.trim()}
-                  onClick={() => renameCustomTheme(newThemeName, family)}
-                >
-                  {t('settings.appearance.updateCustomTheme')}
-                </Button>
-              ) : null}
-              <Button
-                icon={<Icon icon={Save} variant="detail" />}
-                disabled={!newThemeName.trim()}
-                onClick={() => {
-                  saveCustomTheme(newThemeName, family)
-                  setNewThemeName('')
-                }}
-              >
-                {t(activeCustomThemeId ? 'settings.appearance.saveCustomThemeAsNew' : 'settings.appearance.save')}
-              </Button>
-              {activeCustomThemeId ? (
-                <Button
-                  danger
-                  icon={<Icon icon={Trash2} variant="detail" />}
-                  onClick={() => {
-                    deleteCustomTheme(activeCustomThemeId, family)
-                    setNewThemeName('')
-                  }}
-                >
-                  {t('settings.appearance.deleteCustomTheme')}
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
+        <CustomThemeEditor isDark={isDark} />
       </SettingsSection>
       </>
       )}

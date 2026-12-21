@@ -42,17 +42,17 @@
 }
 
 .ml-add-cluster__source:hover:not(:disabled) {
-  border-color: var(--ml-primary);
+  border-color: var(--ml-accent-indicator);
   background: var(--ml-bg-hover);
 }
 
 .ml-add-cluster__source.is-active {
-  border-color: var(--ml-primary);
+  border-color: var(--ml-accent-indicator);
   background: var(--ml-bg-spotlight);
 }
 
 .ml-add-cluster__source:focus-visible {
-  outline: 2px solid var(--ml-primary);
+  outline: 2px solid var(--ml-accent-indicator);
   outline-offset: 2px;
 }
 
@@ -64,7 +64,7 @@
 .ml-add-cluster__source > svg {
   flex: none;
   margin-top: 1px;
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 .ml-add-cluster__source-text {
@@ -309,7 +309,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 2px dashed var(--ml-primary);
+  border: 2px dashed var(--ml-accent-indicator);
   border-radius: 10px;
   background: color-mix(in srgb, var(--ml-bg-elevated) 92%, transparent);
   color: var(--ml-text);
@@ -319,7 +319,7 @@
 }
 
 .ml-add-cluster__drop svg {
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 /* —— Footer —— */

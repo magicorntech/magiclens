@@ -8,6 +8,7 @@ import {
   resolveThemeTokens,
   tokensToAppPalette
 } from './presets'
+import { contrastRatio } from './colorUtils'
 
 describe('theme presets', () => {
   it('files every preset in a group of its own family, with the same keys', () => {
@@ -42,15 +43,42 @@ describe('theme presets', () => {
     expect(migrateLegacyScheme(undefined, 'light')).toBe('cloud')
   })
 
-  it('lets a custom palette change accent and surfaces but not status or text', () => {
+  it('keeps a custom palette exactly as picked and leaves status and charts to the family', () => {
     const custom = { accent: '#ff00aa', background: '#101010', surface: '#181818', sidebar: '#141414' }
     const t = resolveThemeTokens('custom', true, custom)
     const base = THEME_PRESETS.midnight
     expect(t.brand.primary).toBe('#ff00aa')
     expect(t.surface.background).toBe('#101010')
+    expect(t.surface.surface).toBe('#181818')
+    expect(t.surface.sidebar).toBe('#141414')
     expect(t.semantic).toEqual(base.semantic)
-    expect(t.text).toEqual(base.text)
-    expect(t.chart).toEqual(base.chart)
+    expect(t.chart.series).toEqual(base.chart.series)
+  })
+
+  it('never rewrites a hard custom palette; it derives readable colors on top of it instead', () => {
+    // The palette that used to be silently repainted (#838383 accent, #151517 panel).
+    const raw = { accent: '#000000', background: '#020204', surface: '#060608', sidebar: '#000000' }
+    const t = resolveThemeTokens('custom', true, raw)
+    expect(t.brand.primary).toBe('#000000')
+    expect(t.surface.surface).toBe('#060608')
+    expect(t.surface.background).toBe('#020204')
+    expect(t.surface.sidebar).toBe('#000000')
+    // Derived tokens stay usable.
+    expect(contrastRatio(t.brand.focus, t.surface.surface)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(t.brand.onPrimary, t.brand.primary)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(t.text.primary, t.surface.surface)).toBeGreaterThanOrEqual(7)
+    expect(contrastRatio(t.text.muted, t.surface.surfaceSelected)).toBeGreaterThanOrEqual(4.5)
+    expect(t.border.default).not.toBe(THEME_PRESETS.midnight.border.default)
+
+    const light = resolveThemeTokens('custom', false, {
+      accent: '#ffffff',
+      background: '#ffffff',
+      surface: '#ffffff',
+      sidebar: '#000000'
+    })
+    expect(light.surface.sidebar).toBe('#000000')
+    expect(contrastRatio(light.sidebarText!.primary, light.surface.sidebar)).toBeGreaterThanOrEqual(7)
+    expect(contrastRatio(light.brand.focus, light.surface.surface)).toBeGreaterThanOrEqual(3)
   })
 
   it('keeps terminals dark in light themes', () => {

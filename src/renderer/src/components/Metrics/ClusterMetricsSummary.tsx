@@ -84,7 +84,7 @@ export function ClusterMetricsSummary({ clusterId, isActiveTab }: ClusterMetrics
             accent={data.notReadyNodes > 0 ? 'var(--ml-error)' : undefined}
           />
           <MetricStatChip icon={Box} label="Running Pods" value={String(data.runningPods)} accent="var(--ml-success)" />
-          <MetricStatChip icon={Box} label="Pending" value={String(data.pendingPods)} accent="var(--ml-warning)" />
+          <MetricStatChip icon={Box} label="Pending" value={String(data.pendingPods)} accent="var(--ml-pending)" />
           <MetricStatChip
             icon={Box}
             label="Failed"
@@ -109,7 +109,7 @@ export function ClusterMetricsSummary({ clusterId, isActiveTab }: ClusterMetrics
                   ? `${formatCores(data.cpuUsageCores)} / ${formatCores(data.cpuAllocatableCores)} cores`
                   : 'Usage unavailable'
               }
-              accent="var(--ml-primary)"
+              accent="var(--ml-chart-1)"
             />
           )}
           {metricPopover(
@@ -124,7 +124,7 @@ export function ClusterMetricsSummary({ clusterId, isActiveTab }: ClusterMetrics
                   ? `${formatBytes(data.memoryUsageBytes)} / ${formatBytes(data.memoryAllocatableBytes)}`
                   : 'Usage unavailable'
               }
-              accent="#6366f1"
+              accent="var(--ml-chart-2)"
             />
           )}
           <ProgressBar
@@ -137,7 +137,7 @@ export function ClusterMetricsSummary({ clusterId, isActiveTab }: ClusterMetrics
             label="Pods Capacity"
             percent={podsPercent}
             detail={`${totalPods} / ${data.podCapacity} scheduled`}
-            accent="#38bdf8"
+            accent="var(--ml-chart-8)"
           />
         </div>
       </section>

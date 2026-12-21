@@ -1,11 +1,13 @@
 import { useState, type CSSProperties } from 'react'
-import { Check, ChevronRight } from 'lucide-react'
+import { Button } from 'antd'
+import { Check, ChevronRight, Moon, RotateCcw, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../ui/Icon'
 import { useThemeStore } from '../../stores/themeStore'
 import { useResolvedDarkMode } from '../../stores/useResolvedDarkMode'
 import { type ThemePresetDefinition } from '../../theme/schemes'
-import { THEME_GROUPS, THEME_PRESETS, type ThemeGroupId, type ThemeTokens } from '../../theme/presets'
+import { DEFAULT_PRESET, THEME_GROUPS, THEME_PRESETS, type ThemeGroupId } from '../../theme/presets'
+import { ThemePreview } from './ThemePreview'
 import './themePresetGallery.css'
 
 const DESCRIPTION_KEY: Record<string, string> = {
@@ -28,63 +30,6 @@ const DESCRIPTION_KEY: Record<string, string> = {
   rose: 'settings.appearance.presetRose',
   butter: 'settings.appearance.presetButter',
   dusk: 'settings.appearance.presetDusk'
-}
-
-/** Preview colors come from the preset itself, so each card shows its own theme live. */
-function previewVars(t: ThemeTokens): CSSProperties {
-  return {
-    '--pv-bg': t.surface.background,
-    '--pv-sidebar': t.surface.sidebar,
-    '--pv-surface': t.surface.surface,
-    '--pv-selected': t.surface.surfaceSelected,
-    '--pv-border': t.border.subtle,
-    '--pv-text': t.text.primary,
-    '--pv-muted': t.text.muted,
-    '--pv-primary': t.brand.primary,
-    '--pv-success': t.semantic.success.solid,
-    '--pv-warning': t.semantic.warning.solid,
-    '--pv-danger': t.semantic.danger.solid,
-    '--pv-info': t.semantic.info.solid,
-    '--pv-chart-1': t.chart.series[0],
-    '--pv-chart-2': t.chart.series[1],
-    '--pv-chart-3': t.chart.series[2]
-  } as CSSProperties
-}
-
-function ThemePreview({ tokens }: { tokens: ThemeTokens }): React.JSX.Element {
-  return (
-    <div className="ml-theme-preview" style={previewVars(tokens)} aria-hidden>
-      <div className="ml-theme-preview__rail">
-        <span className="ml-theme-preview__nav is-active" />
-        <span className="ml-theme-preview__nav" />
-        <span className="ml-theme-preview__nav" />
-        <span className="ml-theme-preview__nav" />
-      </div>
-      <div className="ml-theme-preview__main">
-        <div className="ml-theme-preview__toolbar">
-          <span className="ml-theme-preview__title" />
-          <span className="ml-theme-preview__button" />
-        </div>
-        <div className="ml-theme-preview__panel">
-          {(['success', 'success', 'info', 'warning', 'danger'] as const).map((tone, i) => (
-            <div key={i} className={`ml-theme-preview__row${i === 2 ? ' is-selected' : ''}`}>
-              <span className={`ml-theme-preview__dot ml-theme-preview__dot--${tone}`} />
-              <span className="ml-theme-preview__cell" style={{ width: `${46 - i * 4}%` }} />
-              <span className="ml-theme-preview__cell ml-theme-preview__cell--muted" />
-            </div>
-          ))}
-        </div>
-        <div className="ml-theme-preview__chart">
-          <span style={{ height: '55%' }} />
-          <span style={{ height: '80%' }} />
-          <span style={{ height: '40%' }} />
-          <span style={{ height: '65%' }} />
-          <span style={{ height: '90%' }} />
-          <span style={{ height: '50%' }} />
-        </div>
-      </div>
-    </div>
-  )
 }
 
 const GROUP_LABEL: Record<ThemeGroupId, string> = {
@@ -173,7 +118,15 @@ function PresetGroup({
                 <ThemePreview tokens={preset.tokens} />
                 <span className="ml-theme-card__meta">
                   <span className="ml-theme-card__name">
-                    {preset.name}
+                    <span className="ml-theme-card__title">
+                      <span
+                        className="ml-theme-card__family"
+                        title={t(preset.family === 'dark' ? 'settings.appearance.modeDark' : 'settings.appearance.modeLight')}
+                      >
+                        <Icon icon={preset.family === 'dark' ? Moon : Sun} size={12} />
+                      </span>
+                      {preset.name}
+                    </span>
                     {selected && inUse ? (
                       <span className="ml-theme-card__badge">
                         <Icon icon={Check} size={12} />
@@ -203,6 +156,7 @@ function PresetGroup({
  * to this card's mode so the choice is visible.
  */
 export function ThemePresetGallery(): React.JSX.Element {
+  const { t } = useTranslation()
   const mode = useThemeStore((s) => s.mode)
   const lightScheme = useThemeStore((s) => s.lightScheme)
   const darkScheme = useThemeStore((s) => s.darkScheme)
@@ -220,6 +174,12 @@ export function ThemePresetGallery(): React.JSX.Element {
     if (mode !== 'system' && mode !== preset.family) setMode(preset.family)
   }
 
+  const resetToDefaults = (): void => {
+    setLightScheme(DEFAULT_PRESET.light)
+    setDarkScheme(DEFAULT_PRESET.dark)
+  }
+  const isDefault = lightScheme === DEFAULT_PRESET.light && darkScheme === DEFAULT_PRESET.dark
+
   const toggle = (id: ThemeGroupId): void =>
     setOpenGroups((prev) => {
       const next = new Set(prev)
@@ -230,6 +190,11 @@ export function ThemePresetGallery(): React.JSX.Element {
 
   return (
     <div className="ml-theme-gallery">
+      <div className="ml-theme-gallery__toolbar">
+        <Button size="small" type="text" icon={<Icon icon={RotateCcw} size={14} />} disabled={isDefault} onClick={resetToDefaults}>
+          {t('settings.appearance.resetThemes', { light: THEME_PRESETS.cloud.name, dark: THEME_PRESETS.midnight.name })}
+        </Button>
+      </div>
       {GROUPS.map((group) => (
         <PresetGroup
           key={group.id}

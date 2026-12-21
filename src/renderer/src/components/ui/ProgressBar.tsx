@@ -13,7 +13,7 @@ export function ProgressBar({
   label,
   percent,
   detail,
-  accent = 'var(--ml-primary)',
+  accent = 'var(--ml-accent-indicator)',
   size = 'md',
   animated = true,
   showPercent = true

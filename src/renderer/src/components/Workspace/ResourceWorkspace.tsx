@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Dropdown, Spin, Tooltip, message, type MenuProps } from 'antd'
 import {
@@ -230,7 +231,10 @@ function WorkspaceTab(props: IDockviewPanelHeaderProps): React.JSX.Element | nul
   const target = parsePanelId(props.api.id)
   if (!target) return null
   const pinned = target.type === 'kind' && ctx.pinnedKinds.includes(target.kind)
-  const icon = target.type === 'page' ? virtualPageIcons[target.page] : kindIconLucide[target.kind]
+  // Typed as possibly missing: a restored layout can carry ids this build does not map.
+  const icon = (target.type === 'page' ? virtualPageIcons[target.page] : kindIconLucide[target.kind]) as
+    | LucideIcon
+    | undefined
   const label = tabLabel(target, t)
   const group = props.api.group
   const groupIds = group.panels.map((p) => p.id)
@@ -315,7 +319,8 @@ function WorkspaceTab(props: IDockviewPanelHeaderProps): React.JSX.Element | nul
           }
         }}
       >
-        {showIcons || target.type === 'res' ? (
+        {/* A saved layout can name a page this build has no icon for: skip the icon, don't crash. */}
+        {icon && (showIcons || target.type === 'res') ? (
           <span className="ml-workspace-tab__icon" aria-hidden>
             <Icon icon={icon} variant="micro" />
           </span>
@@ -368,7 +373,7 @@ function GroupActions(props: IDockviewHeaderActionsProps): React.JSX.Element {
       <Tooltip title={t('workspace.splitRight')} placement="bottom" mouseEnterDelay={0.4}>
         <button
           type="button"
-          className="ml-icon-btn ml-workspace-actions__btn"
+          className="ml-icon-btn ml-workspace-actions__btn ml-workspace-actions__btn--split"
           disabled={!canSplit}
           aria-label={t('workspace.splitRight')}
           onClick={() => active && ctx.splitPanel(active, 'right')}
@@ -611,6 +616,30 @@ export function ResourceWorkspace({
           dv.fromJSON(saved as Parameters<DockviewApi['fromJSON']>[0])
         } catch {
           dv.clear()
+        }
+        // The cluster store does not keep every cluster's open tabs across restarts, the saved
+        // layout does: put its tabs back into the store, or the store would trim a split away.
+        const restored = dv.panels.map((p) => parsePanelId(p.id))
+        useClusterStore.setState((state) => ({
+          clusters: state.clusters.map((c) => {
+            if (c.id !== clusterId) return c
+            const kinds = [...c.openResourceKinds]
+            const pages = [...c.openVirtualPages]
+            for (const t of restored) {
+              if (t?.type === 'kind' && !kinds.includes(t.kind)) kinds.push(t.kind)
+              else if (t?.type === 'page' && !pages.includes(t.page)) pages.push(t.page)
+            }
+            return kinds.length === c.openResourceKinds.length && pages.length === c.openVirtualPages.length
+              ? c
+              : { ...c, openResourceKinds: kinds, openVirtualPages: pages }
+          })
+        }))
+        // Until the store's update renders, a reconcile would still see the old tabs and close the
+        // restored ones (then reopen them in the wrong group): count them as wanted already.
+        const restoredIds = dv.panels.map((p) => p.id).filter((id) => parsePanelId(id)?.type !== 'res')
+        latest.current = {
+          ...latest.current,
+          wantedIds: [...new Set([...latest.current.wantedIds, ...restoredIds])]
         }
       }
       setGroupCount(dv.groups.length)

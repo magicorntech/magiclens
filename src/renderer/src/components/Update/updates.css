@@ -25,9 +25,9 @@
 
 .ml-update-hero.is-info,
 .ml-update-banner.is-info {
-  --tone-solid: var(--ml-primary);
-  --tone-bg: color-mix(in srgb, var(--ml-primary) 8%, var(--ml-bg-container));
-  --tone-border: color-mix(in srgb, var(--ml-primary) 30%, var(--ml-border-secondary));
+  --tone-solid: var(--ml-accent-indicator);
+  --tone-bg: color-mix(in srgb, var(--ml-accent-indicator) 8%, var(--ml-bg-container));
+  --tone-border: color-mix(in srgb, var(--ml-accent-indicator) 30%, var(--ml-border-secondary));
 }
 
 .ml-update-hero.is-success,
@@ -263,7 +263,7 @@
 }
 
 .ml-update-notes__head > svg {
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 .ml-update-notes.is-current .ml-update-notes__head > svg {

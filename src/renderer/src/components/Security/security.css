@@ -51,7 +51,7 @@
   height: 36px;
   border: 1px solid var(--ml-border);
   background: var(--ml-bg-elevated);
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
   flex-shrink: 0;
 }
 
@@ -548,7 +548,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 .ml-security-loader__ring {
@@ -560,8 +560,8 @@
 }
 
 .ml-security-loader__ring--outer {
-  border-top-color: color-mix(in srgb, var(--ml-primary) 70%, transparent);
-  border-right-color: color-mix(in srgb, var(--ml-primary) 25%, transparent);
+  border-top-color: color-mix(in srgb, var(--ml-accent-indicator) 70%, transparent);
+  border-right-color: color-mix(in srgb, var(--ml-accent-indicator) 25%, transparent);
   animation: ml-security-spin 1.4s linear infinite;
 }
 
@@ -576,7 +576,7 @@
   position: absolute;
   inset: 22px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ml-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 14%, transparent);
   animation: ml-security-pulse 1.6s ease-in-out infinite;
 }
 
@@ -590,7 +590,7 @@
   height: 52px;
   border: 1px solid var(--ml-border);
   background: var(--ml-bg-elevated);
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
   animation: ml-security-shield 1.6s ease-in-out infinite;
 }
 
@@ -698,8 +698,8 @@
 }
 
 .ml-security-loader__phase.is-active::before {
-  background: var(--ml-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-primary) 25%, transparent);
+  background: var(--ml-accent-indicator);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-accent-indicator) 25%, transparent);
   animation: ml-security-pulse 1.2s ease-in-out infinite;
 }
 
@@ -778,14 +778,14 @@
 }
 
 .ml-security-workspace__tab:hover {
-  background: color-mix(in srgb, var(--ml-primary) 6%, transparent);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 6%, transparent);
   color: var(--ml-text);
 }
 
 .ml-security-workspace__tab.is-active {
-  background: color-mix(in srgb, var(--ml-primary) 10%, var(--ml-bg-layout));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 10%, var(--ml-bg-layout));
   color: var(--ml-text);
-  box-shadow: inset 0 -2px 0 var(--ml-primary);
+  box-shadow: inset 0 -2px 0 var(--ml-accent-indicator);
 }
 
 .ml-security-workspace__tab.is-saved {
@@ -897,7 +897,7 @@
   flex-shrink: 0;
   border: 1px solid var(--ml-border);
   background: var(--ml-bg-elevated);
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 .ml-security-history-shell__titles {
@@ -974,7 +974,7 @@
   height: 48px;
   border: 1px solid var(--ml-border);
   background: var(--ml-bg-elevated);
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 .ml-security-history-shell__empty p {
@@ -1008,14 +1008,14 @@
 }
 
 .ml-security-history-item:hover {
-  border-color: color-mix(in srgb, var(--ml-primary) 45%, var(--ml-border));
-  background: color-mix(in srgb, var(--ml-primary) 5%, var(--ml-bg-elevated));
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 45%, var(--ml-border));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 5%, var(--ml-bg-elevated));
 }
 
 .ml-security-history-item.is-active {
-  border-color: color-mix(in srgb, var(--ml-primary) 55%, var(--ml-border));
-  box-shadow: inset 3px 0 0 var(--ml-primary);
-  background: color-mix(in srgb, var(--ml-primary) 8%, var(--ml-bg-elevated));
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 55%, var(--ml-border));
+  box-shadow: inset 3px 0 0 var(--ml-accent-indicator);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 8%, var(--ml-bg-elevated));
 }
 
 .ml-security-history-item__main {
@@ -1050,9 +1050,9 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 2px 6px;
-  color: var(--ml-primary);
-  border: 1px solid color-mix(in srgb, var(--ml-primary) 40%, var(--ml-border));
-  background: color-mix(in srgb, var(--ml-primary) 10%, transparent);
+  color: var(--ml-text-link);
+  border: 1px solid color-mix(in srgb, var(--ml-accent-indicator) 40%, var(--ml-border));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 10%, transparent);
 }
 
 .ml-security-history-item__meta {
@@ -1130,7 +1130,7 @@
 }
 
 .ml-security-table__row.is-selected td {
-  background: color-mix(in srgb, var(--ml-primary) 10%, transparent) !important;
+  background: color-mix(in srgb, var(--ml-accent-indicator) 10%, transparent) !important;
 }
 
 @keyframes ml-security-count {

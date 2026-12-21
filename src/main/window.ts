@@ -13,8 +13,8 @@ const TRAFFIC_LIGHT_Y = Math.round((TITLE_BAR_HEIGHT - 12) / 2)
 /** First-paint chrome colors, before the renderer reports its real theme surface. */
 function initialChromeColors(): { color: string; symbolColor: string } {
   return nativeTheme.shouldUseDarkColors
-    ? { color: '#0A1020', symbolColor: '#E7EBF3' } // Midnight background / text
-    : { color: '#F7F8FA', symbolColor: '#0F172A' } // Cloud background / text
+    ? { color: '#080F1C', symbolColor: '#E6EBF6' } // Midnight background / text
+    : { color: '#EAEDF1', symbolColor: '#10171F' } // Cloud background / text
 }
 
 export function createMainWindow(): BrowserWindow {

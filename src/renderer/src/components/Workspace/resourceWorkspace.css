@@ -32,15 +32,15 @@
   --dv-separator-border: var(--ml-border-secondary);
   --dv-paneview-header-border-color: var(--ml-border-secondary);
   --dv-paneview-active-outline-color: var(--ml-focus-ring);
-  --dv-drag-over-background-color: color-mix(in srgb, var(--ml-primary) 14%, transparent);
-  --dv-drag-over-border-color: var(--ml-primary);
-  --dv-drag-over-border: 1px solid var(--ml-primary);
-  --dv-edge-dock-indicator-color: var(--ml-primary);
+  --dv-drag-over-background-color: color-mix(in srgb, var(--ml-accent-indicator) 14%, transparent);
+  --dv-drag-over-border-color: var(--ml-accent-indicator);
+  --dv-drag-over-border: 1px solid var(--ml-accent-indicator);
+  --dv-edge-dock-indicator-color: var(--ml-accent-indicator);
   --dv-tabs-container-scrollbar-color: var(--ml-border-strong);
   --dv-scrollbar-background-color: var(--ml-border-strong);
   --dv-icon-hover-background-color: var(--ml-bg-hover);
   --dv-sash-color: transparent;
-  --dv-active-sash-color: var(--ml-primary);
+  --dv-active-sash-color: var(--ml-accent-indicator);
   --dv-active-sash-transition-duration: 0.12s;
   --dv-active-sash-transition-delay: 0.25s;
   --dv-border-radius: 8px;
@@ -148,7 +148,7 @@
 
 /* The open tab's icon takes the theme accent, matching the line on its top edge. */
 .ml-dockview-theme .dv-tab.dv-active-tab .ml-workspace-tab__icon {
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 .ml-dockview-theme .dv-groupview:not(.dv-active-group) .dv-tab.dv-active-tab .ml-workspace-tab__icon {
@@ -244,6 +244,24 @@
   min-height: 0;
   overflow: hidden;
   background: var(--ml-bg-layout);
+  /* Pages lay out by the pane's width, not the window's: a split pane is a narrow screen. */
+  container: ml-pane / inline-size;
+}
+
+/* The page grids' window breakpoints (global.css), repeated for the pane. */
+@container ml-pane (max-width: 1100px) {
+  .ml-overview-usage,
+  .ml-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@container ml-pane (max-width: 900px) {
+  .ml-nodes-health-banner,
+  .ml-nodes-resource-grid,
+  .ml-nodes-top-consumers-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
 }
 
 .ml-workspace-panel--center {
@@ -378,6 +396,84 @@
   }
 }
 
+/* A narrow pane (a split, a small window): the namespace and search become 30px icons and the
+   search opens over the row while you type, so the tabs keep their room and nothing overlaps.
+   Splitting further stays in the tab's context menu. */
+@container ml-dv-header (max-width: 600px) {
+  .ml-dockview-theme .dv-scrollable {
+    min-width: min(200px, 34%);
+  }
+
+  .ml-workspace .ml-workspace-actions__btn--split,
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-divider,
+  .ml-workspace .ml-workspace-actions__toolbar:not(:empty)::after {
+    display: none;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs {
+    gap: 4px !important;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-ns-trigger {
+    width: var(--ml-bar-control-h) !important;
+    min-width: var(--ml-bar-control-h) !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-ns-trigger__text,
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-ns-trigger__chevron {
+    display: none !important;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search {
+    position: relative;
+    flex: 0 0 var(--ml-bar-control-h) !important;
+    width: var(--ml-bar-control-h) !important;
+    min-width: 0 !important;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search .ant-input-affix-wrapper {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: var(--ml-bar-control-h) !important;
+    min-width: 0 !important;
+    padding-inline: 8px !important;
+    transform: translateY(-50%);
+    cursor: pointer;
+    transition: width 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search .ant-input-affix-wrapper .ant-input::placeholder {
+    color: transparent;
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search .ant-input-affix-wrapper-focused,
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search .ant-input-affix-wrapper:focus-within,
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search:has(.ant-input:not(:placeholder-shown)) .ant-input-affix-wrapper {
+    z-index: 6;
+    width: min(220px, 70cqw) !important;
+    cursor: text;
+    box-shadow: var(--ml-shadow-md);
+  }
+
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search .ant-input-affix-wrapper:focus-within .ant-input::placeholder {
+    color: var(--ml-text-tertiary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search .ant-input-affix-wrapper {
+    transition: none;
+  }
+}
+
 /* —— Drag and drop ——
    Over the empty header space a tab would land at the end of the row: a short accent line at the
    left of that space marks it, instead of a box over the whole header. Over a panel the drop
@@ -395,15 +491,15 @@
   width: 2px;
   height: 22px;
   border-radius: 2px;
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
   transform: translateY(-50%);
 }
 
 .ml-dockview-theme .dv-groupview .dv-content-container .dv-drop-target-dropzone > .dv-drop-target-selection,
 .ml-dockview-theme .dv-drop-target-container .dv-drop-target-anchor {
-  border: 1px solid color-mix(in srgb, var(--ml-primary) 55%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--ml-accent-indicator) 55%, transparent) !important;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--ml-primary) 10%, transparent) !important;
+  background: color-mix(in srgb, var(--ml-accent-indicator) 10%, transparent) !important;
   box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--ml-bg-layout) 40%, transparent);
 }
 
@@ -411,7 +507,7 @@
 .ml-dockview-theme .dv-tabs-container .dv-drop-target-dropzone > .dv-drop-target-selection {
   border: 0 !important;
   border-radius: 2px;
-  background: var(--ml-primary) !important;
+  background: var(--ml-accent-indicator) !important;
 }
 
 /* The tab being dragged stays a card while it is in flight. */
@@ -438,7 +534,7 @@
   right: 11px;
   height: 2px;
   border-radius: 0 0 2px 2px;
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
   opacity: 0;
   pointer-events: none;
   transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -526,7 +622,7 @@
 }
 
 .ml-dockview-theme .dv-tabs-overflow-container .dv-tab.dv-active-tab {
-  background: color-mix(in srgb, var(--ml-primary) 12%, transparent) !important;
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, transparent) !important;
 }
 
 .ml-dockview-theme .dv-tabs-overflow-container .ml-workspace-tab {
@@ -546,5 +642,5 @@
 }
 
 .ml-dockview-theme .dv-tabs-overflow-container .dv-active-tab .ml-workspace-tab__icon {
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }

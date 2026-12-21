@@ -6,25 +6,25 @@
  */
 ;(function () {
   var PRESET_PAINT = {
-    cloud: ['#F7F8FA', '#0F172A'],
-    slate: ['#ECEFF3', '#0F1A2B'],
-    lavender: ['#F7F6FC', '#1B1530'],
-    midnight: ['#0A1020', '#E7EBF3'],
-    graphite: ['#0F0F11', '#EDEDEF'],
-    ocean: ['#06171F', '#E2F0F4'],
-    dune: ['#F6F3EE', '#1C1917'],
-    arctic: ['#F1F6F8', '#0B1F2A'],
-    contrast: ['#FFFFFF', '#000000'],
-    onyx: ['#000000', '#F5F5F5'],
-    forest: ['#050706', '#EEF2F0'],
-    plum: ['#140F1E', '#EEE8F7'],
-    espresso: ['#15110E', '#F1EAE2'],
-    peach: ['#FFF3EA', '#2B1A12'],
-    mint: ['#EDF8F2', '#10241B'],
-    sky: ['#EDF4FD', '#0E1E33'],
-    rose: ['#FDF0F4', '#2A1520'],
-    butter: ['#FFF9E8', '#262012'],
-    dusk: ['#1E2332', '#E8EBF4']
+    cloud: ['#EAEDF1', '#10171F'],
+    slate: ['#E7EEF5', '#0C1722'],
+    arctic: ['#E4EFF2', '#05191E'],
+    contrast: ['#EBEBEB', '#000000'],
+    dune: ['#F3ECE1', '#1F1405'],
+    lavender: ['#EAE7F6', '#171225'],
+    peach: ['#F6E6DC', '#241104'],
+    mint: ['#DEEEE6', '#031B12'],
+    sky: ['#DFEBF6', '#061826'],
+    rose: ['#F5E4EA', '#230E17'],
+    butter: ['#F1E9D5', '#1D1500'],
+    midnight: ['#080F1C', '#E6EBF6'],
+    graphite: ['#101012', '#EAEBEC'],
+    onyx: ['#060606', '#EBEBEB'],
+    forest: ['#09100C', '#E7EDE9'],
+    ocean: ['#01131A', '#E1EEF2'],
+    dusk: ['#171B26', '#E8EBF3'],
+    plum: ['#140D1B', '#EDE9F3'],
+    espresso: ['#160F09', '#EFEAE6']
   }
   var root = document.documentElement
   try {

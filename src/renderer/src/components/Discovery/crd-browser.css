@@ -150,7 +150,7 @@
 }
 
 .ml-crd-kind.is-selected {
-  background: color-mix(in srgb, var(--ml-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 14%, transparent);
 }
 
 .ml-crd-kind__name {
@@ -177,8 +177,8 @@
 }
 
 .ml-crd-kind__meta i.is-ns {
-  color: var(--ml-primary);
-  background: color-mix(in srgb, var(--ml-primary) 14%, transparent);
+  color: var(--ml-text-link);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 14%, transparent);
 }
 
 .ml-crd-kind__meta i.is-cluster {

@@ -101,7 +101,7 @@ function ClusterHealthBars({ data }: { data: unknown }): React.JSX.Element | nul
 
   const podRows: BarRow[] = [
     running != null ? { label: t('molly.charts.running'), value: running, color: theme.status.success } : null,
-    pending != null ? { label: t('molly.charts.pending'), value: pending, color: theme.status.info } : null,
+    pending != null ? { label: t('molly.charts.pending'), value: pending, color: theme.status.pending } : null,
     failed != null ? { label: t('molly.charts.failed'), value: failed, color: theme.status.danger } : null
   ].filter((r): r is NonNullable<typeof r> => r != null)
 

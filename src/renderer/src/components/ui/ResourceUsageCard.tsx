@@ -18,6 +18,8 @@ interface ResourceUsageCardProps {
   foot?: ReactNode
   /** 'neutral' keeps the brand color past the thresholds (a request is not a ceiling). */
   tone?: 'auto' | 'neutral'
+  /** Which metric this reads: the meter takes that metric's chart series color (CPU = series 1, Memory = series 2). */
+  metric?: 'cpu' | 'memory' | 'pods'
 }
 
 /** Where a usage meter turns warning, then danger. The tick marks the "worth a look" line. */
@@ -25,7 +27,7 @@ const WARN_AT = 75
 const HOT_AT = 90
 const TICK_AT = 85
 
-/** One usage figure: big percentage, a meter in the brand color (status tone past thresholds), used of total. */
+/** One usage figure: big percentage, a meter in the metric's series color (status tone past thresholds), used of total. */
 export function ResourceUsageCard({
   icon,
   label,
@@ -35,14 +37,15 @@ export function ResourceUsageCard({
   unavailable,
   valueText,
   foot,
-  tone: toneMode = 'auto'
+  tone: toneMode = 'auto',
+  metric
 }: ResourceUsageCardProps): React.JSX.Element {
   const { t } = useTranslation()
   const value = unavailable || percent === undefined ? undefined : Math.min(100, Math.max(0, percent))
   const tone = value === undefined || toneMode === 'neutral' ? '' : value >= HOT_AT ? ' is-hot' : value >= WARN_AT ? ' is-warn' : ''
 
   return (
-    <MotionDiv className={`ml-usage-card${tone}`} {...scaleIn}>
+    <MotionDiv className={`ml-usage-card${metric ? ` ml-usage-card--${metric}` : ''}${tone}`} {...scaleIn}>
       <div className="ml-usage-card__head">
         <span className="ml-usage-card__icon">
           <Icon icon={icon} size={14} />

@@ -12,7 +12,7 @@
   overflow: auto;
   color: var(--ml-text);
   background:
-    radial-gradient(60% 55% at 85% 0%, color-mix(in srgb, var(--ml-primary) 10%, transparent), transparent 70%),
+    radial-gradient(60% 55% at 85% 0%, color-mix(in srgb, var(--ml-accent-indicator) 10%, transparent), transparent 70%),
     radial-gradient(50% 50% at 0% 100%, color-mix(in srgb, var(--ml-chart-2) 7%, transparent), transparent 70%),
     var(--ml-bg-layout);
 }
@@ -190,9 +190,9 @@
 }
 
 .ml-tour__lang.is-selected {
-  border-color: var(--ml-primary);
+  border-color: var(--ml-accent-indicator);
   background: var(--ml-bg-selected);
-  box-shadow: 0 0 0 1px var(--ml-primary);
+  box-shadow: 0 0 0 1px var(--ml-accent-indicator);
 }
 
 .ml-tour__lang-code {
@@ -245,7 +245,7 @@
 
 .ml-tour__dot.is-active {
   width: 20px;
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
 }
 
 .ml-tour__dot:focus-visible {
@@ -389,7 +389,7 @@
 .ml-tour-mini-subtabs .is-active {
   color: var(--ml-text);
   font-weight: 600;
-  box-shadow: 0 7px 0 -5px var(--ml-primary);
+  box-shadow: 0 7px 0 -5px var(--ml-accent-indicator);
 }
 
 .ml-tour-live {
@@ -628,7 +628,7 @@
 .ml-tour-palette mark {
   padding: 0;
   background: transparent;
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
   font-weight: 700;
 }
 
@@ -860,7 +860,7 @@
 }
 
 .ml-tour-filters > span.is-active {
-  border-color: var(--ml-primary);
+  border-color: var(--ml-accent-indicator);
   background: var(--ml-bg-selected);
   color: var(--ml-text);
 }
@@ -1062,7 +1062,7 @@
 }
 
 .ml-tour-wikilink {
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
   font-family: var(--ml-font-mono);
 }
 

@@ -10,7 +10,7 @@
 
 .ml-molly-chart-card {
   border: 1px solid color-mix(in srgb, var(--ml-border-secondary) 80%, transparent);
-  background: color-mix(in srgb, var(--ml-bg-elevated) 88%, #0f172a 12%);
+  background: var(--ml-panel-raised);
   border-radius: 10px;
   padding: 10px 10px 6px;
   min-width: 0;
@@ -114,6 +114,6 @@
   height: 100%;
   width: 0%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #22d3ee, #67e8f9);
+  background: var(--ml-accent-indicator);
   transition: width 80ms linear;
 }

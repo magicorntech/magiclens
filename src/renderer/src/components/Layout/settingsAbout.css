@@ -21,7 +21,7 @@
   border: 1px solid var(--ml-border-secondary);
   border-radius: 14px;
   background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--ml-primary) 12%, transparent), transparent 60%),
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--ml-accent-indicator) 12%, transparent), transparent 60%),
     var(--ml-bg-container);
 }
 
@@ -63,7 +63,7 @@
 }
 
 .ml-about-hero__chips .ml-update-version.is-new {
-  --tone-solid: var(--ml-primary);
+  --tone-solid: var(--ml-accent-indicator);
 }
 
 .ml-about-chip {
@@ -172,14 +172,14 @@
 }
 
 .ml-about-link > svg:first-child {
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
   flex-shrink: 0;
 }
 
 .ml-about-link:hover,
 .ml-about-maker:hover {
-  border-color: color-mix(in srgb, var(--ml-primary) 40%, var(--ml-border-secondary));
-  background: color-mix(in srgb, var(--ml-primary) 4%, var(--ml-bg-container));
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 40%, var(--ml-border-secondary));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 4%, var(--ml-bg-container));
 }
 
 .ml-about-link:focus-visible,

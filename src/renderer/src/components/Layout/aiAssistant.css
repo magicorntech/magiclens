@@ -14,7 +14,7 @@
    the sidebar's Clusters / Sparks / Molly box (sidebar-workspaces.css). The ring itself must be
    declared on each element that spins, since it reads the element's own --ml-molly-angle. */
 :root {
-  --ml-molly-c1: var(--ml-primary);
+  --ml-molly-c1: var(--ml-accent-indicator);
   --ml-molly-c2: #a78bfa;
   --ml-molly-c3: #f472b6;
   --ml-molly-c4: #2dd4bf;
@@ -29,7 +29,7 @@
     var(--ml-molly-c4),
     var(--ml-molly-c1)
   );
-  --ml-molly-fill: color-mix(in srgb, var(--ml-primary) 13%, var(--ml-bg-layout));
+  --ml-molly-fill: color-mix(in srgb, var(--ml-accent-indicator) 13%, var(--ml-bg-layout));
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -98,7 +98,7 @@
 }
 
 .ml-ai-chrome-btn:hover {
-  --ml-molly-fill: color-mix(in srgb, var(--ml-primary) 22%, var(--ml-bg-layout));
+  --ml-molly-fill: color-mix(in srgb, var(--ml-accent-indicator) 22%, var(--ml-bg-layout));
 }
 
 .ml-ai-chrome-btn:hover::before {
@@ -110,7 +110,7 @@
 }
 
 .ml-ai-chrome-btn:focus-visible {
-  outline: 2px solid var(--ml-primary);
+  outline: 2px solid var(--ml-accent-indicator);
   outline-offset: 3px;
 }
 
@@ -223,7 +223,7 @@
 
 .ml-ai-assistant__resize:hover,
 .ml-ai-assistant.is-resizing .ml-ai-assistant__resize {
-  background: color-mix(in srgb, var(--ml-primary) 35%, transparent);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 35%, transparent);
 }
 
 .ml-ai-assistant__header,
@@ -258,9 +258,9 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--ml-primary) 30%, var(--ml-border));
-  background: color-mix(in srgb, var(--ml-primary) 12%, var(--ml-bg-container));
-  color: var(--ml-primary);
+  border: 1px solid color-mix(in srgb, var(--ml-accent-indicator) 30%, var(--ml-border));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, var(--ml-bg-container));
+  color: var(--ml-text-link);
   flex-shrink: 0;
 }
 
@@ -377,8 +377,8 @@
   height: 40px;
   border-radius: 10px;
   margin-bottom: 4px;
-  background: color-mix(in srgb, var(--ml-primary) 12%, transparent);
-  color: var(--ml-primary);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, transparent);
+  color: var(--ml-text-link);
 }
 
 .ml-ai-assistant__headline {
@@ -432,16 +432,16 @@
 }
 
 .ml-ai-assistant__prompt:hover {
-  border-color: color-mix(in srgb, var(--ml-primary) 45%, var(--ml-border));
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 45%, var(--ml-border));
   background: var(--ml-bg-hover);
 }
 
 .ml-ai-assistant__prompt:hover svg {
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 .ml-ai-assistant__prompt:focus-visible {
-  outline: 2px solid var(--ml-primary);
+  outline: 2px solid var(--ml-accent-indicator);
   outline-offset: 1px;
 }
 
@@ -480,9 +480,9 @@
   width: 26px;
   height: 26px;
   border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--ml-primary) 25%, var(--ml-border));
-  background: color-mix(in srgb, var(--ml-primary) 12%, var(--ml-bg-container));
-  color: var(--ml-primary);
+  border: 1px solid color-mix(in srgb, var(--ml-accent-indicator) 25%, var(--ml-border));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, var(--ml-bg-container));
+  color: var(--ml-text-link);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -501,10 +501,10 @@
   border-radius: 14px 14px 4px 14px;
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--ml-primary) 18%, var(--ml-bg-elevated)),
-    color-mix(in srgb, var(--ml-primary) 8%, var(--ml-bg-elevated))
+    color-mix(in srgb, var(--ml-accent-indicator) 18%, var(--ml-bg-elevated)),
+    color-mix(in srgb, var(--ml-accent-indicator) 8%, var(--ml-bg-elevated))
   );
-  border-color: color-mix(in srgb, var(--ml-primary) 35%, var(--ml-border));
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 35%, var(--ml-border));
 }
 
 .ml-ai-chat__bubble.is-assistant .ml-ai-chat__bubble-body {
@@ -565,7 +565,7 @@
 }
 
 .ml-ai-chat__checklist li.is-active .ml-ai-chat__check-dot {
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
 }
 
 .ml-ai-chat__checklist li.is-rbac .ml-ai-chat__check-dot {
@@ -573,7 +573,7 @@
 }
 
 .ml-ai-chat__checklist li.is-review .ml-ai-chat__check-dot {
-  background: #e07a3a;
+  background: var(--ml-status-warning-solid);
 }
 
 .ml-ai-chat__checklist li.is-done .ml-ai-chat__check-dot {
@@ -698,8 +698,8 @@
 }
 
 .ml-ai-assistant__composer-shell:focus-within {
-  border-color: color-mix(in srgb, var(--ml-primary) 45%, var(--ml-border));
-  box-shadow: 0 8px 28px color-mix(in srgb, var(--ml-primary) 10%, transparent);
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 45%, var(--ml-border));
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--ml-accent-indicator) 10%, transparent);
 }
 
 .ml-ai-assistant__composer-shell .ant-input,

@@ -7,7 +7,7 @@ interface EmptyIllustrationProps {
   accent?: string
 }
 
-function EmptyIllustration({ icon, accent = 'var(--ml-primary)' }: EmptyIllustrationProps): React.JSX.Element {
+function EmptyIllustration({ icon, accent = 'var(--ml-accent-indicator)' }: EmptyIllustrationProps): React.JSX.Element {
   return (
     <div className="ml-empty-illustration" style={{ color: accent }}>
       <div className="ml-empty-illustration-ring" />
@@ -20,8 +20,8 @@ function EmptyIllustration({ icon, accent = 'var(--ml-primary)' }: EmptyIllustra
 
 export const emptyIllustrations = {
   default: () => <EmptyIllustration icon={Inbox} />,
-  pods: () => <EmptyIllustration icon={Box} accent="#38bdf8" />,
-  logs: () => <EmptyIllustration icon={ScrollText} accent="#a78bfa" />,
-  metrics: () => <EmptyIllustration icon={BarChart3} accent="#34d399" />,
-  search: () => <EmptyIllustration icon={FileSearch} accent="#f59e0b" />
+  pods: () => <EmptyIllustration icon={Box} accent="var(--ml-accent-indicator)" />,
+  logs: () => <EmptyIllustration icon={ScrollText} accent="var(--ml-accent-indicator)" />,
+  metrics: () => <EmptyIllustration icon={BarChart3} accent="var(--ml-accent-indicator)" />,
+  search: () => <EmptyIllustration icon={FileSearch} accent="var(--ml-accent-indicator)" />
 } as const

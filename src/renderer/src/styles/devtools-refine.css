@@ -772,25 +772,28 @@
 }
 
 /* —— Table: primary focus —— */
+/* The list sits on the panel (L2), not on the page: with a transparent wrap a resource list
+   showed the page background through every row and read as one flat, tinted wall. */
 .ml-table-wrap {
   border: none !important;
   border-radius: 0 !important;
-  background: transparent !important;
+  background: var(--ml-table-row) !important;
 }
 
 .ml-table .ant-table-thead > tr > th {
   font-size: 11px !important;
   font-weight: 600 !important;
-  color: var(--ml-text-secondary) !important;
-  background: var(--ml-bg-layout) !important;
+  color: var(--ml-table-header-fg) !important;
+  /* The header is its own band (background-subtle) in every theme: rows sit on the panel. */
+  background: var(--ml-table-header) !important;
   padding: 8px 14px !important;
-  border-bottom: 1px solid var(--ml-border-secondary) !important;
+  border-bottom: 1px solid var(--ml-table-divider) !important;
 }
 
 .ml-table .ant-table-tbody > tr.ant-table-row > td {
   height: var(--ml-table-row-h) !important;
   padding: 8px 14px !important;
-  border-bottom: 1px solid color-mix(in srgb, var(--ml-border-secondary) 70%, transparent) !important;
+  border-bottom: 1px solid var(--ml-table-divider) !important;
   font-size: 13px !important;
 }
 
@@ -806,12 +809,23 @@
 }
 
 .ml-table .ant-table-tbody > tr.ant-table-row:hover > td {
-  background: color-mix(in srgb, var(--ml-text) 3.5%, var(--ml-bg-container)) !important;
+  background: var(--ml-table-row-hover) !important;
+}
+
+/* Selected rows: accent-tinted panel plus a 2px accent edge, so selection never relies on a
+   faint tint alone and never looks like hover. */
+.ml-table .ant-table-tbody > tr.ant-table-row-selected > td,
+.ml-table .ant-table-tbody > tr.ant-table-row-selected:hover > td {
+  background: var(--ml-table-row-selected) !important;
+  color: var(--ml-selected-fg);
+}
+.ml-table .ant-table-tbody > tr.ant-table-row-selected > td:first-child {
+  box-shadow: inset 2px 0 0 var(--ml-accent-indicator);
 }
 
 .ml-table-wrap .ant-table-pagination {
   padding: 8px 0 !important;
-  border-top: 1px solid var(--ml-border-secondary) !important;
+  border-top: 1px solid var(--ml-table-divider) !important;
   background: transparent !important;
 }
 
@@ -1091,8 +1105,8 @@
   --ml-nav-row-h: 30px;
   --ml-nav-child-h: 28px;
   --ml-nav-radius: 8px;
-  --ml-nav-hover: color-mix(in srgb, var(--ml-text) 6%, transparent);
-  --ml-nav-selected: color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  --ml-nav-hover: var(--ml-hover-bg);
+  --ml-nav-selected: var(--ml-selected-bg);
   padding: 8px 0 0 !important;
 }
 
@@ -1115,9 +1129,9 @@
 }
 
 .ml-resource-nav-search:focus-within {
-  border-color: color-mix(in srgb, var(--ml-primary) 55%, var(--ml-border-secondary));
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 55%, var(--ml-border-secondary));
   background: var(--ml-bg-container) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-accent-indicator) 12%, transparent);
 }
 
 .ml-resource-nav-search-icon {
@@ -1217,7 +1231,7 @@
 
 .ml-resource-nav-item--parent.is-active {
   background: var(--ml-nav-selected) !important;
-  color: var(--ml-primary) !important;
+  color: var(--ml-selected-fg) !important;
   font-weight: 600 !important;
 }
 
@@ -1248,7 +1262,7 @@
 
 .ml-resource-nav-item.is-active.ml-resource-nav-item--child {
   background: var(--ml-nav-selected) !important;
-  color: var(--ml-primary) !important;
+  color: var(--ml-selected-fg) !important;
   font-weight: 550 !important;
 }
 
@@ -1261,7 +1275,7 @@
   bottom: 6px;
   width: 2px;
   border-radius: 2px;
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
 }
 
 /* Icons: secondary ink at rest, full ink on hover, primary when selected. */
@@ -1312,7 +1326,7 @@
 .ml-resource-nav-item.is-active .ml-resource-nav-item-icon,
 .ml-resource-nav-item--parent.is-active .ml-resource-nav-item-icon,
 .ml-resource-nav-group-head.is-active .ml-resource-nav-item-icon {
-  color: var(--ml-primary) !important;
+  color: var(--ml-text-link) !important;
 }
 
 .ml-resource-nav-item:hover .ml-resource-nav-item-icon--brand,

@@ -3,7 +3,7 @@ import { Empty } from 'antd'
 import dayjs from 'dayjs'
 import { EChart } from '../ui/chart/EChart'
 import type { ChartOption } from '../ui/chart/echarts'
-import { legendBase, timeAxis, tooltipBase, tooltipRow, tooltipTitle, useChartTheme, valueAxis } from '../ui/chart/chartTheme'
+import { crosshair, legendBase, timeAxis, tooltipBase, tooltipRow, tooltipTitle, useChartTheme, valueAxis } from '../ui/chart/chartTheme'
 
 export interface PodMetricsChartPoint {
   t: number
@@ -43,7 +43,7 @@ export function PodMetricsChart({
       tooltip: {
         ...tooltipBase(theme),
         trigger: 'axis',
-        axisPointer: { type: 'line', lineStyle: { color: theme.axis, width: 1 } },
+        axisPointer: crosshair(theme),
         formatter: (params: unknown) => {
           const rows = (Array.isArray(params) ? params : [params]) as Array<{
             color: string
@@ -79,7 +79,7 @@ export function PodMetricsChart({
         showSymbol: false,
         connectNulls: true,
         lineStyle: { width: 2 },
-        areaStyle: single ? { opacity: 0.12 } : undefined,
+        areaStyle: single ? { opacity: theme.areaOpacity } : undefined,
         emphasis: { focus: 'series' as const }
       }))
     }

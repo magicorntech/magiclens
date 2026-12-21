@@ -42,6 +42,8 @@ interface ThemeState {
   setCustomAccentLight: (color: string) => void
   setCustomAccentDark: (color: string) => void
   setCustomColor: (slot: CustomColorSlot, color: string, family: ThemeFamily) => void
+  /** Saves a whole palette at once (the editor's Apply). Values are stored exactly as given. */
+  setCustomPalette: (palette: CustomThemeColors, family: ThemeFamily) => void
   beginCustomDraft: (family: ThemeFamily) => void
   saveCustomTheme: (name: string, family: ThemeFamily) => void
   renameCustomTheme: (name: string, family: ThemeFamily) => void
@@ -131,10 +133,20 @@ export const useThemeStore = create<ThemeState>()(
       setCustomAccentDark: (color) => get().setCustomColor('accent', color, 'dark'),
 
       setCustomColor: (slot, color, family) => {
-        const hex = normalizeHex(color)
+        const current = family === 'dark' ? get().customPaletteDark : get().customPaletteLight
+        get().setCustomPalette({ ...current, [slot]: normalizeHex(color) }, family)
+      },
+
+      setCustomPalette: (next, family) => {
+        const normalized: CustomThemeColors = {
+          accent: normalizeHex(next.accent),
+          background: normalizeHex(next.background),
+          surface: normalizeHex(next.surface),
+          sidebar: normalizeHex(next.sidebar)
+        }
         set((s) => {
           if (family === 'dark') {
-            const palette = { ...s.customPaletteDark, [slot]: hex }
+            const palette = normalized
             const id = s.activeCustomThemeIdDark
             return {
               customPaletteDark: palette,
@@ -145,7 +157,7 @@ export const useThemeStore = create<ThemeState>()(
                 : s.customThemesDark
             }
           }
-          const palette = { ...s.customPaletteLight, [slot]: hex }
+          const palette = normalized
           const id = s.activeCustomThemeIdLight
           return {
             customPaletteLight: palette,
@@ -264,8 +276,18 @@ export const useThemeStore = create<ThemeState>()(
         const legacyAccent = p.customAccentColor ? normalizeHex(p.customAccentColor) : '#FF5F6D'
         const rawLight = p.lightScheme ?? p.colorScheme
         const rawDark = p.darkScheme ?? p.colorScheme
-        const paletteLight = hydrateCustomPalette(p.customAccentLight ?? legacyAccent, p.customPaletteLight, false)
-        const paletteDark = hydrateCustomPalette(p.customAccentDark ?? legacyAccent, p.customPaletteDark, true)
+        // The stored palette is the source of truth; the single-accent fields only fill in for
+        // state written before palettes existed (a stale legacy accent must not repaint it).
+        const paletteLight = hydrateCustomPalette(
+          p.customPaletteLight?.accent ?? p.customAccentLight ?? legacyAccent,
+          p.customPaletteLight,
+          false
+        )
+        const paletteDark = hydrateCustomPalette(
+          p.customPaletteDark?.accent ?? p.customAccentDark ?? legacyAccent,
+          p.customPaletteDark,
+          true
+        )
         const legacyThemes = Array.isArray(p.customThemes) ? p.customThemes : []
         return {
           ...current,

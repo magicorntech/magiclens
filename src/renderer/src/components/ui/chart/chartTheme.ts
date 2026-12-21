@@ -4,31 +4,51 @@ import { useThemeTokens } from '../../../stores/useAppPalette'
 import type { ThemeTokens } from '../../../theme/presets'
 
 /**
- * Chart colors and option fragments, from the theme on screen. Series take
- * `series[i]` in fixed order (validated per theme with the dataviz palette check);
- * status meanings use `status`, never a series slot.
+ * The chart theme adapter: every chart, sparkline and graph canvas reads its colors here, from
+ * the theme on screen. Series take `series[i]` in fixed order, tuned per light/dark family in
+ * themePresets.json, so a metric keeps its identity in every theme: CPU = series 1,
+ * Memory = series 2, Network = series 3, Storage = series 4 (see `metric`). Status meanings use
+ * `status`, never a series slot.
  */
 export interface ChartTheme {
+  isDark: boolean
   series: readonly string[]
-  status: { success: string; warning: string; danger: string; info: string; neutral: string }
+  /** Fixed metric identities: the same series slot in all 19 themes. */
+  metric: { cpu: string; memory: string; network: string; storage: string }
+  status: { success: string; pending: string; warning: string; danger: string; info: string; neutral: string }
   /** Ordered finding severity: danger → warning, then neutral for low. */
   severity: { critical: string; high: string; medium: string; low: string }
   text: string
   textMuted: string
   grid: string
   axis: string
+  /** Chart background: the panel the chart sits on. */
   surface: string
+  legend: string
   tooltipBg: string
   tooltipFg: string
+  /** Hover line / shadow that follows the pointer. */
+  crosshair: string
+  /** Brushed or highlighted range. */
+  selection: string
+  /** Opacity for area fills under a line; higher on dark panels so the fill still reads. */
+  areaOpacity: number
+  /** Topology and visualizer graphs. */
+  graph: { nodeFill: string; nodeStroke: string; nodeText: string; edge: string; edgeActive: string }
   fontSans: string
   fontMono: string
 }
 
 export function chartThemeFromTokens(t: ThemeTokens): ChartTheme {
+  const isDark = t.family === 'dark'
+  const [cpu, memory, network, storage] = t.chart.series
   return {
+    isDark,
     series: t.chart.series,
+    metric: { cpu, memory, network, storage },
     status: {
       success: t.semantic.success.solid,
+      pending: t.semantic.pending.solid,
       warning: t.semantic.warning.solid,
       danger: t.semantic.danger.solid,
       info: t.semantic.info.solid,
@@ -45,8 +65,19 @@ export function chartThemeFromTokens(t: ThemeTokens): ChartTheme {
     grid: t.chart.grid,
     axis: t.chart.axis,
     surface: t.surface.surface,
+    legend: t.text.secondary,
     tooltipBg: t.chart.tooltipBg,
     tooltipFg: t.chart.tooltipFg,
+    crosshair: t.border.strong,
+    selection: mixHex(t.surface.surface, t.brand.primary, isDark ? 0.22 : 0.14),
+    areaOpacity: isDark ? 0.2 : 0.12,
+    graph: {
+      nodeFill: t.surface.surfaceElevated,
+      nodeStroke: t.border.default,
+      nodeText: t.text.primary,
+      edge: t.border.strong,
+      edgeActive: t.brand.primary
+    },
     fontSans: typography.fontSans,
     fontMono: typography.fontMono
   }
@@ -109,8 +140,15 @@ export function legendBase(theme: ChartTheme) {
     itemWidth: 10,
     itemHeight: 3,
     itemGap: 14,
-    textStyle: { color: theme.textMuted, fontSize: 11, fontFamily: theme.fontSans }
+    textStyle: { color: theme.legend, fontSize: 11, fontFamily: theme.fontSans }
   }
+}
+
+/** Pointer that follows the hover: a line for time series, a band for categories. */
+export function crosshair(theme: ChartTheme, kind: 'line' | 'shadow' = 'line') {
+  return kind === 'line'
+    ? { type: 'line' as const, lineStyle: { color: theme.crosshair, width: 1 } }
+    : { type: 'shadow' as const, shadowStyle: { color: theme.selection, opacity: 0.6 } }
 }
 
 /** One tooltip row: colored mark for identity, text in tooltip ink. */

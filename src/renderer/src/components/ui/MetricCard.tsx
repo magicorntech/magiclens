@@ -17,7 +17,7 @@ export function MetricCard({
   value,
   subtitle,
   trend,
-  accent = 'var(--ml-primary)'
+  accent = 'var(--ml-accent-indicator)'
 }: MetricCardProps): React.JSX.Element {
   return (
     <MotionDiv className="ml-metric-card" {...slideUp}>

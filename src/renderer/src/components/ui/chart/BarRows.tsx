@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { EChart } from './EChart'
 import type { ChartOption } from './echarts'
-import { categoryAxis, tooltipBase, tooltipRow, tooltipTitle, useChartTheme, valueAxis } from './chartTheme'
+import { crosshair, categoryAxis, tooltipBase, tooltipRow, tooltipTitle, useChartTheme, valueAxis } from './chartTheme'
 
 export interface BarRow {
   label: string
@@ -56,7 +56,7 @@ export function BarRows({
       tooltip: {
         ...tooltipBase(theme),
         trigger: 'axis',
-        axisPointer: { type: 'shadow', shadowStyle: { color: theme.grid, opacity: 0.45 } },
+        axisPointer: crosshair(theme, 'shadow'),
         formatter: (params: unknown) => {
           const p = (Array.isArray(params) ? params[0] : params) as { dataIndex: number; color: string } | undefined
           const row = p ? ordered[p.dataIndex] : undefined

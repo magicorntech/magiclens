@@ -15,6 +15,18 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: Record<string, WhatsNewEntry> = {
+  '0.1.40': {
+    title: 'Clearer themes and a custom theme editor that keeps your colours',
+    items: [
+      'All 19 themes were redone: the page, panels, table headers and rows now read as separate layers, and each theme has its own accent.',
+      'Resource lists sit on a panel of their own instead of the page colour.',
+      'Pending has its own amber colour, and CPU and memory keep the same chart colours in every theme.',
+      'Theme cards preview a small dashboard in each theme, and one button returns to the default themes.',
+      'Custom themes keep exactly the colours you pick. The editor points out what is hard to read and can suggest fixes you preview before applying.',
+      'Check boxes and radio buttons are visible in light themes.',
+      'In a narrow window or split pane the namespace and search shrink to icons, so tabs keep their room, and split views come back after a restart.'
+    ]
+  },
   '0.1.39': {
     title: 'A tabbed workspace, live history, and a lighter look',
     items: [

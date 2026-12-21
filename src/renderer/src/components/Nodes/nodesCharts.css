@@ -114,7 +114,7 @@
 
 .ml-nodes-pods__seg--pending,
 .ml-nodes-pods__dot--pending {
-  background: var(--ml-status-info-solid);
+  background: var(--ml-status-pending-solid);
 }
 
 .ml-nodes-pods__seg--failed,

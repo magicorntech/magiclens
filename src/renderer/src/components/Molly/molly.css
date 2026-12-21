@@ -110,7 +110,7 @@
 
 .ml-molly-chat-item.is-active,
 .ml-molly-chat-item.is-active:hover {
-  background: color-mix(in srgb, var(--ml-primary) 12%, var(--ml-bg-elevated));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, var(--ml-bg-elevated));
 }
 
 .ml-molly-chat-item__row {
@@ -290,8 +290,8 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ml-primary) 14%, var(--ml-bg-elevated));
-  color: var(--ml-primary);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 14%, var(--ml-bg-elevated));
+  color: var(--ml-text-link);
 }
 
 .ml-molly-empty__title {
@@ -335,7 +335,7 @@
 .ml-molly-line--user {
   align-self: flex-end;
   border-radius: 16px 16px 4px 16px;
-  background: color-mix(in srgb, var(--ml-primary) 16%, var(--ml-bg-elevated));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 16%, var(--ml-bg-elevated));
 }
 
 .ml-molly-line--assistant {

@@ -10,7 +10,7 @@ import { useLiveRefetchInterval } from '../../stores/useLiveRefetchInterval'
 import { formatBytes, formatCores } from '../../format'
 import { EChart } from '../ui/chart/EChart'
 import type { ChartOption } from '../ui/chart/echarts'
-import {
+import { crosshair,
   categoryAxis,
   legendBase,
   timeAxis,
@@ -362,7 +362,7 @@ function HistoryChart({
       tooltip: {
         ...tooltipBase(theme),
         trigger: 'axis',
-        axisPointer: { type: 'line', lineStyle: { color: theme.axis, width: 1 } },
+        axisPointer: crosshair(theme),
         formatter: (params: unknown) => {
           const rows = (Array.isArray(params) ? params : [params]) as Array<{
             color: string
@@ -443,7 +443,7 @@ function UtilizationChart({
       tooltip: {
         ...tooltipBase(theme),
         trigger: 'axis',
-        axisPointer: { type: 'shadow', shadowStyle: { color: theme.grid, opacity: 0.45 } },
+        axisPointer: crosshair(theme, 'shadow'),
         formatter: (params: unknown) => {
           const list = (Array.isArray(params) ? params : [params]) as Array<{ dataIndex: number }>
           const metric = metrics[list[0]?.dataIndex ?? -1]

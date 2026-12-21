@@ -1,12 +1,13 @@
 /**
- * The MagicLens theme presets, in three groups (THEME_GROUPS): light, pastel (both used in
+ * The 19 MagicLens theme presets, in three groups (THEME_GROUPS): light, pastel (both used in
  * Light mode) and dark.
  * Values live in themePresets.json, which the brand skill's contrast check also reads.
  * Everything that paints the UI (antd tokens, --ml-* variables, terminals, charts) resolves
  * through `resolveThemeTokens`, so a preset change reaches every page at once.
  */
 import presetsJson from './themePresets.json'
-import { darken, lighten, mixHex, type CustomThemeColors } from './colorUtils'
+import type { CustomThemeColors } from './colorUtils'
+import { resolveCustomTokens } from './customTheme'
 import type { AppPalette } from './palette'
 
 export type ThemeFamily = 'light' | 'dark'
@@ -67,9 +68,11 @@ export interface ThemeTokens {
     surfaceSelected: string
   }
   text: { primary: string; secondary: string; muted: string; disabled: string; inverse: string }
+  /** Custom themes only: text for a sidebar whose lightness differs from the panels. */
+  sidebarText?: { primary: string; secondary: string; muted: string }
   border: { default: string; subtle: string; strong: string; focus: string }
   interactive: { hover: string; active: string; selected: string; focusRing: string; disabled: string }
-  semantic: Record<'success' | 'warning' | 'danger' | 'info' | 'neutral', SemanticTone>
+  semantic: Record<'success' | 'pending' | 'warning' | 'danger' | 'info' | 'neutral', SemanticTone>
   chart: { series: string[]; grid: string; axis: string; tooltipBg: string; tooltipFg: string }
 }
 
@@ -124,9 +127,9 @@ export function migrateLegacyScheme(value: unknown, family: ThemeFamily): ThemeS
 }
 
 /**
- * Full token set for what the user picked. A custom palette replaces the accent and the three
- * surfaces on top of the family's default preset; text, borders, status and chart colors stay
- * the preset's measured values, so status still reads the same.
+ * Full token set for what the user picked. A custom palette keeps its four picks exactly (accent,
+ * page, panel, sidebar) and derives the colors drawn on them, see customTheme.ts. Status hues and
+ * chart identities stay the family's shared values, so status reads the same in every theme.
  */
 export function resolveThemeTokens(
   scheme: ThemeSchemeId,
@@ -137,35 +140,7 @@ export function resolveThemeTokens(
   if (scheme !== 'custom' || !custom) {
     return THEME_PRESETS[normalizeThemeScheme(scheme === 'custom' ? null : scheme, family) as ThemePresetId]
   }
-  const base = THEME_PRESETS[DEFAULT_PRESET[family]]
-  const accent = custom.accent
-  const shift = isDark ? lighten : darken
-  return {
-    ...base,
-    name: 'Custom',
-    brand: {
-      ...base.brand,
-      primary: accent,
-      primaryHover: shift(accent, 0.12),
-      primaryActive: shift(accent, 0.22),
-      accent,
-      focus: accent
-    },
-    surface: {
-      ...base.surface,
-      background: custom.background,
-      backgroundSecondary: mixHex(custom.background, custom.surface, 0.5),
-      header: custom.background,
-      sidebar: custom.sidebar,
-      surface: custom.surface,
-      surfaceElevated: isDark ? lighten(custom.surface, 0.04) : custom.surface,
-      surfaceHover: mixHex(custom.surface, base.text.primary, isDark ? 0.05 : 0.03),
-      surfaceActive: mixHex(custom.surface, base.text.primary, isDark ? 0.09 : 0.07),
-      surfaceSelected: mixHex(custom.surface, accent, isDark ? 0.2 : 0.1)
-    },
-    border: { ...base.border, focus: accent },
-    interactive: { ...base.interactive, selected: mixHex(custom.surface, accent, isDark ? 0.2 : 0.1), focusRing: accent }
-  }
+  return resolveCustomTokens(THEME_PRESETS[DEFAULT_PRESET[family]], custom, isDark)
 }
 
 /** Legacy palette shape still read by terminals and older components. */

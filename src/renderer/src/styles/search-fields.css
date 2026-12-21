@@ -14,8 +14,8 @@
   --ml-search-bg-focus: var(--ml-bg-container);
   --ml-search-border: var(--ml-border-secondary);
   --ml-search-border-hover: var(--ml-border);
-  --ml-search-border-focus: color-mix(in srgb, var(--ml-primary) 55%, var(--ml-border-secondary));
-  --ml-search-ring: 0 0 0 3px color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  --ml-search-border-focus: var(--ml-border-focus);
+  --ml-search-ring: 0 0 0 3px color-mix(in srgb, var(--ml-focus-ring) 22%, transparent);
   --ml-search-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 

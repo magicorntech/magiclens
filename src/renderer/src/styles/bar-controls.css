@@ -105,7 +105,7 @@
 }
 
 .ml-resource-toolbar .ml-ns-trigger.has-selection {
-  border-color: color-mix(in srgb, var(--ml-primary) 40%, var(--ml-search-border));
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 40%, var(--ml-search-border));
 }
 
 .ml-resource-toolbar .ml-ns-trigger__icon {

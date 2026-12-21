@@ -277,7 +277,7 @@
 }
 
 .ml-topo-app:hover {
-  border-color: color-mix(in srgb, var(--ml-primary) 45%, var(--ml-border-secondary));
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 45%, var(--ml-border-secondary));
   box-shadow: var(--ml-shadow-md);
   transform: translateY(-2px);
 }
@@ -302,8 +302,8 @@
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  color: var(--ml-primary);
-  background: color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  color: var(--ml-text-link);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, transparent);
 }
 
 .ml-topo-app.is-ungrouped .ml-topo-app__avatar {
@@ -510,7 +510,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
   opacity: 0;
   transform: translateX(-4px);
   transition:
@@ -702,7 +702,7 @@
   border-radius: 14px;
   overflow: hidden;
   background:
-    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ml-primary) 5%, transparent), transparent 60%),
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ml-accent-indicator) 5%, transparent), transparent 60%),
     var(--ml-bg-container);
 }
 
@@ -754,7 +754,7 @@
 }
 
 .ml-topo-minimap .react-flow__minimap-mask {
-  stroke: var(--ml-primary);
+  stroke: var(--ml-accent-indicator);
   stroke-width: 2;
 }
 
@@ -840,7 +840,7 @@
 
 .ml-topo-node--service,
 .ml-topo-kind--service {
-  --kind: var(--ml-chart-7);
+  --kind: var(--ml-chart-3);
 }
 
 .ml-topo-node--ingress,
@@ -854,11 +854,11 @@
 }
 
 .ml-topo-kind--external {
-  --kind: var(--ml-chart-6);
+  --kind: var(--ml-chart-7);
 }
 
 .ml-topo-node--external {
-  --kind: var(--ml-chart-6);
+  --kind: var(--ml-chart-7);
   border-style: dashed;
 }
 
@@ -891,8 +891,8 @@
 
 .react-flow__node.selected .ml-topo-node,
 .react-flow__node.is-focus .ml-topo-node {
-  border-color: var(--ml-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-primary) 24%, transparent);
+  border-color: var(--ml-accent-indicator);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ml-accent-indicator) 24%, transparent);
 }
 
 .react-flow__node.dragging .ml-topo-node {
@@ -1169,9 +1169,9 @@
   gap: 6px;
   height: 34px;
   padding: 0 4px 0 12px;
-  border: 1px solid color-mix(in srgb, var(--ml-primary) 45%, var(--ml-border-secondary));
+  border: 1px solid color-mix(in srgb, var(--ml-accent-indicator) 45%, var(--ml-border-secondary));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--ml-primary) 12%, var(--ml-bg-elevated));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, var(--ml-bg-elevated));
   box-shadow: var(--ml-shadow-md);
   animation: ml-topo-app-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
@@ -1261,13 +1261,13 @@
 }
 
 .ml-topo-view__chip.is-on {
-  border-color: color-mix(in srgb, var(--ml-primary) 40%, transparent);
-  background: color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 40%, transparent);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, transparent);
   color: var(--ml-text);
 }
 
 .ml-topo-view__chip.is-on i {
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
   box-shadow: none;
 }
 

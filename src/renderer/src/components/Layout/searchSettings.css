@@ -17,8 +17,8 @@
 
 .ml-search-types__chip.is-on {
   color: var(--ml-text);
-  border-color: color-mix(in srgb, var(--ml-primary) 50%, var(--ml-border-secondary));
-  background: color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--ml-accent-indicator) 50%, var(--ml-border-secondary));
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, transparent);
 }
 
 .ml-search-recent {

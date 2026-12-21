@@ -4,7 +4,7 @@ import type { ColumnsType, TablePaginationConfig } from 'antd/es/table'
 import { BarRows } from '../ui/chart/BarRows'
 import { EChart } from '../ui/chart/EChart'
 import type { ChartOption } from '../ui/chart/echarts'
-import {
+import { crosshair,
   categoryAxis,
   legendBase,
   tooltipBase,
@@ -1780,7 +1780,7 @@ function NamespaceSeverityChart({
       tooltip: {
         ...tooltipBase(theme),
         trigger: 'axis',
-        axisPointer: { type: 'shadow', shadowStyle: { color: theme.grid, opacity: 0.45 } },
+        axisPointer: crosshair(theme, 'shadow'),
         formatter: (params: unknown) => {
           const p = (Array.isArray(params) ? params[0] : params) as { dataIndex: number } | undefined
           const row = p ? ordered[p.dataIndex] : undefined

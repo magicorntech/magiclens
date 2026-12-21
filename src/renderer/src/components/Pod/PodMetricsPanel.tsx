@@ -203,10 +203,12 @@ export function PodMetricsPanel({
     label: string,
     usage: number,
     basis: MetricBasis,
-    format: (v: number) => string
+    format: (v: number) => string,
+    metric: 'cpu' | 'memory'
   ): React.JSX.Element => (
     <ResourceUsageCard
       icon={icon}
+      metric={metric}
       label={label}
       percent={basis.percent ?? undefined}
       usage={format(usage)}
@@ -229,8 +231,8 @@ export function PodMetricsPanel({
       {hasInstant && cpuBasis && memBasis ? (
         <>
           <div className="ml-pod-metrics__summary">
-            {summaryCard(Cpu, t('podDetail.metrics.cpu'), metrics.totalCpuUsageCores, cpuBasis, formatCores)}
-            {summaryCard(MemoryStick, t('podDetail.metrics.memory'), metrics.totalMemoryUsageBytes, memBasis, formatBytes)}
+            {summaryCard(Cpu, t('podDetail.metrics.cpu'), metrics.totalCpuUsageCores, cpuBasis, formatCores, 'cpu')}
+            {summaryCard(MemoryStick, t('podDetail.metrics.memory'), metrics.totalMemoryUsageBytes, memBasis, formatBytes, 'memory')}
           </div>
 
           <ResizableTable

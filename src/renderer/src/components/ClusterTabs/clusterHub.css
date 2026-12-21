@@ -62,7 +62,7 @@
 }
 
 .ml-clusters__filter:focus-visible {
-  outline: 2px solid var(--ml-primary);
+  outline: 2px solid var(--ml-accent-indicator);
   outline-offset: 1px;
 }
 
@@ -253,7 +253,7 @@
 }
 
 .ml-clusters__fav.is-on {
-  color: var(--ml-primary) !important;
+  color: var(--ml-text-link) !important;
 }
 
 /* —— Cards —— */

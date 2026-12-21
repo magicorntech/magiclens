@@ -164,7 +164,7 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
 }
 
 .ml-browser-tab:not(.is-active):hover::after {
-  background: var(--ml-bg-hover);
+  background: var(--ml-tab-hover-bg);
 }
 
 /* A tab showing in a split pane that isn't focused: half-way between active and idle. */
@@ -178,16 +178,14 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
 
 .ml-browser-tab.is-active {
   z-index: 2;
-  color: var(--ml-text);
+  color: var(--ml-tab-active-fg);
   font-weight: 600;
 }
 
 .ml-browser-tab .ml-tab-indicator--fill {
-  border: 1px solid color-mix(in srgb, var(--ml-primary) 34%, var(--ml-border-secondary));
-  background: color-mix(in srgb, var(--ml-primary) 13%, var(--ml-bg-container));
-  box-shadow:
-    var(--ml-shadow-sm),
-    inset 0 1px 0 color-mix(in srgb, var(--ml-primary) 22%, transparent);
+  /* Active tab: the accent-tinted selection surface with its accent edge; idle tabs stay flat. */
+  border: 1px solid var(--ml-selected-border);
+  background: var(--ml-selected-bg);
 }
 
 /* The cluster you are in reads at a glance: its tile is full strength, the others a step back. */
@@ -295,8 +293,8 @@ body.ml-browser-tab-dragging * {
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--ml-primary) 14%, transparent);
-  color: var(--ml-primary);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 14%, transparent);
+  color: var(--ml-text-link);
   font-size: 10px;
   font-weight: 700;
 }
@@ -467,6 +465,34 @@ body.ml-browser-tab-dragging .ml-browser-tab__close {
   right: 10px;
   height: 2px;
   border-radius: 0 0 2px 2px;
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
   pointer-events: none;
+}
+
+/* A narrow window: the global search shrinks to its icon (it opens the same palette, Ctrl+K)
+   so the cluster tabs keep room for at least two tabs instead of collapsing to nothing. */
+.ml-cluster-tab-strip-tabs {
+  container: ml-strip / inline-size;
+}
+
+@container ml-strip (max-width: 900px) {
+  .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip,
+  .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip.is-expanded,
+  .ml-chrome-actions--strip .ml-chrome-actions__search .ml-expandable-search-host {
+    width: var(--ml-bar-control-h, 30px) !important;
+    min-width: var(--ml-bar-control-h, 30px) !important;
+    max-width: var(--ml-bar-control-h, 30px) !important;
+  }
+
+  .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip.is-expanded,
+  .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip {
+    gap: 0 !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  .ml-chrome-actions__search .app-top-bar-search--strip .app-top-bar-search-text,
+  .ml-chrome-actions__search .app-top-bar-search--strip .app-top-bar-kbd {
+    display: none !important;
+  }
 }

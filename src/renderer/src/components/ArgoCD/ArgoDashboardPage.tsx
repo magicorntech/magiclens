@@ -26,7 +26,7 @@ const TONE_COLORS: Record<StatTone, string> = {
   ok: 'var(--ml-success)',
   warn: 'var(--ml-warning)',
   error: 'var(--ml-error)',
-  info: 'var(--ml-primary)'
+  info: 'var(--ml-info)'
 }
 
 function Stat({

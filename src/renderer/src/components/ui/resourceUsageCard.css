@@ -1,5 +1,6 @@
-/* Usage meter card (Nodes > Resource usage). Brand color for the reading; warning / danger
-   tones only past the thresholds in ResourceUsageCard.tsx. */
+/* Usage meter card (Nodes > Resource usage, pod metrics). The meter wears the metric's chart
+   series color (CPU = series 1, Memory = series 2, the same as every chart), falling back to
+   the accent indicator; warning / danger tones only past the thresholds in ResourceUsageCard.tsx. */
 
 .ml-usage-card {
   display: flex;
@@ -10,7 +11,19 @@
   padding: 12px 14px;
   border: 1px solid var(--ml-border-secondary);
   background: var(--ml-bg-container);
-  --ml-usage-fill: var(--ml-primary);
+  --ml-usage-fill: var(--ml-accent-indicator);
+}
+
+.ml-usage-card--cpu {
+  --ml-usage-fill: var(--ml-chart-1);
+}
+
+.ml-usage-card--memory {
+  --ml-usage-fill: var(--ml-chart-2);
+}
+
+.ml-usage-card--pods {
+  --ml-usage-fill: var(--ml-chart-8);
 }
 
 .ml-usage-card.is-warn {

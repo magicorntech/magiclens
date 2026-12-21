@@ -202,6 +202,21 @@ describe('Cluster tab workspace', () => {
     expect(cluster().openResourceKinds).toEqual(['Pods', 'Deployments'])
   })
 
+  it('brings back a saved split after a restart, even when the store forgot its tabs', async () => {
+    const first = render(<Harness />)
+    key({ key: '\\', altKey: true })
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 600)))
+    first.unmount()
+    // After a restart the cluster store only knows the selected list.
+    useClusterStore.setState({
+      clusters: [{ ...cluster(), openResourceKinds: ['Pods'], openVirtualPages: [] } as never]
+    })
+    render(<Harness />)
+    expect(document.querySelectorAll('.dv-groupview')).toHaveLength(2)
+    expect(tabLabels().sort()).toEqual(['Deployments', 'Pods', 'Topology'])
+    expect([...cluster().openResourceKinds].sort()).toEqual(['Deployments', 'Pods'])
+  })
+
   it('saves only the layout, after a short pause', async () => {
     render(<Harness />)
     fireEvent.click(screen.getAllByText('open web-1')[0])

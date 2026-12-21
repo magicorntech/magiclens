@@ -44,15 +44,15 @@ const FIT_PADDING = { top: '64px', right: '40px', bottom: '64px', left: '40px' }
 const MAX_ENTRANCE_DELAY = 360
 
 /**
- * Edge colours follow the kind they come from (Service violet, Ingress orange), from the
- * chart series. Series 3 and 5 are skipped: green and pink read as healthy and failing.
+ * Edge colours follow the kind they come from (Service violet = series 3, Ingress orange =
+ * series 2, depends-on brown = series 7), from the chart series.
  */
 const RELATION_COLOR: Record<TopologyRelation, string> = {
   owns: 'var(--ml-text-tertiary)',
-  selects: 'var(--ml-chart-7)',
+  selects: 'var(--ml-chart-3)',
   routes: 'var(--ml-chart-2)',
   mounts: 'var(--ml-text-tertiary)',
-  dependsOn: 'var(--ml-chart-6)'
+  dependsOn: 'var(--ml-chart-7)'
 }
 
 function loadViewOptions(): TopologyViewOptions {

@@ -26,7 +26,7 @@
 .ml-tab-indicator {
   position: absolute;
   pointer-events: none;
-  background: var(--ml-primary);
+  background: var(--ml-accent-indicator);
   z-index: 3;
 }
 
@@ -47,7 +47,7 @@
 .ml-tab-indicator--fill {
   inset: 0;
   z-index: 0;
-  background: color-mix(in srgb, var(--ml-primary) 12%, transparent);
+  background: color-mix(in srgb, var(--ml-accent-indicator) 12%, transparent);
 }
 
 
@@ -117,7 +117,7 @@
   border-radius: inherit;
   background: radial-gradient(
     260px circle at var(--ml-spot-x, 50%) var(--ml-spot-y, 50%),
-    color-mix(in srgb, var(--ml-primary) 11%, transparent),
+    color-mix(in srgb, var(--ml-accent-indicator) 11%, transparent),
     transparent 70%
   );
   opacity: 0;

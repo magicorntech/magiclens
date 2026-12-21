@@ -36,6 +36,7 @@ export function NodesResourceGrid({ data }: NodesResourceGridProps): React.JSX.E
       <div className="ml-nodes-resource-grid">
         <ResourceUsageCard
           icon={Cpu}
+          metric="cpu"
           label={t('nodesOverview.usage.cpu')}
           percent={cpuPercent}
           usage={data.cpuUsageCores !== undefined ? formatCores(data.cpuUsageCores) : '—'}
@@ -44,6 +45,7 @@ export function NodesResourceGrid({ data }: NodesResourceGridProps): React.JSX.E
         />
         <ResourceUsageCard
           icon={MemoryStick}
+          metric="memory"
           label={t('nodesOverview.usage.memory')}
           percent={memoryPercent}
           usage={data.memoryUsageBytes !== undefined ? formatBytes(data.memoryUsageBytes) : '—'}
@@ -52,6 +54,7 @@ export function NodesResourceGrid({ data }: NodesResourceGridProps): React.JSX.E
         />
         <ResourceUsageCard
           icon={Box}
+          metric="pods"
           label={t('nodesOverview.usage.pods')}
           percent={podsPercent}
           usage={String(totalPods)}

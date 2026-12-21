@@ -1,9 +1,9 @@
 .ml-molly-hud {
-  --hud-bar-a: var(--ml-primary);
-  --hud-bar-b: color-mix(in srgb, var(--ml-primary) 35%, var(--ml-bg));
-  --hud-ring: var(--ml-primary);
-  --hud-glow: color-mix(in srgb, var(--ml-primary) 35%, transparent);
-  --hud-core: color-mix(in srgb, var(--ml-primary) 55%, var(--ml-bg-elevated));
+  --hud-bar-a: var(--ml-accent-indicator);
+  --hud-bar-b: color-mix(in srgb, var(--ml-accent-indicator) 35%, var(--ml-bg));
+  --hud-ring: var(--ml-accent-indicator);
+  --hud-glow: color-mix(in srgb, var(--ml-accent-indicator) 35%, transparent);
+  --hud-core: color-mix(in srgb, var(--ml-accent-indicator) 55%, var(--ml-bg-elevated));
   --hud-energy: 0.35;
   position: relative;
 }
@@ -26,11 +26,11 @@
 }
 
 .ml-molly-hud--assistant_speaking {
-  --hud-bar-a: var(--ml-primary);
-  --hud-bar-b: color-mix(in srgb, var(--ml-primary) 40%, #f97316);
-  --hud-ring: var(--ml-primary);
-  --hud-glow: color-mix(in srgb, var(--ml-primary) 50%, transparent);
-  --hud-core: color-mix(in srgb, var(--ml-primary) 60%, var(--ml-bg-elevated));
+  --hud-bar-a: var(--ml-accent-indicator);
+  --hud-bar-b: color-mix(in srgb, var(--ml-accent-indicator) 40%, #f97316);
+  --hud-ring: var(--ml-accent-indicator);
+  --hud-glow: color-mix(in srgb, var(--ml-accent-indicator) 50%, transparent);
+  --hud-core: color-mix(in srgb, var(--ml-accent-indicator) 60%, var(--ml-bg-elevated));
 }
 
 .ml-molly-hud--processing {
@@ -228,7 +228,7 @@
 }
 
 .ml-molly-hud--assistant_speaking .ml-molly-hud__dock-status {
-  color: var(--ml-primary);
+  color: var(--ml-text-link);
 }
 
 .ml-molly-hud--processing .ml-molly-hud__dock-status {

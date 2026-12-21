@@ -582,7 +582,7 @@ export function ResourceMenu({
           aria-expanded={isOpen}
         >
           <span className="ml-resource-nav-item-icon">
-            <Icon icon={favoritesSectionIcon} variant="default" color="var(--ml-primary)" />
+            <Icon icon={favoritesSectionIcon} variant="default" color="var(--ml-accent-indicator)" />
           </span>
           <span className="ml-resource-nav-group-title">{t('resourceNav.favorites')}</span>
           <Icon icon={ChevronDown} variant="toolbar" className="ml-resource-nav-chevron" />
