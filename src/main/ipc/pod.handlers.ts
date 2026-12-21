@@ -25,6 +25,7 @@ import { getPodDetail, getPodMetrics, getNamespacePodMetrics, getPodNetwork } fr
 import { podLogManager } from '../k8s/podLogManager'
 import { downloadMergedPodLogs, downloadPodLogs } from '../k8s/podLogDownload'
 import { podExecManager } from '../k8s/podExecManager'
+import { demoExecInput, isDemoExecSession, startDemoExec, stopDemoExec } from '../k8s/demoExecShell'
 import { onSenderDestroyed } from './senderCleanup'
 
 export function registerPodHandlers(): void {
@@ -124,7 +125,10 @@ export function registerPodHandlers(): void {
   )
 
   ipcMain.handle(IPC.POD_EXEC_START, async (event, req: PodExecStartRequest) => {
-    if (isDemoCluster(req.clusterId)) return { error: 'Demo workspace is read-only' }
+    if (isDemoCluster(req.clusterId)) {
+      startDemoExec(req.sessionId, event.sender, req.podName)
+      return { ok: true as const }
+    }
     const clients = clusterManager.require(req.clusterId)
     const sender = event.sender
     onSenderDestroyed(sender, 'podExecManager', () => podExecManager.stopAllForSender(sender.id))
@@ -143,7 +147,8 @@ export function registerPodHandlers(): void {
   })
 
   ipcMain.handle(IPC.POD_EXEC_INPUT, async (_e, req: PodExecInputRequest) => {
-    podExecManager.input(req.sessionId, req.data)
+    if (isDemoExecSession(req.sessionId)) demoExecInput(req.sessionId, req.data)
+    else podExecManager.input(req.sessionId, req.data)
     return { ok: true as const }
   })
 
@@ -153,6 +158,7 @@ export function registerPodHandlers(): void {
   })
 
   ipcMain.handle(IPC.POD_EXEC_STOP, async (_e, req: PodExecSessionRequest) => {
+    stopDemoExec(req.sessionId)
     podExecManager.stop(req.sessionId)
     return { ok: true as const }
   })

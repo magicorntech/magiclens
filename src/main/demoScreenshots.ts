@@ -2,6 +2,9 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { join } from 'node:path'
 import { app, screen, type BrowserWindow, type NativeImage } from 'electron'
+import { DEMO_CLUSTER_IDS } from './k8s/demoCatalog'
+import { hideMenuBarWidgetPopup, showMenuBarWidgetPopupForCapture, syncMenuBarWidget } from './menuBarWidget'
+import { getDisplaySettings, setDisplaySettings } from './persistence/appSettings'
 
 /**
  * Marketing capture harness (demo mode only).
@@ -101,6 +104,8 @@ type Step =
   | { scroll: number; at?: string; sel?: string; wait?: number }
   /** Save a 4K still of the current screen as png/<name>.png. */
   | { shot: string; wait?: number }
+  /** Open the menu-bar widget popup for the demo clusters and save it as png/<name>.png. */
+  | { widget: string; wait?: number }
 
 const NAV = '.ml-resource-nav-item-label'
 const GROUP = '.ml-resource-nav-group-head'
@@ -247,6 +252,35 @@ const SCENES: Record<string, Step[]> = {
   ],
 
   // Pods (test cluster): table, a pod's overview and logs.
+  'storage-deep': [
+    { cmd: 'resetTabs:', wait: 300 },
+    { cmd: 'resetTabs:PersistentVolumeClaims', wait: 2200 },
+    { shot: 'feat-pvcs' },
+    { click: 'shop-data', sel: ROW, wait: 2000 },
+    { drag: '', sel: '.ml-detail-resize-handle', dx: -420, wait: 1200 },
+    { click: 'Metrics', sel: DTAB, wait: 2600 },
+    { shot: 'feat-pvc-metrics' },
+    { drag: '', sel: '.ml-detail-resize-handle', dx: 420, wait: 800 },
+    { key: 'Escape', wait: 800 }
+  ],
+  'pod-extras': [
+    { cmd: 'resetTabs:', wait: 300 },
+    { cmd: 'resetTabs:Pods', wait: 2200 },
+    { click: 'checkout-api-7f8d9c-b3k', sel: ROW, wait: 2000 },
+    { drag: '', sel: '.ml-detail-resize-handle', dx: -420, wait: 1200 },
+    { click: 'Metrics', sel: DTAB, wait: 2600 },
+    { shot: 'feat-pod-metrics' },
+    { drag: '', sel: '.ml-detail-resize-handle', dx: 420, wait: 800 },
+    { click: 'Exec', sel: 'button', wait: 3000 },
+    { click: '', sel: '.xterm-screen', wait: 400 },
+    { type: 'ls -la', delay: 40 },
+    { key: 'Enter', wait: 1200 },
+    { type: 'ps aux', delay: 40 },
+    { key: 'Enter', wait: 1500 },
+    { shot: 'feat-pod-exec' },
+    { key: 'Escape', wait: 800 }
+  ],
+  'menu-bar-widget': [{ widget: 'magiclens-menubar' }],
   'pods-deep': [
     { cmd: 'resetTabs:', wait: 300 },
     { click: 'aurora-test', wait: 900 },
@@ -566,8 +600,29 @@ async function runStep(window: BrowserWindow, step: Step, dest: string): Promise
     if (out !== undefined && out !== null) console.log('[demo-capture] eval =>', JSON.stringify(out))
     return sleep(step.wait ?? 0)
   }
+  if ('widget' in step) {
+    const before = getDisplaySettings().menuBarWidget
+    setDisplaySettings({
+      menuBarWidget: { ...before, enabled: true, clusterIds: [DEMO_CLUSTER_IDS.prod, DEMO_CLUSTER_IDS.staging, DEMO_CLUSTER_IDS.test] }
+    })
+    syncMenuBarWidget()
+    const popup = showMenuBarWidgetPopupForCapture()
+    await sleep(4000)
+    if (popup && !popup.isDestroyed()) {
+      const image = await popup.webContents.capturePage()
+      await writeFile(join(dest, 'png', `${step.widget}${SUFFIX}.png`), image.toPNG())
+      const readme = process.env.MAGICLENS_README_DIR
+      if (readme) await writeFile(join(readme, `${step.widget}${SUFFIX}.png`), image.toPNG())
+      console.log(`[demo-capture] widget ${step.widget}${SUFFIX} ${image.getSize().width}x${image.getSize().height}`)
+    } else console.log('[demo-capture] widget popup did not open')
+    hideMenuBarWidgetPopup()
+    setDisplaySettings({ menuBarWidget: before })
+    syncMenuBarWidget()
+    return sleep(step.wait ?? 0)
+  }
   if ('shot' in step) {
-    await sleep(250)
+    // The OS can shrink the window to fit a small screen mid-scene; restore the 1920x1080 frame.
+    await settle(window, 250)
     const image = await wc.capturePage()
     await saveStill(image, dest, `${step.shot}${SUFFIX}`)
     console.log(`[demo-capture] shot ${step.shot}${SUFFIX} ${image.getSize().width}x${image.getSize().height}`)

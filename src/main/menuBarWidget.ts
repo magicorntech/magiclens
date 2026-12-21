@@ -296,6 +296,12 @@ function showPopup(): void {
   if (!isNew) requestRefresh()
 }
 
+/** Demo capture only: opens the popup without a tray click so it can be screenshotted. */
+export function showMenuBarWidgetPopupForCapture(): BrowserWindow | null {
+  showPopup()
+  return popup
+}
+
 function togglePopup(): void {
   if (popup && !popup.isDestroyed() && popup.isVisible()) {
     popup.hide()
