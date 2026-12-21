@@ -524,6 +524,8 @@ class Recorder {
     const ff = this.ff
     if (!ff) return
     ff.stdin?.end()
+    // ffmpeg may already have exited (an encoder error); waiting for 'close' then would hang the run.
+    if (ff.exitCode !== null || ff.signalCode !== null) return
     await new Promise<void>((resolve) => ff.once('close', () => resolve()))
   }
 }
