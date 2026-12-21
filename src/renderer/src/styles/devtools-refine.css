@@ -676,10 +676,10 @@
   margin-left: auto !important;
 }
 
+/* Every toolbar divider matches the title bar's: 16px, default border step, full opacity. */
 .ml-resource-toolbar-divider {
   height: 16px !important;
   margin: 0 !important;
-  opacity: 0.7;
 }
 
 .ml-resource-toolbar-actions .ant-btn,

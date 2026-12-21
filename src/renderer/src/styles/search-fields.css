@@ -12,8 +12,10 @@
   --ml-search-radius: 8px;
   --ml-search-bg: color-mix(in srgb, var(--ml-text) 4%, transparent);
   --ml-search-bg-focus: var(--ml-bg-container);
-  --ml-search-border: var(--ml-border-secondary);
-  --ml-search-border-hover: var(--ml-border);
+  /* Default border step, not the subtle one: the subtle hairline vanished on the toolbar band
+     while the same field in the title bar (on the page colour) still showed it. */
+  --ml-search-border: var(--ml-border);
+  --ml-search-border-hover: var(--ml-border-strong);
   --ml-search-border-focus: var(--ml-border-focus);
   --ml-search-ring: 0 0 0 3px color-mix(in srgb, var(--ml-focus-ring) 22%, transparent);
   --ml-search-ease: cubic-bezier(0.23, 1, 0.32, 1);

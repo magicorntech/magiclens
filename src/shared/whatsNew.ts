@@ -15,6 +15,17 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: Record<string, WhatsNewEntry> = {
+  '0.1.41': {
+    title: 'Dashboards you arrange yourself',
+    items: [
+      'Nodes and the Workloads, Config, Network and Storage overviews are dashboards of widgets. Drag a widget to move it, drag its edge to resize it, hide what you do not need, and Reset layout brings back the default. Each page remembers its own layout.',
+      'Overviews point at what needs attention: failing pods and restarts, replicas that are short, certificates and disruption budgets that block drains, services without endpoints, unbound volumes and the fullest disks.',
+      'The namespace list opens wider and taller, and the namespace button is the same width as its list.',
+      'Separator lines in the top bar and tab bar are the same height and spacing, and line up with each other.',
+      'With many tabs open the tab row gives way first, so the toolbar no longer runs over its own buttons; in narrower windows its buttons show icons only.',
+      'Hovering a table cell shows only the themed tip, without the grey system tooltip next to it.'
+    ]
+  },
   '0.1.40': {
     title: 'Clearer themes and a custom theme editor that keeps your colours',
     items: [

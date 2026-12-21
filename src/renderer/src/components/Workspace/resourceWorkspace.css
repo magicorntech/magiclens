@@ -302,10 +302,12 @@
   gap: 6px !important;
 }
 
+/* Wide enough that the namespace list it opens (as wide as the button) has room to breathe.
+   It holds this width on a wide header; the narrow-header rules below let it give way. */
 .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
-  flex: 0 1 210px !important;
-  max-width: 210px !important;
-  min-width: 150px !important;
+  flex: 0 0 260px !important;
+  max-width: 260px !important;
+  min-width: 260px !important;
 }
 
 .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search {
@@ -319,9 +321,10 @@
   display: block !important;
   flex: none;
   width: 1px;
-  height: 18px !important;
+  /* Same divider as the title bar's (window-chrome.css): 16px, default border step. */
+  height: 16px !important;
   margin: 0 !important;
-  background: var(--ml-border-secondary);
+  background: var(--ml-border);
   opacity: 1;
 }
 
@@ -329,9 +332,26 @@
   gap: 8px;
 }
 
+/* 10px of clear space each side, as in the title bar (window-chrome.css): search field | text
+   buttons (10px padding), and text buttons | split icon (9px round its 12px glyph, 6px row gap). */
+.ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-divider {
+  margin: 0 -8px 0 2px !important;
+}
+
+.ml-workspace-actions__toolbar:not(:empty)::after {
+  margin: 0 -5px 0 -8px !important;
+}
+
+/* With labels, the buttons and the split icon take exactly the width of the title bar's tools,
+   Molly, bell and window buttons, so this row's separator sits right under the title bar's one
+   (search | tools). Measured at 2560px: 6px between buttons and 10px before the split glyph. */
 .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-actions {
   gap: 2px !important;
   min-width: 0 !important;
+}
+
+.ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-actions .ml-action-group {
+  gap: 6px !important;
 }
 
 /* —— Narrow headers (small window, or one group of a split) ——
@@ -343,10 +363,13 @@
 }
 
 .ml-dockview-theme .dv-scrollable {
-  flex: 0 1 auto;
+  flex: 0 1000 auto;
   min-width: min(240px, 40%);
 }
 
+/* The tab row, which scrolls, gives way first (the large shrink weight) down to its minimum;
+   only then does the toolbar narrow. Shrinking both in proportion squeezed the toolbar below
+   its content when many tabs were open, so fields ran over the buttons. */
 .ml-dockview-theme .dv-right-actions-container {
   flex: 0 1 auto;
   min-width: 0;
@@ -358,7 +381,9 @@
   flex: 0 1 auto;
 }
 
-@container ml-dv-header (max-width: 1040px) {
+/* The 260px namespace button, the search field and four labelled buttons need about 900px;
+   below that the buttons give up their labels first, so nothing has to overlap. */
+@container ml-dv-header (max-width: 1240px) {
   .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-actions .ml-btn {
     width: var(--ml-bar-control-h) !important;
     min-width: var(--ml-bar-control-h) !important;
@@ -369,8 +394,23 @@
     font-size: 0 !important;
   }
 
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-actions .ml-action-group {
+    gap: 4px !important;
+  }
+
+  /* Icon-only buttons have about 7px round the glyph instead of 10px of padding. */
+  .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-divider {
+    margin: 0 -5px 0 2px !important;
+  }
+
+  .ml-workspace-actions__toolbar:not(:empty)::after {
+    margin: 0 -6px 0 -5px !important;
+  }
+}
+
+@container ml-dv-header (max-width: 1040px) {
   .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
-    flex-basis: 170px !important;
+    flex: 0 1 170px !important;
     min-width: 120px !important;
   }
 
@@ -386,12 +426,12 @@
   }
 
   .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-leading {
-    flex-basis: 130px !important;
+    flex: 0 1 110px !important;
     min-width: 96px !important;
   }
 
   .ml-workspace .ml-resource-toolbar--in-tabs .ml-resource-toolbar-search {
-    flex-basis: 140px !important;
+    flex: 0 1 110px !important;
     min-width: 96px !important;
   }
 }
@@ -399,7 +439,7 @@
 /* A narrow pane (a split, a small window): the namespace and search become 30px icons and the
    search opens over the row while you type, so the tabs keep their room and nothing overlaps.
    Splitting further stays in the tab's context menu. */
-@container ml-dv-header (max-width: 600px) {
+@container ml-dv-header (max-width: 660px) {
   .ml-dockview-theme .dv-scrollable {
     min-width: min(200px, 34%);
   }

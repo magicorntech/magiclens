@@ -1,0 +1,168 @@
+/*
+ * Workloads overview widgets. Healthy / unhealthy use the status solids (with text, never colour
+ * alone); bars that only show volume use the accent indicator.
+ */
+
+/* ── Replica readiness ──────────────────────────────────────────────────────── */
+
+.ml-wl-gaps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-wl-gaps button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 5px auto;
+  row-gap: 4px;
+  column-gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ml-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ml-wl-gaps button:hover {
+  background: var(--ml-bg-hover, var(--ml-bg-spotlight));
+}
+
+.ml-wl-gaps__name {
+  font-family: var(--ml-font-mono);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-wl-gaps__value {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ml-status-warning-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-wl-gaps__value span {
+  font-weight: 500;
+  color: var(--ml-text-muted);
+}
+
+.ml-wl-gaps__track {
+  grid-column: 1 / -1;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ml-status-warning-solid) 22%, var(--ml-border-secondary));
+  overflow: hidden;
+}
+
+.ml-wl-gaps__track > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ml-status-success-solid);
+}
+
+.ml-wl-gaps__meta {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--ml-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Jobs ───────────────────────────────────────────────────────────────────── */
+
+.ml-wl-jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.ml-wl-jobs__block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--ml-border-secondary);
+  border-radius: 8px;
+  background: var(--ml-bg-layout);
+  color: var(--ml-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ml-wl-jobs__block:hover {
+  border-color: var(--ml-border-strong);
+  background: var(--ml-bg-hover, var(--ml-bg-spotlight));
+}
+
+.ml-wl-jobs__title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ml-text-muted);
+}
+
+.ml-wl-jobs__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-wl-jobs__figures strong {
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--ml-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-wl-failed {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-wl-failed button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ml-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ml-wl-failed button:hover {
+  background: var(--ml-bg-hover, var(--ml-bg-spotlight));
+}
+
+.ml-wl-failed__name {
+  font-family: var(--ml-font-mono);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-wl-failed__meta {
+  font-family: var(--ml-font-mono);
+  font-size: 11.5px;
+  color: var(--ml-text-muted);
+}

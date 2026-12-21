@@ -1,13 +1,11 @@
 import { useRef } from 'react'
 import { Switch, Tooltip } from 'antd'
-import { GripVertical, Columns2, Square } from 'lucide-react'
+import { GripVertical } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { NodesDashboardSectionId } from '@shared/types/nodesDashboard'
+import { NODES_DASHBOARD_SPAN_LIMITS, type NodesDashboardSectionId } from '@shared/types/nodesDashboard'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { Icon } from '../ui/Icon'
-
-/** These sections are already a wide grid/table, so half-width would just squeeze them. */
-const FULL_WIDTH_ONLY: NodesDashboardSectionId[] = ['table', 'summary', 'health', 'resources']
+import { spanLabel } from '../Dashboard/WidgetGrid'
 
 export function NodesDashboardSettings(): React.JSX.Element {
   const { t } = useTranslation()
@@ -41,25 +39,15 @@ export function NodesDashboardSettings(): React.JSX.Element {
             <span className="ml-nodes-dashboard-settings-label">
               {t(`settings.nodesSections.${id}`)}
             </span>
-            {FULL_WIDTH_ONLY.includes(id) ? null : (
-              <Tooltip
-                title={
-                  prefs.width[id] === 'half'
-                    ? t('settings.display.nodesWidthHalf')
-                    : t('settings.display.nodesWidthFull')
-                }
-              >
+            {NODES_DASHBOARD_SPAN_LIMITS[id].min >= NODES_DASHBOARD_SPAN_LIMITS[id].max ? null : (
+              <Tooltip title={t('settings.display.nodesWidthCycle', { size: t(`dashboard.span${prefs.span[id]}`) })}>
                 <button
                   type="button"
                   className="ml-nodes-dashboard-settings-width"
-                  aria-label={
-                    prefs.width[id] === 'half'
-                      ? t('settings.display.nodesWidthHalf')
-                      : t('settings.display.nodesWidthFull')
-                  }
+                  aria-label={t('settings.display.nodesWidthCycle', { size: t(`dashboard.span${prefs.span[id]}`) })}
                   onClick={() => void cycleWidth(id)}
                 >
-                  <Icon icon={prefs.width[id] === 'half' ? Columns2 : Square} variant="micro" />
+                  <span className="ml-nodes-dashboard-settings-frac">{spanLabel(prefs.span[id])}</span>
                 </button>
               </Tooltip>
             )}

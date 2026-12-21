@@ -3436,9 +3436,10 @@ html.ml-fullscreen .app-layout--browser .ml-sidebar-actions--flush {
   height: 28px;
 }
 
+/* Same 30px slot as the search field and the icon buttons beside them (bar-controls.css). */
 .ml-chrome-actions--strip .ml-chrome-actions__hit {
-  width: 28px;
-  height: 28px;
+  width: var(--ml-bar-control-h);
+  height: var(--ml-bar-control-h);
 }
 
 /* Ant Tooltip wraps controls in a span — keep them on one baseline */
@@ -4843,7 +4844,7 @@ button.ml-sidebar-section-chrome:hover {
   width: min(320px, 100%);
   box-sizing: border-box;
   max-width: calc(100vw - 16px);
-  max-height: min(420px, 70vh);
+  max-height: min(520px, 75vh);
   display: flex;
   flex-direction: column;
   border-radius: 0;
@@ -4874,12 +4875,16 @@ button.ml-sidebar-section-chrome:hover {
 
 .ml-ns-panel__filters {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   padding: 8px 10px 0;
 }
 
+/* Tabs size to their labels, so all four fit in a list as wide as the namespace button. */
 .ml-ns-panel__filter {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+  white-space: nowrap;
   height: 26px;
   border: none;
   border-radius: 0;
@@ -4931,6 +4936,12 @@ button.ml-sidebar-section-chrome:hover {
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.ml-ns-panel__quick-btn--icon {
+  flex: none;
+  width: 30px;
+  padding: 0;
 }
 
 .ml-ns-panel__quick-btn:hover:not(:disabled) {
@@ -7768,7 +7779,7 @@ body.ml-detail-resizing * {
 .ml-resource-toolbar-divider {
   width: 1px;
   height: 20px;
-  background: var(--ml-border-secondary);
+  background: var(--ml-border);
   flex-shrink: 0;
   margin: 0 4px;
 }

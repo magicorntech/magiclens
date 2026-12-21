@@ -552,6 +552,7 @@ export const tr: TranslationOverrides = {
       nodesChooser:
         'Nodes sayfasında hangi bölümlerin görüneceğini seçin, sürükleyerek sıralayın ve her birini tam ya da yarım genişlik yapın.',
       nodesWidthFull: 'Tam genişlik — yarıma geçmek için tıkla',
+      nodesWidthCycle: 'Genişlik: {{size}}. Sonraki boyut için tıklayın.',
       nodesWidthHalf: 'Yarım genişlik — tama geçmek için tıkla',
       sidebarTitle: 'Kenar çubuğu',
       showFavorites: 'Favoriler bölümünü göster',
@@ -626,16 +627,20 @@ export const tr: TranslationOverrides = {
       'custom-resources': 'Custom Resources'
     },
     nodesSections: {
-      summary: 'Küme özeti',
-      health: 'Küme sağlığı',
-      resources: 'Kaynak kullanımı',
+      summary: 'İş yükleri',
+      health: 'Filo sağlığı',
+      resources: 'Kapasite',
+      nodeMap: 'Node haritası',
+      history: 'Zaman içinde kullanım',
+      utilization: 'Node başına kullanım',
+      podStatus: 'Pod durumu',
       quickInsights: 'Hızlı içgörüler',
       topConsumers: 'En çok tüketenler',
       versions: 'Kubelet sürümleri',
       roles: 'Node rolleri',
-      capacity: 'Kapasite payı',
+      capacity: 'Ayrılmış kapasite',
       table: 'Node tablosu',
-      events: 'Olay paneli'
+      events: 'Son olaylar'
     },
     keyboard: {
       hint:
@@ -1409,6 +1414,30 @@ export const tr: TranslationOverrides = {
       done: 'Tarama tamam'
     }
   },
+  dashboard: {
+    allHiddenTitle: 'Tüm widget’lar gizli',
+    barHint: 'Bir widget’ı tutamacından sürükleyerek taşıyın, sağ kenarından sürükleyerek boyutlandırın.',
+    addWidget: 'Widget ekle',
+    addWidgetCount: 'Widget ekle ({{count}})',
+    reset: 'Düzeni sıfırla',
+    allHidden: 'Tüm widget’lar gizli. Geri getirmek için Widget ekle’yi kullanın.',
+    size: 'Genişlik',
+    span3: 'Çeyrek',
+    span4: 'Üçte bir',
+    span6: 'Yarım',
+    span8: 'Üçte iki',
+    span9: 'Dörtte üç',
+    span12: 'Tam genişlik',
+    hide: 'Widget’ı gizle',
+    hidden: '{{title}} gizlendi. Widget ekle’den geri getirebilirsiniz.',
+    dragHint: 'Taşımak için sürükleyin. Ok tuşları taşır, Shift+ok boyutlandırır.',
+    move: '{{title}} widget’ını taşı',
+    draggable: 'sürüklenebilir',
+    options: '{{title}} seçenekleri',
+    resize: '{{title}} boyutunu değiştir',
+    moved: '{{title}} {{total}} içinde {{position}}. sıraya taşındı.',
+    resized: '{{title}} artık {{size}}.'
+  },
   nodesOverview: {
     title: 'Nodes genel bakış',
     subtitle: 'Node envanteri, kapasite ve filo sağlığı.',
@@ -1482,6 +1511,35 @@ export const tr: TranslationOverrides = {
       diskShort: 'Disk',
       podsOfCapacity: '{{count}} / {{capacity}}',
       podCapacity: 'Kullanılan pod kapasitesi'
+    },
+    widgets: {
+      readyWord: 'hazır',
+      scheduled: 'zamanlanmış',
+      pressure: 'Baskı',
+      hotNodes: '%{{percent}} üstündeki node',
+      noPressure: 'Aşırı yüklü node yok',
+      capacityHint: 'Ayrılabilir kapasitenin canlı kullanımı. İşaret %85’i gösterir.',
+      metric: { cpu: 'CPU', memory: 'Bellek', disk: 'Disk', pods: 'Pod' },
+      mapHint: 'Her node bir kutu; koyu renk daha yoğun demek. Açmak için kutuya tıklayın.',
+      ready: 'Hazır',
+      notReady: 'Hazır değil',
+      podsCount: '{{count}} pod',
+      mostPods: 'en çok pod',
+      historyMissing: 'Geçmiş için node-exporter’lı Prometheus gerekir. Canlı kullanım Kapasite ve Node başına kullanım’da.',
+      peakNow: 'en yoğun %{{value}}',
+      utilHint: 'Her node’un ayrılabilir CPU ve belleğinden kullanılan pay ve en dolu diski. İşaret %{{percent}}’i gösterir.',
+      sort: { cpu: 'CPU', memory: 'Bellek', disk: 'Disk', name: 'Ad' },
+      node: 'Node',
+      consumer: { cpu: 'CPU', memory: 'Bellek', pods: 'Pod', restarts: 'Yeniden başlatma' },
+      consumerEmpty: {
+        cpu: 'CPU metriği yok',
+        memory: 'Bellek metriği yok',
+        pods: 'Zamanlanmış pod yok',
+        restarts: 'Yeniden başlatma yok'
+      },
+      noRole: 'rol yok',
+      versionsSkew: '{{count}} sürüm',
+      versionsUniform: 'tek tip'
     }
   },
   nodePods: {
@@ -1568,7 +1626,68 @@ export const tr: TranslationOverrides = {
     noProblems: 'Sorunlu workload yok',
     highRestarts: 'Yüksek restart podlar',
     noRestarts: 'Yüksek restart’lı pod yok',
-    restarts: '{{count}} restart'
+    restarts: '{{count}} restart',
+    widgetTitles: {
+      health: 'Workload sağlığı',
+      kinds: 'Workload türleri',
+      podPhases: 'Pod durumları',
+      problems: 'Sorunlu workload’lar',
+      replicas: 'Replika hazırlığı',
+      namespaces: 'Namespace’e göre',
+      restarts: 'Yeniden başlayan podlar',
+      jobs: 'Job ve CronJob’lar'
+    },
+    kinds: {
+      Deployments: 'Deployment’lar',
+      StatefulSets: 'StatefulSet’ler',
+      DaemonSets: 'DaemonSet’ler',
+      ReplicaSets: 'ReplicaSet’ler',
+      Jobs: 'Job’lar',
+      CronJobs: 'CronJob’lar'
+    },
+    kindsShort: {
+      Deployments: 'Deploy',
+      StatefulSets: 'StatefulSet',
+      DaemonSets: 'DaemonSet',
+      ReplicaSets: 'ReplicaSet',
+      Jobs: 'Job',
+      CronJobs: 'CronJob'
+    },
+    phase: {
+      running: 'Çalışıyor',
+      pending: 'Bekliyor',
+      succeeded: 'Tamamlandı',
+      failed: 'Hatalı',
+      other: 'Diğer'
+    },
+    widgets: {
+      status: 'Durum',
+      allHealthy: 'Hepsi sağlıklı',
+      needsAttention: 'İlgi gerekiyor',
+      noneUnhealthy: 'Sorunlu workload yok',
+      unhealthyOf: '{{total}} workload’dan {{count}} tanesi sorunlu',
+      workloads: 'Workload’lar',
+      controllers: 'controller',
+      replicas: 'Replikalar',
+      readyWord: 'hazır',
+      short: '{{count}} workload’da eksik replika var',
+      allReplicas: 'Tüm workload’ların replikaları hazır',
+      pods: 'Podlar',
+      inCluster: 'cluster’da',
+      restarting: 'Yeniden başlayan',
+      podsOver: '{{count}}+ restart’lı pod',
+      kindsHint: 'Türe göre sayı; turuncu kısım sorunlu olanlar.',
+      unhealthyCount: '{{count}} sorunlu',
+      allOk: 'Hepsi sağlıklı',
+      replicasHint: 'Hazır replika / istenen, en büyük açık önce.',
+      nsHint: 'Namespace başına workload; turuncu kısım sorunlu olanlar.',
+      restartsHint: '{{count}} veya daha fazla kez yeniden başlayan podlar.',
+      complete: 'tamamlandı',
+      running: 'çalışıyor',
+      failed: 'hatalı',
+      active: 'aktif',
+      suspended: 'askıda'
+    }
   },
   applicationsOverview: {
     title: 'Uygulamalar',
@@ -1599,7 +1718,70 @@ export const tr: TranslationOverrides = {
     noQuotas: 'Resource quota yok',
     quotaWarnings: '{{count}} kota sınırlı görünüyor',
     hpaList: 'Horizontal Pod Autoscaler’lar',
-    noHpas: 'HPA tanımlı değil'
+    noHpas: 'HPA tanımlı değil',
+    widgetTitles: {
+      health: 'Yapılandırma sağlığı',
+      kinds: 'Yapılandırma türleri',
+      certs: 'Süresi dolan sertifikalar',
+      hpas: 'Otomatik ölçekleyiciler',
+      pdbs: 'Kesinti bütçeleri',
+      secretTypes: 'Türe göre Secret’lar',
+      quotas: 'Kaynak kotaları'
+    },
+    kinds: {
+      ConfigMaps: 'ConfigMap’ler',
+      Secrets: 'Secret’lar',
+      ResourceQuotas: 'Kaynak kotaları',
+      LimitRanges: 'Limit aralıkları',
+      HorizontalPodAutoscalers: 'Ölçekleyiciler (HPA)',
+      PodDisruptionBudgets: 'Kesinti bütçeleri',
+      PriorityClasses: 'Öncelik sınıfları',
+      RuntimeClasses: 'Runtime sınıfları',
+      Leases: 'Lease’ler',
+      MutatingWebhookConfigurations: 'Mutating webhook’lar',
+      ValidatingWebhookConfigurations: 'Validating webhook’lar'
+    },
+    widgets: {
+      allGood: 'Her şey yolunda',
+      nothingPending: 'Süresi dolan sertifika ya da engellenen drain yok',
+      certsExpired: '{{count}} sertifikanın süresi doldu',
+      certsExpiring: '{{count}} sertifikanın süresi doluyor',
+      pdbsBlocking: '{{count}} bütçe drain’i engelliyor',
+      hpasScaling: '{{count}} tanesi ölçekleniyor',
+      configData: 'Yapılandırma verisi',
+      objects: 'nesne',
+      configDataSub: '{{cm}} ConfigMap · {{sec}} Secret',
+      tlsCerts: 'TLS sertifikaları',
+      certificates: 'sertifika',
+      valid: 'geçerli',
+      expiring: 'doluyor',
+      expired: 'doldu',
+      autoscalers: 'Ölçekleyiciler',
+      stable: 'sabit',
+      scaling: 'ölçekleniyor',
+      budgets: 'Kesinti bütçeleri',
+      allowEvictions: 'tahliyeye izin veriyor',
+      blockDrains: 'drain’i engelliyor',
+      configs: 'yapılandırma',
+      webhooksSub: '{{m}} mutating · {{v}} validating',
+      kindsHint: 'Türe göre sayı; turuncu kısım bakılması gerekenler.',
+      tlsSecrets: '{{count}} TLS secret',
+      inUse: 'Kullanımda',
+      none: 'Yok',
+      expiredBadge: 'Süresi doldu',
+      hpasHint: 'Hedef, mevcut/istenen replika ve min/max; ölçeklenenler önce.',
+      hpaMeta: '{{replicas}} · min/max {{range}}',
+      stableBadge: 'Sabit',
+      scalingBadge: 'Ölçekleniyor',
+      pdbsHint: 'Tahliyeye izin vermeyen bütçe node drain’ini bekletir.',
+      pdbMeta: '{{current}}/{{desired}} sağlıklı',
+      blocksBadge: 'Drain’i engelliyor',
+      allowsBadge: '{{count}} izinli',
+      noPdbs: 'Kesinti bütçesi yok',
+      secretTypesHint: 'Cluster genelinde Secret’ların kullanımı.',
+      noSecrets: 'Secret bulunamadı',
+      quotaMeta: '{{count}} limit'
+    }
   },
   certs: {
     title: 'TLS sertifikası',
@@ -1624,7 +1806,46 @@ export const tr: TranslationOverrides = {
     noPendingIngresses: 'Bekleyen Ingress yok',
     emptyEndpoints: 'Endpoint’i olmayan Service’ler',
     noEmptyEndpoints: 'Tüm Service’lerin endpoint’i sağlıklı',
-    emptyEndpointsHint: '{{count}} Service’in arkasında pod adresi yok'
+    emptyEndpointsHint: '{{count}} Service’in arkasında pod adresi yok',
+    widgetTitles: {
+      health: 'Ağ sağlığı',
+      kinds: 'Ağ türleri',
+      serviceTypes: 'Türe göre servisler',
+      pendingIngresses: 'Bekleyen ingress’ler',
+      emptyEndpoints: 'Endpoint’i olmayan servisler',
+      ingresses: 'Ingress’ler',
+      policyGaps: 'Politikası olmayan namespace’ler'
+    },
+    kinds: {
+      Services: 'Servisler',
+      Ingresses: 'Ingress’ler',
+      NetworkPolicies: 'Ağ politikaları',
+      EndpointSlices: 'EndpointSlice’lar',
+      Endpoints: 'Endpoint’ler',
+      IngressClasses: 'Ingress sınıfları'
+    },
+    widgets: {
+      allGood: 'Her şey yolunda',
+      nothingPending: 'Her ingress’in adresi, her servisin endpoint’i var',
+      pendingCount: '{{count}} ingress bekliyor',
+      emptyCount: '{{count}} serviste endpoint yok',
+      servicesSub: '{{cip}} ClusterIP · {{lb}} LB · {{np}} NodePort',
+      active: 'aktif',
+      pending: 'bekliyor',
+      withAddresses: 'adresli',
+      empty: 'boş',
+      gapsSub: '{{count}} namespace’te politika yok',
+      noGaps: 'Servisi olan her namespace’in politikası var',
+      kindsHint: 'Türe göre sayı; turuncu kısım bakılması gerekenler.',
+      pendingHint: 'Henüz load balancer adresi atanmadı.',
+      pendingBadge: 'Bekliyor',
+      activeBadge: 'Aktif',
+      emptyHint: 'Bu servislerin arkasında hazır pod yok, istekler başarısız olur.',
+      noAddressesBadge: 'Adres yok',
+      noIngresses: 'Ingress yok',
+      gapsHint: 'Bu namespace’lerdeki servisler her yerden trafik kabul ediyor.',
+      servicesCount: '{{count}} servis'
+    }
   },
   storageOverview: {
     title: 'Storage genel bakış',
@@ -1638,7 +1859,42 @@ export const tr: TranslationOverrides = {
     availableVolumesHint: '{{count}} volume oluşturulmuş ama hiçbir claim’e bağlı değil',
     fullest: 'En dolu claim’ler',
     noUsage: 'PVC kullanım metrikleri yok — Prometheus kubelet volume stats gerekir',
-    usageMeta: '{{percent}}% · {{used}} / {{capacity}}'
+    usageMeta: '{{percent}}% · {{used}} / {{capacity}}',
+    widgetTitles: {
+      health: 'Depolama sağlığı',
+      fullest: 'En dolu claim’ler',
+      unbound: 'Bağlanmamış claim’ler',
+      kinds: 'Depolama türleri',
+      classes: 'Storage class’lar',
+      capacityByNs: 'Namespace’e göre istenen',
+      available: 'Sahipsiz volume’lar'
+    },
+    kinds: {
+      PersistentVolumeClaims: 'Volume claim’leri',
+      PersistentVolumes: 'Persistent volume’lar',
+      StorageClasses: 'Storage class’lar'
+    },
+    widgets: {
+      allGood: 'Her şey yolunda',
+      nothingPending: 'Tüm claim’ler bağlı, hiçbiri dolmak üzere değil',
+      criticalCount: '{{count}} claim %90’ın üstünde',
+      nearlyFullCount: '{{count}} claim %80’in üstünde',
+      unboundCount: '{{count}} claim bağlanmadı',
+      availableCount: '{{count}} boşta',
+      bound: 'bağlı',
+      unbound: 'bağlanmadı',
+      available: 'boşta',
+      released: 'serbest',
+      requested: 'İstenen',
+      requestedSub: '{{count}} claim genelinde',
+      fullestClaim: 'En dolu claim',
+      noMetrics: 'Kullanım metriği yok',
+      fullestHint: 'Kapasiteye göre kullanım; %{{warn}}’den turuncu, %{{danger}}’dan kırmızı.',
+      noClasses: 'Storage class yok',
+      capacityHint: 'Her namespace’teki claim’lerin istediği kapasite.',
+      noClaims: 'Volume claim yok',
+      availableHint: 'Oluşturulmuş ama hiçbir claim tarafından kullanılmıyor.'
+    }
   },
   timeline: {
     eyebrow: 'Kubernetes olayları',

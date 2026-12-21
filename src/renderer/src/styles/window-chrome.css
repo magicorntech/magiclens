@@ -77,7 +77,7 @@ html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav {
 }
 
 .ml-chrome-actions__search:not(:last-child) {
-  margin-right: 9px;
+  margin-right: 13px;
 }
 
 .ml-chrome-actions__search:not(:last-child)::after,
@@ -96,9 +96,14 @@ html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav {
   width: auto !important;
 }
 
+/*
+ * Every separator in the title bar and the tab toolbar is the same 16px hairline with 10px of
+ * clear space to the visible content on each side. Icon buttons carry 6px of their own padding
+ * around the glyph (text buttons 10px), so the box gaps below differ to make the space look equal.
+ */
 .ml-chrome-actions__search:not(:last-child)::after {
   position: absolute;
-  right: -7px;
+  right: -11px;
   top: 50%;
   translate: 0 -50%;
 }
@@ -223,3 +228,26 @@ html.ml-resource-nav-raised .ml-resource-sider .ml-resource-nav {
 /* Molly panel open: the top bar's action area keeps its natural width whether or not the panel is
    open, and its left divider is the line Molly may grow up to (AiAssistantPanel caps its width
    there). Nothing here may depend on the panel, or the line would move with it. */
+
+/* Window tools (6px glyph padding) | Molly pill: 10px of clear space both sides. */
+.ml-chrome-actions--strip .ml-chrome-actions__divider {
+  margin-left: -8px;
+  margin-right: -2px;
+}
+
+/* The tabs/actions edge: the same short hairline instead of a full-height rule. */
+.ml-cluster-tab-strip--browser .ml-browser-tabs__actions {
+  border-left: 0 !important;
+}
+
+.ml-cluster-tab-strip--browser .ml-browser-tabs__actions::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 16px;
+  translate: 0 -50%;
+  background: var(--ml-border);
+  pointer-events: none;
+}

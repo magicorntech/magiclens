@@ -43,6 +43,9 @@ function isSystemNamespace(name: string): boolean {
   )
 }
 
+/** Narrowest the namespace list gets: a button squeezed by a narrow pane still opens a usable list. */
+const NS_PANEL_MIN_WIDTH = 240
+
 export function NamespaceSelector({
   clusterId,
   value,
@@ -180,20 +183,22 @@ export function NamespaceSelector({
             className={`ml-ns-panel__quick-btn${allSelected ? ' is-active' : ''}`}
             onClick={selectAll}
           >
-            <Icon icon={Layers} variant="micro" />
             <span className="ml-ns-panel__quick-label">{t('common.allNamespaces')}</span>
             {allSelected ? <Icon icon={Check} variant="micro" /> : null}
           </button>
         ) : null}
-        <button
-          type="button"
-          className="ml-ns-panel__quick-btn"
-          onClick={clearSelection}
-          disabled={selected.length === 0}
-        >
-          <Icon icon={X} variant="micro" />
-          <span className="ml-ns-panel__quick-label">{t('common.clear')}</span>
-        </button>
+        {/* A square icon button, so "All namespaces" keeps its full label in a list as wide as its button. */}
+        <Tooltip title={t('common.clear')}>
+          <button
+            type="button"
+            className="ml-ns-panel__quick-btn ml-ns-panel__quick-btn--icon"
+            onClick={clearSelection}
+            disabled={selected.length === 0}
+            aria-label={t('common.clear')}
+          >
+            <Icon icon={X} variant="micro" />
+          </button>
+        </Tooltip>
       </div>
 
       <div className="ml-ns-panel__list">
@@ -268,14 +273,17 @@ export function NamespaceSelector({
           setOpen(next)
           if (next) {
             const w = triggerRef.current?.getBoundingClientRect().width
-            // Floor keeps the filters and quick actions usable under a very narrow trigger.
-            setPanelWidth(w ? Math.max(240, Math.round(w)) : undefined)
+            // The list opens as wide as its button (260px in the toolbar). The floor only applies
+            // when a narrow pane has shrunk the button, so the filters and quick actions still fit.
+            setPanelWidth(w ? Math.max(NS_PANEL_MIN_WIDTH, Math.round(w)) : undefined)
             setQuery('')
             void refetch()
           }
         }}
         trigger={['click']}
-        placement="bottomRight"
+        // Left edges line up: a list wider than a squeezed button grows to the right, under the
+        // search field, instead of hanging off the button's left side.
+        placement="bottomLeft"
         autoAdjustOverflow
         rootClassName="ml-ns-dropdown"
         getPopupContainer={(trigger) => {

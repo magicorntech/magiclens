@@ -22,6 +22,8 @@ import {
 import { normalizeAppLocale, type AppLocale } from '@shared/types/locale'
 import {
   normalizeNodesDashboardPrefs,
+  NODES_DASHBOARD_SPAN_LIMITS,
+  NODES_DASHBOARD_SPANS,
   type NodesDashboardPrefs,
   type NodesDashboardSectionId
 } from '@shared/types/nodesDashboard'
@@ -192,6 +194,8 @@ export const useDisplaySettingsStore = create<DisplaySettingsState>()((set, get)
   },
   setNodesDashboardPrefs: async (prefs) => {
     const normalized = normalizeNodesDashboardPrefs(prefs)
+    // Show the new layout at once: a dropped widget must not jump back while the save runs.
+    set({ nodesDashboard: normalized })
     const next = await window.api.app.setDisplaySettings({ nodesDashboard: normalized })
     set(applyDisplay(next))
   },
@@ -202,8 +206,10 @@ export const useDisplaySettingsStore = create<DisplaySettingsState>()((set, get)
   },
   cycleNodesDashboardSectionWidth: async (id) => {
     const current = normalizeNodesDashboardPrefs(get().nodesDashboard)
-    const width = { ...current.width, [id]: current.width[id] === 'half' ? 'full' : 'half' } as typeof current.width
-    await get().setNodesDashboardPrefs({ ...current, width })
+    const { min, max } = NODES_DASHBOARD_SPAN_LIMITS[id]
+    const steps = NODES_DASHBOARD_SPANS.filter((s) => s >= min && s <= max)
+    const next = steps[(steps.indexOf(current.span[id]) + 1) % steps.length] ?? max
+    await get().setNodesDashboardPrefs({ ...current, span: { ...current.span, [id]: next } })
   },
   reorderNodesDashboardSections: async (fromId, toId) => {
     const current = normalizeNodesDashboardPrefs(get().nodesDashboard)

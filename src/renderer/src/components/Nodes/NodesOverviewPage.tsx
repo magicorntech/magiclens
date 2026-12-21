@@ -2,33 +2,29 @@ import type { ColumnsType, TableProps } from 'antd/es/table'
 import type { ReactNode } from 'react'
 import type { ResourceListItem } from '@shared/types/resource'
 import type { NodeMetricsResponse } from '@shared/types/metrics'
-import type { NodesDashboardSectionId } from '@shared/types/nodesDashboard'
+import {
+  NODES_DASHBOARD_SPAN_LIMITS,
+  NODES_DASHBOARD_SPANS,
+  clampNodesDashboardSpan,
+  defaultNodesDashboardPrefs,
+  type NodesDashboardSectionId
+} from '@shared/types/nodesDashboard'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Tooltip } from 'antd'
 import { DEFAULT_TABLE_PAGE_SIZE } from '../../utils/tablePagination'
 import { estimateTableTotalHeight } from '../../utils/tableLayout'
 import { useClusterMetrics } from '../../queries/useClusterMetrics'
 import { useResourceList } from '../../queries/useResourceList'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { useClusterStore } from '../../stores/clusterStore'
-import { NodesHealthBanner } from './NodesHealthBanner'
-import { NodesResourceGrid } from './NodesResourceGrid'
-import { NodesFleetCharts } from './NodesFleetCharts'
-import { NodesQuickInsights, NodesTopConsumers } from './NodesQuickInsights'
-import { NodesEventsStrip } from './NodesEventsStrip'
-import {
-  NodesCapacityHeadroomBody,
-  NodesRolesBody,
-  NodesRolesChip,
-  NodesVersionSkewBody,
-  NodesVersionSkewChip
-} from './NodesFleetWidgets'
+import { NodesCapacityHeadroomBody } from './NodesFleetWidgets'
 import { ResizableTable } from '../../utils/ResizableTable'
 import { EmptyState } from '../ResourceTable/EmptyErrorStates'
-import { DetailOverview, DetailSection } from '../Detail/detailPrimitives'
-import { OverviewGrid, OverviewPage, OverviewStat } from '../Overview/OverviewPage'
+import { ClusterEventsPanel } from '../ResourceTable/ClusterEventsPanel'
+import { OverviewPage } from '../Overview/OverviewPage'
 import { Icon } from '../ui/Icon'
-import { ChevronDown, ChevronRight, Minus, Plus } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import {
   aggregatePodStatsByNode,
   buildQuickInsights,
@@ -37,6 +33,22 @@ import {
   topPodNodes,
   topRestartNodes
 } from './nodesOverviewUtils'
+import { DashboardView } from '../Dashboard/DashboardView'
+import { Widget, type WidgetShell } from '../Dashboard/Widget'
+import { useNodeUsage } from './dashboard/useNodeFleet'
+import {
+  CapacityWidget,
+  FleetHealthWidget,
+  FleetShareWidget,
+  NodeMapWidget,
+  PodStatusWidget,
+  QuickInsightsWidget,
+  TopConsumersWidget,
+  UsageHistoryWidget,
+  UtilizationWidget,
+  WorkloadCountsWidget
+} from './dashboard/NodesWidgets'
+import './dashboard/nodesDashboard.css'
 
 interface NodesOverviewPageProps {
   clusterId: string
@@ -56,13 +68,6 @@ interface NodesOverviewPageProps {
   columnPicker?: ReactNode
   tablePageSize?: number
 }
-
-const HOTSPOTS_HEIGHT_KEY = 'ml-nodes-hotspots-height'
-const HOTSPOTS_OPEN_KEY = 'ml-nodes-hotspots-open'
-const HOTSPOTS_MIN_HEIGHT = 140
-const HOTSPOTS_MAX_HEIGHT = 640
-const HOTSPOTS_DEFAULT_HEIGHT = 240
-const HOTSPOTS_STEP = 48
 
 const TABLE_HEIGHT_KEY = 'ml-nodes-table-height'
 const TABLE_HEIGHT_CUSTOMIZED_KEY = 'ml-nodes-table-height-custom-v2'
@@ -169,18 +174,12 @@ function useResizableHeight(config: ResizableHeightConfig) {
   return { height, updateHeight, startResize, isCustomized }
 }
 
-function readHotspotsOpen(): boolean {
-  try {
-    const raw = localStorage.getItem(HOTSPOTS_OPEN_KEY)
-    return raw !== '0'
-  } catch {
-    return true
-  }
-}
 
 /**
- * Cleaner Nodes page: compact health + usage strip on top, table as the main
- * surface, optional hotspots, events below. No nested splitter dashboard.
+ * The Nodes page as a dashboard of widgets the user arranges: drag a widget's handle to move
+ * it, drag its right edge (or use its menu) to resize it, hide it from the menu and bring it
+ * back from "Add widget". Order, widths and visibility persist in display settings and are the
+ * same ones Settings → Display → Nodes page layout edits.
  */
 export function NodesOverviewPage({
   clusterId,
@@ -201,16 +200,10 @@ export function NodesOverviewPage({
   tablePageSize = DEFAULT_TABLE_PAGE_SIZE
 }: NodesOverviewPageProps): React.JSX.Element {
   const { t } = useTranslation()
-  const dashboardPrefs = useDisplaySettingsStore((s) => s.nodesDashboard)
+  const prefs = useDisplaySettingsStore((s) => s.nodesDashboard)
+  const setPrefs = useDisplaySettingsStore((s) => s.setNodesDashboardPrefs)
   const navigateToResource = useClusterStore((s) => s.navigateToResource)
   const openResourceKind = useClusterStore((s) => s.openResourceKind)
-  const [hotspotsOpen, setHotspotsOpen] = useState(readHotspotsOpen)
-  const hotspotsResize = useResizableHeight({
-    storageKey: HOTSPOTS_HEIGHT_KEY,
-    min: HOTSPOTS_MIN_HEIGHT,
-    max: HOTSPOTS_MAX_HEIGHT,
-    defaultHeight: HOTSPOTS_DEFAULT_HEIGHT
-  })
   const tablePanelRef = useRef<HTMLDivElement>(null)
   const tableResize = useResizableHeight({
     storageKey: TABLE_HEIGHT_KEY,
@@ -220,17 +213,6 @@ export function NodesOverviewPage({
     defaultHeight: TABLE_DEFAULT_HEIGHT
   })
 
-  function toggleHotspotsOpen(): void {
-    setHotspotsOpen((open) => {
-      const next = !open
-      try {
-        localStorage.setItem(HOTSPOTS_OPEN_KEY, next ? '1' : '0')
-      } catch {
-        // ignore
-      }
-      return next
-    })
-  }
   const { data: clusterMetrics, isLoading: metricsLoading } = useClusterMetrics(clusterId, isActive)
   const { data: podsData } = useResourceList(clusterId, 'ALL', 'Pods', isActive)
   // Moved here from the removed Cluster Overview page — same cluster-wide counts.
@@ -249,8 +231,7 @@ export function NodesOverviewPage({
     [podsData]
   )
 
-  const showTable = dashboardPrefs.visible.table
-
+  const showTable = prefs.visible.table
   const tableFluid = showTable && !tableResize.isCustomized
 
   function measureTableHeight(): number {
@@ -277,31 +258,30 @@ export function NodesOverviewPage({
     return aggregatePodStatsByNode(podsData.items)
   }, [podsData])
 
-  const insights = useMemo(
-    () => (nodeMetrics?.nodes ? buildQuickInsights(filtered, nodeMetrics.nodes, podStats) : []),
-    [nodeMetrics, filtered, podStats]
-  )
+  const metrics = useMemo(() => nodeMetrics?.nodes ?? [], [nodeMetrics])
+  const { rows: usage } = useNodeUsage(clusterId, isActive, filtered, metrics, podStats)
+
+  const insights = useMemo(() => buildQuickInsights(filtered, metrics, podStats), [metrics, filtered, podStats])
 
   const topConsumers = useMemo(
     () => ({
-      cpu: topCpuNodes(nodeMetrics?.nodes ?? []),
-      memory: topMemoryNodes(nodeMetrics?.nodes ?? []),
-      pods: topPodNodes(podStats),
-      restarts: topRestartNodes(podStats)
+      cpu: topCpuNodes(metrics, 5),
+      memory: topMemoryNodes(metrics, 5),
+      pods: topPodNodes(podStats, 5),
+      restarts: topRestartNodes(podStats, 5)
     }),
-    [nodeMetrics, podStats]
+    [metrics, podStats]
   )
 
-  function handleNavigateToNode(nodeName: string): void {
-    navigateToResource(clusterId, { kind: 'Nodes', namespace: '', name: nodeName })
-    const match = filtered.find((n) => n.name === nodeName)
-    if (match) onSelectItem(match)
-  }
-
-  const startHotspotsResize = useCallback(
-    (e: React.MouseEvent) => hotspotsResize.startResize(e, hotspotsResize.height),
-    [hotspotsResize]
+  const handleNavigateToNode = useCallback(
+    (nodeName: string): void => {
+      navigateToResource(clusterId, { kind: 'Nodes', namespace: '', name: nodeName })
+      const match = filtered.find((n) => n.name === nodeName)
+      if (match) onSelectItem(match)
+    },
+    [clusterId, filtered, navigateToResource, onSelectItem]
   )
+  const openPods = useCallback(() => openResourceKind(clusterId, 'Pods'), [clusterId, openResourceKind])
 
   const startTableResize = useCallback(
     (e: React.MouseEvent) => {
@@ -312,343 +292,231 @@ export function NodesOverviewPage({
     [tableResize]
   )
 
-  // Same shell every overview page's collapsible-ish sections use: title on the left,
-  // small controls on the right, via DetailSection's `extra` slot.
-  const hotspotsExtra = (
-    <div className="ml-nodes-page__panel-controls">
-      <span className="ml-nodes-page__hotspots-meta">
-        {insights.length > 0
-          ? t('nodesOverview.hotspotsCount', { count: insights.length })
-          : t('nodesOverview.topConsumers')}
-      </span>
-      {hotspotsOpen ? (
-        <>
-          <button
-            type="button"
-            className="ml-nodes-page__panel-size-btn"
-            aria-label={t('nodesOverview.shrinkHotspots')}
-            onClick={() => hotspotsResize.updateHeight(hotspotsResize.height - HOTSPOTS_STEP)}
-          >
-            <Icon icon={Minus} variant="micro" />
-          </button>
-          <button
-            type="button"
-            className="ml-nodes-page__panel-size-btn"
-            aria-label={t('nodesOverview.growHotspots')}
-            onClick={() => hotspotsResize.updateHeight(hotspotsResize.height + HOTSPOTS_STEP)}
-          >
-            <Icon icon={Plus} variant="micro" />
-          </button>
-        </>
-      ) : null}
-      <button
-        type="button"
-        className="ml-nodes-page__panel-size-btn"
-        onClick={toggleHotspotsOpen}
-        aria-expanded={hotspotsOpen}
-        aria-label={hotspotsOpen ? t('nodesOverview.hotspots') : t('nodesOverview.hotspots')}
-      >
-        <Icon icon={hotspotsOpen ? ChevronDown : ChevronRight} variant="micro" />
-      </button>
-    </div>
-  )
+  const versionKey = useCallback((n: ResourceListItem) => n.columns.version || t('nodesOverview.charts.unknown'), [t])
+  const roleKey = useCallback((n: ResourceListItem) => n.columns.roles || t('nodesOverview.widgets.noRole'), [t])
+  const versionCount = useMemo(() => new Set(filtered.map(versionKey)).size, [filtered, versionKey])
+  const notReadyCount = filtered.filter((n) => n.statusText !== 'Ready').length
 
-  const hotspotsPanel = (
-    <DetailSection title={t('nodesOverview.hotspots')} extra={hotspotsExtra}>
-      {hotspotsOpen ? (
-        <div className="ml-nodes-page__hotspots-panel" style={{ height: hotspotsResize.height }}>
-          <div className="ml-nodes-page__hotspots-body">
-            {dashboardPrefs.visible.quickInsights ? (
-              <NodesQuickInsights insights={insights} onNavigateToNode={handleNavigateToNode} />
-            ) : null}
-            {dashboardPrefs.visible.topConsumers ? (
-              <NodesTopConsumers {...topConsumers} onNavigateToNode={handleNavigateToNode} />
-            ) : null}
-          </div>
-          <div
-            className="ml-nodes-page__panel-resize"
-            role="separator"
-            aria-orientation="horizontal"
-            aria-label={t('nodesOverview.resizeHotspots')}
-            onMouseDown={startHotspotsResize}
-          >
-            <span className="ml-nodes-page__panel-resize-grip" aria-hidden />
-          </div>
-        </div>
-      ) : null}
-    </DetailSection>
-  )
+  const resizeWidget = (id: NodesDashboardSectionId, span: number): void => {
+    void setPrefs({ ...prefs, span: { ...prefs.span, [id]: clampNodesDashboardSpan(id, span) } })
+  }
+  const hideWidget = (id: NodesDashboardSectionId): void => {
+    void setPrefs({ ...prefs, visible: { ...prefs.visible, [id]: false } })
+  }
+  const showWidget = (id: NodesDashboardSectionId): void => {
+    // A widget brought back lands at the top, where the user is looking, not at its old slot.
+    const order = [id, ...prefs.order.filter((x) => x !== id)]
+    void setPrefs({ ...prefs, order, visible: { ...prefs.visible, [id]: true } })
+  }
+  const resetLayout = (): void => {
+    void setPrefs({ ...defaultNodesDashboardPrefs, layoutVersion: defaultNodesDashboardPrefs.layoutVersion })
+  }
 
-  const tableExtra = (
-    <div className="ml-nodes-page__panel-controls">
-      <span className="ml-nodes-page__count">
-        {t('nodesOverview.tableCount', { count: filtered.length })}
-      </span>
-      <button
-        type="button"
-        className="ml-nodes-page__panel-size-btn"
-        aria-label={t('nodesOverview.shrinkTable')}
-        onClick={() => adjustTableHeight(-TABLE_STEP)}
-      >
-        <Icon icon={Minus} variant="micro" />
-      </button>
-      <button
-        type="button"
-        className="ml-nodes-page__panel-size-btn"
-        aria-label={t('nodesOverview.growTable')}
-        onClick={() => adjustTableHeight(TABLE_STEP)}
-      >
-        <Icon icon={Plus} variant="micro" />
-      </button>
-      {columnPicker ?? null}
-    </div>
-  )
+  const metricsPending = metricsLoading || !clusterMetrics
+  const skeleton = (height: number): ReactNode => <div className="ml-skeleton-row" style={{ height }} />
 
-  const tableSection = (
-    <DetailSection title={t('nodesOverview.tableTitle')} extra={tableExtra}>
-      <div
-        ref={tablePanelRef}
-        className={`ml-nodes-page__table-panel${tableFluid ? ' ml-nodes-page__table-panel--fluid' : ''}`}
-        style={tableFluid ? undefined : { height: tableResize.height }}
-      >
-        <div className="ml-nodes-page__table-body">
-          {!tableLoading && filtered.length === 0 ? (
-            <EmptyState
-              title={t('nodesOverview.emptyTitle')}
-              description={t('nodesOverview.emptyHint')}
-              variant="default"
-            />
-          ) : (
-            <ResizableTable
-              tableKey={tableKey}
-              layoutEpoch={tableLayoutEpoch}
-              loading={tableLoading}
-              rowKey="id"
-              columns={visibleColumns}
-              dataSource={filtered}
-              pagination={paginationProps(filtered.length)}
-              size="small"
-              className="ml-nodes-table"
-              fitPageSize
-              virtualScroll={filtered.length > 100}
-              onChange={onTableChange}
-              rowSelection={{
-                selectedRowKeys,
-                onChange: (keys) => onSelectRowKeys(keys as string[])
-              }}
-              onRow={(record) => ({
-                onClick: () => onSelectItem(record)
-              })}
-              rowClassName={(record) =>
-                selectedItem?.id === record.id ? 'ml-nodes-table-row--selected' : ''
-              }
-            />
-          )}
-        </div>
-        <div
-          className="ml-nodes-page__panel-resize"
-          role="separator"
-          aria-orientation="horizontal"
-          aria-label={t('nodesOverview.resizeTable')}
-          onMouseDown={startTableResize}
-        >
-          <span className="ml-nodes-page__panel-resize-grip" aria-hidden />
-        </div>
-      </div>
-    </DetailSection>
-  )
-
-  // Quick Insights and Top Consumers share one collapsible hotspots panel; whichever the
-  // user ordered first renders it so it isn't drawn twice.
-  const hotspotsOwner = dashboardPrefs.order.find(
-    (id) => (id === 'quickInsights' || id === 'topConsumers') && dashboardPrefs.visible[id]
-  )
-
-  /**
-   * Sections render in the user's configured `order` (this previously ignored the setting
-   * and rendered a hardcoded sequence) at their configured `width`. Every section but
-   * `health` renders inside the same `DetailSection` card the Workloads/Config/Network
-   * overview pages use, so Nodes reads as the same system rather than its own bespoke page.
-   * `health` stays bare — a slim inline banner, not a card, by design.
-   * `summary`/`resources` carry content that used to live on the now-removed Cluster
-   * Overview virtual page.
-   */
-  function renderSection(id: NodesDashboardSectionId): { body: ReactNode; bare?: boolean } {
+  function renderWidget(id: NodesDashboardSectionId, shell: WidgetShell): ReactNode {
     switch (id) {
-      case 'summary':
-        return {
-          body: (
-            <OverviewGrid>
-              <OverviewStat
-                label={t('clusterOverview.namespaces')}
-                value={nsCount}
-                onClick={() => openResourceKind(clusterId, 'Namespaces')}
-              />
-              <OverviewStat
-                label={t('clusterOverview.deployments')}
-                value={deployCount}
-                onClick={() => openResourceKind(clusterId, 'Deployments')}
-              />
-              <OverviewStat
-                label={t('clusterOverview.services')}
-                value={svcCount}
-                onClick={() => openResourceKind(clusterId, 'Services')}
-              />
-              <OverviewStat
-                label={t('clusterOverview.problemPods')}
-                value={warningPods.length}
-                tone={warningPods.length > 0 ? 'warn' : 'ok'}
-                onClick={() => {
-                  const first = warningPods[0]
-                  if (first) {
-                    navigateToResource(clusterId, {
-                      kind: 'Pods',
-                      namespace: first.namespace,
-                      name: first.name
-                    })
-                  } else {
-                    openResourceKind(clusterId, 'Pods')
-                  }
-                }}
-              />
-            </OverviewGrid>
-          )
-        }
       case 'health':
-        return {
-          bare: true,
-          body:
-            metricsLoading || !clusterMetrics ? (
-              <div className="ml-skeleton-row" style={{ height: 44 }} />
-            ) : (
-              <NodesHealthBanner data={clusterMetrics} />
-            )
-        }
-      case 'resources':
-        return {
-          body: (
-            <DetailSection title={t('clusterOverview.resources')}>
-              {metricsLoading || !clusterMetrics ? (
-                <div className="ml-skeleton-row" style={{ height: 72 }} />
-              ) : (
-                <>
-                  <NodesResourceGrid clusterId={clusterId} data={clusterMetrics} isActive={isActive} />
-                  <NodesFleetCharts
-                    clusterId={clusterId}
-                    isActive={isActive}
-                    nodes={filtered}
-                    metrics={nodeMetrics?.nodes ?? []}
-                    summary={clusterMetrics}
-                  />
-                </>
-              )}
-            </DetailSection>
-          )
-        }
-      case 'quickInsights':
-      case 'topConsumers':
-        return { body: hotspotsOwner === id ? hotspotsPanel : null }
-      case 'versions':
-        return {
-          body: (
-            <DetailSection
-              title={t('settings.nodesSections.versions')}
-              extra={<NodesVersionSkewChip nodes={filtered} />}
-            >
-              <NodesVersionSkewBody nodes={filtered} onNavigateToNode={handleNavigateToNode} />
-            </DetailSection>
-          )
-        }
-      case 'roles':
-        return {
-          body: (
-            <DetailSection
-              title={t('settings.nodesSections.roles')}
-              extra={<NodesRolesChip nodes={filtered} />}
-            >
-              <NodesRolesBody nodes={filtered} onNavigateToNode={handleNavigateToNode} />
-            </DetailSection>
-          )
-        }
-      case 'capacity':
-        return {
-          body: (
-            <DetailSection title={t('settings.nodesSections.capacity')}>
-              {metricsLoading || !clusterMetrics ? (
-                <div className="ml-skeleton-row" style={{ height: 72 }} />
-              ) : (
-                <NodesCapacityHeadroomBody data={clusterMetrics} />
-              )}
-            </DetailSection>
-          )
-        }
-      case 'events':
-        return {
-          body: (
-            <DetailSection title={t('clusterOverview.recentEvents')}>
-              <NodesEventsStrip clusterId={clusterId} isActive={isActive} />
-            </DetailSection>
-          )
-        }
-      case 'table':
-        return { body: tableSection }
-      default:
-        return { body: null }
-    }
-  }
-
-  const visibleSections = dashboardPrefs.order.filter((id) => dashboardPrefs.visible[id])
-
-  if (visibleSections.length === 0) {
-    return (
-      <EmptyState
-        title={t('nodesOverview.hiddenTitle')}
-        description={t('nodesOverview.hiddenHint')}
-      />
-    )
-  }
-
-  // Pair up adjacent `half`-width sections into one flex row each (an odd one out just
-  // renders alone at half width); `full` sections — and the table, which owns its own
-  // height/scroll behaviour — always get their own row.
-  const rows: ReactNode[] = []
-  let pendingHalf: ReactNode | null = null
-  function flushHalf(): void {
-    if (pendingHalf) {
-      rows.push(
-        <div key={`row-${rows.length}`} className="ml-nodes-overview-row">
-          {pendingHalf}
-        </div>
-      )
-      pendingHalf = null
-    }
-  }
-  for (const id of visibleSections) {
-    const { body, bare } = renderSection(id)
-    if (!body) continue
-    const width = id === 'table' ? 'full' : dashboardPrefs.width[id]
-    if (width === 'half' && !bare) {
-      if (pendingHalf) {
-        rows.push(
-          <div key={`row-${rows.length}`} className="ml-nodes-overview-row">
-            {pendingHalf}
-            <div className="ml-nodes-overview-row__cell">{body}</div>
-          </div>
+        return metricsPending ? (
+          <Widget {...shell}>{skeleton(96)}</Widget>
+        ) : (
+          <FleetHealthWidget
+            shell={shell}
+            summary={clusterMetrics}
+            rows={usage}
+            onOpenNode={handleNavigateToNode}
+            onOpenPods={openPods}
+          />
         )
-        pendingHalf = null
-      } else {
-        pendingHalf = <div className="ml-nodes-overview-row__cell">{body}</div>
-      }
-      continue
+      case 'resources':
+        return metricsPending ? <Widget {...shell}>{skeleton(150)}</Widget> : <CapacityWidget shell={shell} summary={clusterMetrics} />
+      case 'nodeMap':
+        return <NodeMapWidget shell={shell} rows={usage} onOpenNode={handleNavigateToNode} />
+      case 'history':
+        return (
+          <UsageHistoryWidget
+            shell={shell}
+            clusterId={clusterId}
+            isActive={isActive}
+            rows={usage}
+            onOpenNode={handleNavigateToNode}
+          />
+        )
+      case 'utilization':
+        return <UtilizationWidget shell={shell} rows={usage} onOpenNode={handleNavigateToNode} />
+      case 'podStatus':
+        return metricsPending ? (
+          <Widget {...shell}>{skeleton(150)}</Widget>
+        ) : (
+          <PodStatusWidget shell={shell} summary={clusterMetrics} onOpenPods={openPods} />
+        )
+      case 'topConsumers':
+        return <TopConsumersWidget shell={shell} lists={topConsumers} onOpenNode={handleNavigateToNode} />
+      case 'quickInsights':
+        return <QuickInsightsWidget shell={shell} insights={insights} onOpenNode={handleNavigateToNode} />
+      case 'versions':
+        return (
+          <FleetShareWidget
+            shell={shell}
+            nodes={filtered}
+            keyOf={versionKey}
+            chip={
+              versionCount > 1
+                ? { label: t('nodesOverview.widgets.versionsSkew', { count: versionCount }), tone: 'warn' }
+                : { label: t('nodesOverview.widgets.versionsUniform'), tone: 'good' }
+            }
+            onOpenNode={handleNavigateToNode}
+          />
+        )
+      case 'roles':
+        return (
+          <FleetShareWidget
+            shell={shell}
+            nodes={filtered}
+            keyOf={roleKey}
+            chip={
+              notReadyCount > 0
+                ? { label: t('nodesOverview.health.notReady', { count: notReadyCount }), tone: 'bad' }
+                : { label: t('nodesOverview.health.ready', { count: filtered.length }), tone: 'good' }
+            }
+            onOpenNode={handleNavigateToNode}
+          />
+        )
+      case 'summary':
+        return (
+          <WorkloadCountsWidget
+            shell={shell}
+            items={[
+              { key: 'ns', label: t('clusterOverview.namespaces'), value: nsCount, onClick: () => openResourceKind(clusterId, 'Namespaces') },
+              { key: 'deploy', label: t('clusterOverview.deployments'), value: deployCount, onClick: () => openResourceKind(clusterId, 'Deployments') },
+              { key: 'svc', label: t('clusterOverview.services'), value: svcCount, onClick: () => openResourceKind(clusterId, 'Services') },
+              {
+                key: 'problems',
+                label: t('clusterOverview.problemPods'),
+                value: warningPods.length,
+                tone: warningPods.length > 0 ? 'warn' : undefined,
+                onClick: () => {
+                  const first = warningPods[0]
+                  if (first) navigateToResource(clusterId, { kind: 'Pods', namespace: first.namespace, name: first.name })
+                  else openPods()
+                }
+              }
+            ]}
+          />
+        )
+      case 'capacity':
+        return (
+          <Widget {...shell}>{metricsPending ? skeleton(72) : <NodesCapacityHeadroomBody data={clusterMetrics} />}</Widget>
+        )
+      case 'events':
+        return (
+          <Widget {...shell} flush className="ml-widget--events">
+            <ClusterEventsPanel clusterId={clusterId} isActive={isActive} compact embedded />
+          </Widget>
+        )
+      case 'table':
+        return (
+          <Widget
+            {...shell}
+            flush
+            className="ml-widget--table"
+            stat={t('nodesOverview.tableCount', { count: filtered.length })}
+            extra={
+              <span className="ml-widget__inline-tools">
+                <Tooltip title={t('nodesOverview.shrinkTable')}>
+                  <button type="button" className="ml-widget__tool" aria-label={t('nodesOverview.shrinkTable')} onClick={() => adjustTableHeight(-TABLE_STEP)}>
+                    <Icon icon={Minus} variant="micro" />
+                  </button>
+                </Tooltip>
+                <Tooltip title={t('nodesOverview.growTable')}>
+                  <button type="button" className="ml-widget__tool" aria-label={t('nodesOverview.growTable')} onClick={() => adjustTableHeight(TABLE_STEP)}>
+                    <Icon icon={Plus} variant="micro" />
+                  </button>
+                </Tooltip>
+                {columnPicker ?? null}
+              </span>
+            }
+          >
+            <div
+              ref={tablePanelRef}
+              className={`ml-nodes-page__table-panel${tableFluid ? ' ml-nodes-page__table-panel--fluid' : ''}`}
+              style={tableFluid ? undefined : { height: tableResize.height }}
+            >
+              <div className="ml-nodes-page__table-body">
+                {!tableLoading && filtered.length === 0 ? (
+                  <EmptyState title={t('nodesOverview.emptyTitle')} description={t('nodesOverview.emptyHint')} variant="default" />
+                ) : (
+                  <ResizableTable
+                    tableKey={tableKey}
+                    layoutEpoch={tableLayoutEpoch}
+                    loading={tableLoading}
+                    rowKey="id"
+                    columns={visibleColumns}
+                    dataSource={filtered}
+                    pagination={paginationProps(filtered.length)}
+                    size="small"
+                    className="ml-nodes-table"
+                    fitPageSize
+                    virtualScroll={filtered.length > 100}
+                    onChange={onTableChange}
+                    rowSelection={{
+                      selectedRowKeys,
+                      onChange: (keys) => onSelectRowKeys(keys as string[])
+                    }}
+                    onRow={(record) => ({ onClick: () => onSelectItem(record) })}
+                    rowClassName={(record) => (selectedItem?.id === record.id ? 'ml-nodes-table-row--selected' : '')}
+                  />
+                )}
+              </div>
+              <div
+                className="ml-nodes-page__panel-resize"
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label={t('nodesOverview.resizeTable')}
+                onMouseDown={startTableResize}
+              >
+                <span className="ml-nodes-page__panel-resize-grip" aria-hidden />
+              </div>
+            </div>
+          </Widget>
+        )
+      default:
+        return null
     }
-    flushHalf()
-    rows.push(<div key={id}>{body}</div>)
   }
-  flushHalf()
+
+  const visibleIds = prefs.order.filter((id) => prefs.visible[id])
+  const hiddenIds = prefs.order.filter((id) => !prefs.visible[id])
+  const titleOf = (id: NodesDashboardSectionId): string => t(`settings.nodesSections.${id}`)
+
+  const isDefaultLayout =
+    prefs.order.join('|') === defaultNodesDashboardPrefs.order.join('|') &&
+    (Object.keys(prefs.span) as NodesDashboardSectionId[]).every((id) => prefs.span[id] === defaultNodesDashboardPrefs.span[id]) &&
+    (Object.keys(prefs.visible) as NodesDashboardSectionId[]).every((id) => prefs.visible[id] === defaultNodesDashboardPrefs.visible[id])
 
   return (
     <OverviewPage>
-      <DetailOverview>{rows}</DetailOverview>
+      <DashboardView
+        widgets={visibleIds.map((id) => ({
+          id,
+          title: titleOf(id),
+          span: prefs.span[id],
+          min: NODES_DASHBOARD_SPAN_LIMITS[id].min,
+          max: NODES_DASHBOARD_SPAN_LIMITS[id].max,
+          render: (shell) => renderWidget(id, shell)
+        }))}
+        hidden={hiddenIds.map((id) => ({ id, title: titleOf(id) }))}
+        isDefault={isDefaultLayout}
+        onReorder={(ids) => {
+          const visible = ids as NodesDashboardSectionId[]
+          void setPrefs({ ...prefs, order: [...visible, ...prefs.order.filter((id) => !visible.includes(id))] })
+        }}
+        onResize={(id, span) => resizeWidget(id as NodesDashboardSectionId, span)}
+        onHide={(id) => hideWidget(id as NodesDashboardSectionId)}
+        onShow={(id) => showWidget(id as NodesDashboardSectionId)}
+        onReset={resetLayout}
+      />
     </OverviewPage>
   )
 }

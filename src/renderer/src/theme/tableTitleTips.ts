@@ -3,6 +3,9 @@
  * which the OS draws in its own grey box. This swaps that for a tooltip in the app's theme: on
  * hover the `title` is parked in `data-ml-title` (so the native one never shows) and put back on
  * leave. A title that only repeats the element's own text is shown only when that text is cut off.
+ * Titles on the element's ancestors are parked too: antd puts one on an ellipsis cell and the app
+ * one on the text inside it, and with only the inner one parked the browser fell back to the
+ * cell's, so its grey box showed next to the themed one.
  * One delegated listener for the whole document; no React tree per cell.
  */
 
@@ -13,6 +16,8 @@ const EDGE = 8
 
 let tip: HTMLDivElement | null = null
 let current: HTMLElement | null = null
+/** Every element whose `title` is parked while `current` is hovered: it and its ancestors. */
+let parked: HTMLElement[] = []
 let timer = 0
 
 function tipEl(): HTMLDivElement {
@@ -50,10 +55,22 @@ function place(el: HTMLElement): void {
   t.dataset.side = above ? 'top' : 'bottom'
 }
 
+function park(el: HTMLElement): void {
+  for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
+    if (!node.hasAttribute('title')) continue
+    node.setAttribute('data-ml-title', node.getAttribute('title') ?? '')
+    node.removeAttribute('title')
+    parked.push(node)
+  }
+}
+
 function release(el: HTMLElement): void {
-  const parked = el.getAttribute('data-ml-title')
-  if (parked != null && !el.hasAttribute('title')) el.setAttribute('title', parked)
-  el.removeAttribute('data-ml-title')
+  for (const node of parked) {
+    const text = node.getAttribute('data-ml-title')
+    if (text != null && !node.hasAttribute('title')) node.setAttribute('title', text)
+    node.removeAttribute('data-ml-title')
+  }
+  parked = []
   el.removeAttribute('aria-describedby')
 }
 
@@ -81,10 +98,7 @@ function onOver(event: PointerEvent): void {
   hide()
   if (!el || !el.closest(SCOPE)) return
   const text = el.getAttribute('title') ?? el.getAttribute('data-ml-title') ?? ''
-  if (el.hasAttribute('title')) {
-    el.setAttribute('data-ml-title', text)
-    el.removeAttribute('title')
-  }
+  park(el)
   current = el
   if (!worthShowing(el, text)) return
   timer = window.setTimeout(() => {
