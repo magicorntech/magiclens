@@ -484,6 +484,16 @@ export function ResourceWorkspace({
   // A resource just opened in its own tab. The reconcile that follows its store update must keep
   // it in front instead of bringing the selected list back over it.
   const openedResourceId = useRef<string | null>(null)
+  /** Unhooks this component from dockview; set once dockview is ready. */
+  const detachRef = useRef<(() => void) | null>(null)
+  // Declared before dockview renders, so this cleanup runs while dockview is still intact.
+  useEffect(
+    () => () => {
+      detachRef.current?.()
+      detachRef.current = null
+    },
+    []
+  )
 
   const setToolbarSlot = useCallback((groupId: string, el: HTMLElement | null) => {
     setToolbarSlots((prev) => (prev[groupId] === el ? prev : { ...prev, [groupId]: el }))
@@ -654,25 +664,40 @@ export function ResourceWorkspace({
         }
       }
       setGroupCount(dv.groups.length)
-      dv.onDidAddGroup(() => setGroupCount(dv.groups.length))
-      dv.onDidRemoveGroup(() => setGroupCount(dv.groups.length))
-      dv.onDidActivePanelChange(({ panel, origin }) => {
-        if (!panel || origin !== 'user') return
-        const target = parsePanelId(panel.id)
-        const store = useClusterStore.getState()
-        const cluster = store.clusters.find((c) => c.id === clusterId)
-        if (!cluster) return
-        if (target?.type === 'kind' && (cluster.selectedResourceKind !== target.kind || cluster.selectedVirtualPage)) {
-          store.setSelectedResourceKind(clusterId, target.kind)
-        } else if (target?.type === 'page' && cluster.selectedVirtualPage !== target.page) {
-          store.setSelectedVirtualPage(clusterId, target.page)
-        }
-      })
       let timer: number | undefined
-      dv.onDidLayoutChange(() => {
+      const save = (): void => {
+        timer = undefined
+        useWorkspaceStore.getState().saveLayout(clusterId, dv.toJSON())
+      }
+      const subscriptions = [
+        dv.onDidAddGroup(() => setGroupCount(dv.groups.length)),
+        dv.onDidRemoveGroup(() => setGroupCount(dv.groups.length)),
+        dv.onDidActivePanelChange(({ panel, origin }) => {
+          if (!panel || origin !== 'user') return
+          const target = parsePanelId(panel.id)
+          const store = useClusterStore.getState()
+          const cluster = store.clusters.find((c) => c.id === clusterId)
+          if (!cluster) return
+          if (target?.type === 'kind' && (cluster.selectedResourceKind !== target.kind || cluster.selectedVirtualPage)) {
+            store.setSelectedResourceKind(clusterId, target.kind)
+          } else if (target?.type === 'page' && cluster.selectedVirtualPage !== target.page) {
+            store.setSelectedVirtualPage(clusterId, target.page)
+          }
+        }),
+        dv.onDidLayoutChange(() => {
+          window.clearTimeout(timer)
+          timer = window.setTimeout(save, SAVE_DELAY_MS)
+        })
+      ]
+      // Unmounting tears dockview down, which fires its own layout and group events: unhook first,
+      // so nothing reaches this component or the saved layout afterwards. Save now, while the
+      // layout is intact: dockview reports a change a tick later, so a split made just before
+      // could still be on its way.
+      detachRef.current = () => {
+        for (const sub of subscriptions) sub.dispose()
         window.clearTimeout(timer)
-        timer = window.setTimeout(() => useWorkspaceStore.getState().saveLayout(clusterId, dv.toJSON()), SAVE_DELAY_MS)
-      })
+        save()
+      }
       setApi(dv)
     },
     [clusterId]

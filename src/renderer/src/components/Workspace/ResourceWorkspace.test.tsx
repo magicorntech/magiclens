@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { message } from 'antd'
 import { useContext } from 'react'
 import i18n from '../../i18n'
 import { useClusterStore } from '../../stores/clusterStore'
@@ -182,6 +183,9 @@ describe('Cluster tab workspace', () => {
     })
     key({ key: 'w', altKey: true })
     expect(cluster().openResourceKinds).toContain('Pods')
+    // The refusal shows a toast in antd's own root, which closes itself 3 s later: close it now,
+    // or that close can run after the test environment is gone and fail the whole run.
+    act(() => message.destroy())
   })
 
   it('opens a resource in its own tab once, whatever opens it', () => {
@@ -223,6 +227,19 @@ describe('Cluster tab workspace', () => {
     expect(document.querySelectorAll('.dv-groupview')).toHaveLength(2)
     expect(tabLabels().sort()).toEqual(['Deployments', 'Pods', 'Topology'])
     expect([...cluster().openResourceKinds].sort()).toEqual(['Deployments', 'Pods'])
+  })
+
+  it('saves a pending layout on unmount and nothing after it', async () => {
+    const view = render(<Harness />)
+    key({ key: '\\', altKey: true })
+    view.unmount()
+    const saved = useWorkspaceStore.getState().get(ID).layout as { grid?: unknown } | undefined
+    expect(JSON.stringify(saved?.grid)).toContain('kind:Deployments')
+    expect(JSON.stringify(saved)).toContain('kind:Pods')
+    // Tearing dockview down must not schedule another save over the one just made.
+    const before = useWorkspaceStore.getState().get(ID).layout
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 600)))
+    expect(useWorkspaceStore.getState().get(ID).layout).toBe(before)
   })
 
   it('saves only the layout, after a short pause', async () => {
