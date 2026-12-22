@@ -9,13 +9,13 @@ import type {
   SparksPaperStyle,
   SparksPaperWidth,
   SparksPaperZoom,
-  SparksSurfaceMode,
-  SparksThemeId
+  SparksSurfaceMode
 } from '@shared/types/sparks'
 import { setupMonaco } from '../Editor/setupMonaco'
-import { useResolvedDarkMode } from '../../stores/useResolvedDarkMode'
+import { useThemeTokens } from '../../stores/useAppPalette'
+import { normalizeHex } from '../../theme/colorUtils'
+import type { ThemeTokens } from '../../theme/presets'
 import { renderWikiLinksHtml, resolveWikiTarget } from './wikiLinks'
-import { normalizeSparksThemeId } from './sparksCatalog'
 import { toSparksMediaUrl } from './sparksMedia'
 import { SparksSketchPad } from './SparksSketchPad'
 
@@ -25,7 +25,6 @@ interface MarkdownNoteEditorProps {
   body: string
   mode: NoteEditorMode
   notes: ResourceNote[]
-  themeId?: SparksThemeId
   paperStyle?: SparksPaperStyle
   paperWidth?: SparksPaperWidth
   paperZoom?: SparksPaperZoom
@@ -55,187 +54,73 @@ function rewriteLocalMedia(html: string): string {
 
 marked.setOptions({ gfm: true, breaks: true })
 
-const THEME_DEFS: Record<
-  string,
-  {
-    base: 'vs' | 'vs-dark'
-    bg: string
-    fg: string
-    accent: string
-    muted: string
-    select: string
-    widget: string
-  }
-> = {
-  defaultLight: {
-    base: 'vs',
-    bg: '#ffffff',
-    fg: '#1f2937',
-    accent: '#2563eb',
-    muted: '#6b7280',
-    select: '#2563eb22',
-    widget: '#f8fafc'
-  },
-  defaultDark: {
-    base: 'vs-dark',
-    bg: '#111827',
-    fg: '#e5e7eb',
-    accent: '#60a5fa',
-    muted: '#9ca3af',
-    select: '#60a5fa33',
-    widget: '#1f2937'
-  },
-  paper: {
-    base: 'vs',
-    bg: '#fffcf7',
-    fg: '#2a241c',
-    accent: '#9a6b3a',
-    muted: '#8a7c6a',
-    select: '#9a6b3a28',
-    widget: '#f7f2ea'
-  },
-  ink: {
-    base: 'vs-dark',
-    bg: '#161922',
-    fg: '#e8eaef',
-    accent: '#8da2ff',
-    muted: '#6f788a',
-    select: '#8da2ff33',
-    widget: '#1c2030'
-  },
-  parchment: {
-    base: 'vs',
-    bg: '#f7f0e2',
-    fg: '#3a2f22',
-    accent: '#a15c2e',
-    muted: '#8d765a',
-    select: '#a15c2e28',
-    widget: '#efe4d0'
-  },
-  mono: {
-    base: 'vs',
-    bg: '#ffffff',
-    fg: '#0f172a',
-    accent: '#334155',
-    muted: '#94a3b8',
-    select: '#33415522',
-    widget: '#f1f5f9'
-  },
-  matcha: {
-    base: 'vs',
-    bg: '#f7fbf5',
-    fg: '#1f3324',
-    accent: '#4d7c57',
-    muted: '#7a9480',
-    select: '#4d7c5728',
-    widget: '#eef5eb'
-  },
-  ocean: {
-    base: 'vs',
-    bg: '#f5fbfc',
-    fg: '#0f2f33',
-    accent: '#0f766e',
-    muted: '#6b9196',
-    select: '#0f766e28',
-    widget: '#e8f2f4'
-  },
-  forest: {
-    base: 'vs',
-    bg: '#f4f8f3',
-    fg: '#1c2e20',
-    accent: '#3f6b4a',
-    muted: '#758a78',
-    select: '#3f6b4a28',
-    widget: '#e9efe8'
-  },
-  rose: {
-    base: 'vs',
-    bg: '#fdf7f8',
-    fg: '#3a242a',
-    accent: '#a85d6c',
-    muted: '#a4848d',
-    select: '#a85d6c28',
-    widget: '#f6ecef'
-  },
-  dusk: {
-    base: 'vs-dark',
-    bg: '#1b222d',
-    fg: '#e4eaf1',
-    accent: '#7eb6c9',
-    muted: '#6f8194',
-    select: '#7eb6c933',
-    widget: '#141820'
-  },
-  nord: {
-    base: 'vs-dark',
-    bg: '#3b4252',
-    fg: '#eceff4',
-    accent: '#88c0d0',
-    muted: '#9aa5b5',
-    select: '#88c0d033',
-    widget: '#2e3440'
-  },
-  solar: {
-    base: 'vs-dark',
-    bg: '#262018',
-    fg: '#f2e8d5',
-    accent: '#d4a017',
-    muted: '#8f8168',
-    select: '#d4a01733',
-    widget: '#1c1812'
-  },
-  ember: {
-    base: 'vs-dark',
-    bg: '#221c1d',
-    fg: '#f3e9e7',
-    accent: '#e07a5f',
-    muted: '#8f7570',
-    select: '#e07a5f33',
-    widget: '#161314'
-  }
+/** Fully transparent, in the #rrggbbaa form Monaco takes. */
+const NONE = '#00000000'
+
+/** #rrggbb plus a two-digit alpha: the only color form Monaco's theme API takes. */
+function monacoColor(hex: string, alpha = 1): string {
+  const base = normalizeHex(hex)
+  if (alpha >= 1) return base
+  return `${base}${Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, '0')}`
 }
 
-function resolveThemeKey(themeId: SparksThemeId | undefined, isDark: boolean): string {
-  const id = normalizeSparksThemeId(themeId)
-  if (id === 'default') return isDark ? 'defaultDark' : 'defaultLight'
-  return id
+/**
+ * The note editor's Monaco theme, built from the theme preset on screen so the writing surface
+ * matches the sheet around it (--ml-panel-raised, --ml-text-*, --ml-accent). One theme name per
+ * preset and family; redefining it on a preset change updates the open editors in place.
+ */
+function sparksMonacoThemeName(t: ThemeTokens): string {
+  return `sparks-${t.family}-${normalizeHex(t.surface.surfaceElevated).slice(1)}-${normalizeHex(t.brand.primary).slice(1)}`
 }
 
-function ensureSparksMonacoThemes(monaco: typeof import('monaco-editor')): void {
-  for (const [name, t] of Object.entries(THEME_DEFS)) {
-    monaco.editor.defineTheme(`sparks-${name}`, {
-      base: t.base,
-      inherit: true,
-      rules: [
-        { token: 'comment', foreground: t.muted.replace('#', ''), fontStyle: 'italic' },
-        { token: 'keyword', foreground: t.accent.replace('#', '') },
-        { token: 'string', foreground: t.fg.replace('#', '') },
-        { token: 'emphasis', fontStyle: 'italic' },
-        { token: 'strong', fontStyle: 'bold' }
-      ],
-      colors: {
-        'editor.background': t.bg,
-        'editor.foreground': t.fg,
-        'editorCursor.foreground': t.accent,
-        'editor.lineHighlightBackground': '#00000000',
-        'editor.lineHighlightBorder': '#00000000',
-        'editor.selectionBackground': t.select,
-        'editor.inactiveSelectionBackground': t.select,
-        'editorWidget.background': t.widget,
-        'editorWidget.border': t.select,
-        'editorSuggestWidget.background': t.widget,
-        'editorSuggestWidget.border': t.select,
-        'editorSuggestWidget.selectedBackground': t.select,
-        'editorGutter.background': t.bg,
-        'editorLineNumber.foreground': t.muted,
-        'scrollbarSlider.background': `${t.muted}44`,
-        'scrollbarSlider.hoverBackground': `${t.muted}66`,
-        'scrollbar.shadow': '#00000000',
-        'editorOverviewRuler.border': '#00000000',
-        focusBorder: '#00000000'
-      }
-    })
-  }
+function defineSparksMonacoTheme(monaco: typeof import('monaco-editor'), t: ThemeTokens): string {
+  const name = sparksMonacoThemeName(t)
+  const bg = monacoColor(t.surface.surfaceElevated)
+  const fg = monacoColor(t.text.primary)
+  const accent = monacoColor(t.brand.primary)
+  const muted = monacoColor(t.text.muted)
+  const select = monacoColor(t.brand.primary, t.family === 'dark' ? 0.3 : 0.18)
+  const widget = monacoColor(t.surface.surface)
+  const border = monacoColor(t.border.default)
+  monaco.editor.defineTheme(name, {
+    base: t.family === 'dark' ? 'vs-dark' : 'vs',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: muted.slice(1), fontStyle: 'italic' },
+      { token: 'keyword', foreground: accent.slice(1) },
+      { token: 'string', foreground: fg.slice(1) },
+      { token: 'emphasis', fontStyle: 'italic' },
+      { token: 'strong', fontStyle: 'bold' }
+    ],
+    colors: {
+      'editor.background': bg,
+      'editor.foreground': fg,
+      'editorCursor.foreground': accent,
+      'editor.lineHighlightBackground': NONE,
+      'editor.lineHighlightBorder': NONE,
+      'editor.selectionBackground': select,
+      'editor.inactiveSelectionBackground': select,
+      'editorBracketMatch.background': NONE,
+      'editorBracketMatch.border': NONE,
+      // [[wiki links]] read as an unbalanced "]" to Monaco; never paint prose brackets as errors.
+      'editorBracketHighlight.unexpectedBracket.foreground': fg,
+      'editorWidget.background': widget,
+      'editorWidget.border': border,
+      'editorSuggestWidget.background': widget,
+      'editorSuggestWidget.border': border,
+      'editorSuggestWidget.selectedBackground': select,
+      'editorGutter.background': bg,
+      'editorLineNumber.foreground': muted,
+      'scrollbarSlider.background': monacoColor(t.text.muted, 0.27),
+      'scrollbarSlider.hoverBackground': monacoColor(t.text.muted, 0.4),
+      'scrollbar.shadow': NONE,
+      'editorOverviewRuler.border': NONE,
+      focusBorder: NONE
+    }
+  })
+  return name
 }
 
 export function MarkdownNoteEditor({
@@ -244,7 +129,6 @@ export function MarkdownNoteEditor({
   body,
   mode,
   notes,
-  themeId,
   paperStyle = 'plain',
   paperWidth = 'md',
   paperZoom = 'normal',
@@ -257,7 +141,7 @@ export function MarkdownNoteEditor({
   onOpenNote,
   onCreateMissing
 }: MarkdownNoteEditorProps): React.JSX.Element {
-  const isDark = useResolvedDarkMode()
+  const tokens = useThemeTokens()
   const [html, setHtml] = useState('')
   const [editorHeight, setEditorHeight] = useState(520)
   const notesRef = useRef(notes)
@@ -268,8 +152,7 @@ export function MarkdownNoteEditor({
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const pageMinRef = useRef(520)
 
-  const themeKey = resolveThemeKey(themeId, isDark)
-  const monacoTheme = `sparks-${themeKey}`
+  const monacoTheme = sparksMonacoThemeName(tokens)
 
   useEffect(() => {
     const map = { normal: 520, tall: 1100, long: 1800 } as const
@@ -304,10 +187,10 @@ export function MarkdownNoteEditor({
   }, [body, notes])
 
   useEffect(() => {
-    if (!monacoRef.current) return
-    ensureSparksMonacoThemes(monacoRef.current)
-    monacoRef.current.editor.setTheme(monacoTheme)
-  }, [monacoTheme])
+    const monaco = monacoRef.current
+    if (!monaco) return
+    monaco.editor.setTheme(defineSparksMonacoTheme(monaco, tokens))
+  }, [tokens])
 
   const showEditor = !readOnly && (mode === 'edit' || mode === 'live')
   const showPreview = readOnly || mode === 'preview' || mode === 'live'
@@ -353,6 +236,7 @@ export function MarkdownNoteEditor({
         occurrencesHighlight: 'off' as const,
         selectionHighlight: false,
         matchBrackets: 'never' as const,
+        bracketPairColorization: { enabled: false },
         links: false
       }) as const,
     []
@@ -361,8 +245,9 @@ export function MarkdownNoteEditor({
   const handleMount: OnMount = (ed, monaco) => {
     editorRef.current = ed
     monacoRef.current = monaco
-    ensureSparksMonacoThemes(monaco)
-    monaco.editor.setTheme(monacoTheme)
+    // The editor writes in the UI font (Inter). If Monaco measured glyphs before that font finished
+    // loading, word wrap runs past the sheet; measure again once the document fonts are in.
+    void document.fonts?.ready.then(() => monaco.editor.remeasureFonts())
 
     disposables.current.forEach((d) => d.dispose())
     disposables.current = []
@@ -496,6 +381,9 @@ export function MarkdownNoteEditor({
                   height={editorHeight}
                   language="markdown"
                   theme={monacoTheme}
+                  beforeMount={(monaco) => {
+                    defineSparksMonacoTheme(monaco, tokens)
+                  }}
                   value={body}
                   onChange={(v) => onBodyChange(v ?? '')}
                   onMount={handleMount}

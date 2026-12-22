@@ -19,10 +19,9 @@ import type {
   SparksSplitFocus,
   SparksSplitMode,
   SparksSurfaceMode,
-  SparksThemeId,
   SparksWorkspacePanel
 } from '@shared/types/sparks'
-import { normalizeSparksThemeId, DEFAULT_PLUGINS_ENABLED } from '../components/Notes/sparksCatalog'
+import { DEFAULT_PLUGINS_ENABLED } from '../components/Notes/sparksCatalog'
 import { folderPathExists, mergeFolderTree } from '../components/Notes/sparksFolderIcons'
 import { useClusterStore } from './clusterStore'
 
@@ -101,7 +100,6 @@ interface NotesStoreState {
   editorMode: NoteEditorMode
   workspacePanel: SparksWorkspacePanel
   splitMode: SparksSplitMode
-  themeId: SparksThemeId
   paperStyle: SparksPaperStyle
   paperWidth: SparksPaperWidth
   paperZoom: SparksPaperZoom
@@ -152,7 +150,6 @@ interface NotesStoreState {
   setSplitFocus: (focus: SparksSplitFocus) => void
   setSecondaryId: (id: string | null) => void
   splitNotes: (leftId: string, rightId: string) => void
-  setThemeId: (theme: SparksThemeId) => void
   setPaperStyle: (style: SparksPaperStyle) => void
   setPaperWidth: (width: SparksPaperWidth) => void
   setPaperZoom: (zoom: SparksPaperZoom) => void
@@ -213,13 +210,6 @@ export const useNotesStore = create<NotesStoreState>()((set, get) => ({
   editorMode: 'edit',
   workspacePanel: 'editor',
   splitMode: 'single',
-  themeId: (() => {
-    try {
-      return normalizeSparksThemeId(localStorage.getItem('magiclens-sparks-theme'))
-    } catch {
-      return 'default' as const
-    }
-  })(),
   paperStyle: (() => {
     try {
       const raw = localStorage.getItem('magiclens-sparks-paper')
@@ -227,7 +217,7 @@ export const useNotesStore = create<NotesStoreState>()((set, get) => ({
     } catch {
       // ignore
     }
-    return 'lined' as const
+    return 'plain' as const
   })(),
   paperWidth: (() => {
     try {
@@ -608,16 +598,6 @@ export const useNotesStore = create<NotesStoreState>()((set, get) => ({
         openTabIds
       }
     })
-  },
-
-  setThemeId: (themeId) => {
-    const next = normalizeSparksThemeId(themeId)
-    try {
-      localStorage.setItem('magiclens-sparks-theme', next)
-    } catch {
-      // ignore
-    }
-    set({ themeId: next })
   },
 
   setPaperStyle: (paperStyle) => {

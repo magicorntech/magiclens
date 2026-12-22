@@ -289,15 +289,14 @@ export const de: TranslationOverrides = {
       keyboard:
         'Passen Sie globale Verknüpfungen an. Widersprüchliche Bindungen werden automatisch ausgetauscht.',
       appearance: 'Hell-/Dunkelmodus und Farbthemen für die gesamte App.',
-      sparks: 'Sparks-Vault-Themen und Module.',
+      sparks: 'Darstellung und integrierte Module deines lokalen Sparks-Notizbuchs.',
       developer: 'Host-Spezifikationen und Live-Prozessnutzung zum Debuggen.',
       about: 'Versions- und Laufzeitinformationen für diesen MagicLens-Build.'
     },
     sparks: {
-      themesTitle: 'Sparks vault themes',
-      themesHint: 'Only changes the Sparks notebook look.',
-      lightThemes: 'Light',
-      darkThemes: 'Dark',
+      lookTitle: 'Darstellung',
+      lookHint: 'Sparks verwendet dein MagicLens-Design, damit Notizen zum Rest der App passen.',
+      openAppearance: 'Design ändern',
       pluginsTitle: 'Sparks modules',
       pluginsHint: 'Toggle built-in features. Your vault stays on this machine.',
       localHint: 'Notes, graph, and canvas are stored locally in your Sparks vault folder.'

@@ -283,7 +283,7 @@ export const tr: TranslationOverrides = {
       keyboard: 'Genel kısayolları özelleştirin. Çakışan bağlar otomatik yer değiştirir.',
       search: 'Global aramanın hangi kaynaklara bakacağını, kaç sonuç tutacağını ve son sorguları hatırlayıp hatırlamayacağını seçin.',
       appearance: 'Açık/koyu mod ve tüm uygulama için renk temaları.',
-      sparks: 'Sparks not defteri temaları ve yerel eklenti modülleri.',
+      sparks: 'Yerel Sparks not defterinin görünümü ve yerleşik modülleri.',
       aiAgent: 'Uygulama içi asistan için yerel veya uzak LLM sağlayıcılarını seçin.',
       developer: 'Hata ayıklama için makine özellikleri ve canlı süreç kullanımı.',
       about: 'Bu MagicLens kurulumunun sürüm, güncelleme ve çalışma zamanı bilgileri.'
@@ -809,10 +809,9 @@ export const tr: TranslationOverrides = {
       customDerivedSidebarText: 'Kenar çubuğu metni'
     },
     sparks: {
-      themesTitle: 'Sparks vault temaları',
-      themesHint: 'Sadece Sparks not defterinin görünümünü değiştirir — MagicLens’in geri kalanını değil.',
-      lightThemes: 'Açık',
-      darkThemes: 'Koyu',
+      lookTitle: 'Görünüm',
+      lookHint: 'Sparks, MagicLens temanızı kullanır; notlar uygulamanın geri kalanıyla aynı görünür.',
+      openAppearance: 'Temayı değiştir',
       pluginsTitle: 'Sparks modülleri',
       pluginsHint: 'Yerleşik özellikleri aç/kapa.',
       localHint: 'Notlar, graf ve canvas Sparks vault klasöründe yerel olarak saklanır.'

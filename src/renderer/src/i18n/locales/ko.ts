@@ -267,15 +267,14 @@ export const ko: TranslationOverrides = {
       portForwarding: '모든 클러스터에서 열려 있는 포트 포워딩을 확인하고, 유휴 상태인 포워딩이 닫힐 때까지의 시간을 설정합니다.',
       keyboard: '전역 바로가기를 사용자 정의하세요. 충돌하는 바인딩은 자동으로 교체됩니다.',
       appearance: '전체 앱에 대한 밝은/어두운 모드 및 색상 테마.',
-      sparks: 'Sparks vault themes and modules.',
+      sparks: '로컬 Sparks 노트북의 모양과 기본 제공 모듈.',
       developer: '디버깅을 위한 호스트 사양 및 라이브 프로세스 사용량입니다.',
       about: '이 MagicLens 빌드에 대한 버전 및 런타임 정보입니다.'
     },
     sparks: {
-      themesTitle: 'Sparks vault themes',
-      themesHint: 'Only changes the Sparks notebook look.',
-      lightThemes: 'Light',
-      darkThemes: 'Dark',
+      lookTitle: '모양',
+      lookHint: 'Sparks는 MagicLens 테마를 사용하므로 노트가 앱의 나머지 부분과 같은 모양으로 보입니다.',
+      openAppearance: '테마 변경',
       pluginsTitle: 'Sparks modules',
       pluginsHint: 'Toggle built-in features. Your vault stays on this machine.',
       localHint: 'Notes, graph, and canvas are stored locally in your Sparks vault folder.'

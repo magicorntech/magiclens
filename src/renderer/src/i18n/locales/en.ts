@@ -155,7 +155,7 @@ export const en = {
       keyboard: 'Customize global shortcuts. Conflicting bindings swap automatically.',
       search: 'Choose what global search looks through, how many results it keeps, and whether recent queries stay.',
       appearance: 'Light/dark mode and color themes for the whole app.',
-      sparks: 'Vault themes and built-in modules for your local Sparks notebook.',
+      sparks: 'Look and built-in modules for your local Sparks notebook.',
       aiAgent: 'Choose local or remote LLM providers for the in-app assistant.',
       developer: 'Host specs and live process usage for debugging.',
       about: 'Version, updates and runtime information for this MagicLens build.'
@@ -679,10 +679,9 @@ export const en = {
       customDerivedSidebarText: 'Sidebar text'
     },
     sparks: {
-      themesTitle: 'Sparks vault themes',
-      themesHint: 'Only changes the Sparks notebook look — not the rest of MagicLens.',
-      lightThemes: 'Light',
-      darkThemes: 'Dark',
+      lookTitle: 'Look',
+      lookHint: 'Sparks uses your MagicLens theme, so notes match the rest of the app.',
+      openAppearance: 'Change theme',
       pluginsTitle: 'Sparks modules',
       pluginsHint: 'Toggle built-in features.',
       localHint: 'Notes, graph, and canvas are stored locally in your Sparks vault folder.'

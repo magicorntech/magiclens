@@ -267,15 +267,14 @@ export const ja: TranslationOverrides = {
       portForwarding: 'すべてのクラスターの開いているポートフォワードを確認し、アイドル状態のフォワードが閉じるまでの時間を設定します。',
       keyboard: 'グローバル ショートカットをカスタマイズします。競合するバインディングは自動的に交換されます。',
       appearance: 'アプリ全体のライト/ダーク モードとカラー テーマ。',
-      sparks: 'Sparks vault themes and modules.',
+      sparks: 'ローカルの Sparks ノートの外観と組み込みモジュール。',
       developer: 'デバッグのためのホストの仕様とライブ プロセスの使用状況。',
       about: 'この MagicLens ビルドのバージョンとランタイム情報。'
     },
     sparks: {
-      themesTitle: 'Sparks vault themes',
-      themesHint: 'Only changes the Sparks notebook look.',
-      lightThemes: 'Light',
-      darkThemes: 'Dark',
+      lookTitle: '外観',
+      lookHint: 'Sparks は MagicLens のテーマを使うため、ノートもアプリ全体と同じ見た目になります。',
+      openAppearance: 'テーマを変更',
       pluginsTitle: 'Sparks modules',
       pluginsHint: 'Toggle built-in features. Your vault stays on this machine.',
       localHint: 'Notes, graph, and canvas are stored locally in your Sparks vault folder.'

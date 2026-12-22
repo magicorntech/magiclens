@@ -266,15 +266,14 @@ export const zh: TranslationOverrides = {
       portForwarding: '查看所有集群中已打开的端口转发，并设置空闲转发的自动关闭时长。',
       keyboard: '自定义全局快捷方式。冲突的绑定会自动交换。',
       appearance: '整个应用程序的浅色/深色模式和颜色主题。',
-      sparks: 'Sparks vault themes and modules.',
+      sparks: '本地 Sparks 笔记本的外观与内置模块。',
       developer: '用于调试的主机规格和实时进程使用情况。',
       about: '此 MagicLens 版本的版本和运行时信息。'
     },
     sparks: {
-      themesTitle: 'Sparks vault themes',
-      themesHint: 'Only changes the Sparks notebook look.',
-      lightThemes: 'Light',
-      darkThemes: 'Dark',
+      lookTitle: '外观',
+      lookHint: 'Sparks 使用你的 MagicLens 主题，笔记与应用其余部分保持一致。',
+      openAppearance: '更改主题',
       pluginsTitle: 'Sparks modules',
       pluginsHint: 'Toggle built-in features. Your vault stays on this machine.',
       localHint: 'Notes, graph, and canvas are stored locally in your Sparks vault folder.'

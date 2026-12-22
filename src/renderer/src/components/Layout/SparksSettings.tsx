@@ -1,56 +1,31 @@
-import { Sparkles } from 'lucide-react'
+import { Button } from 'antd'
+import { Palette, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { BUILTIN_PLUGINS, SPARKS_THEMES } from '../Notes/sparksCatalog'
+import { BUILTIN_PLUGINS } from '../Notes/sparksCatalog'
 import { useNotesStore } from '../../stores/notesStore'
-import { ThemeSchemeCard, SettingsSection, SettingsToggleRow } from './SettingsPrimitives'
+import { useSettingsUiStore } from '../../stores/settingsUiStore'
+import { Icon } from '../ui/Icon'
+import { SettingsSection, SettingsToggleRow } from './SettingsPrimitives'
 
 export function SparksSettings(): React.JSX.Element {
   const { t } = useTranslation()
-  const themeId = useNotesStore((s) => s.themeId)
-  const setThemeId = useNotesStore((s) => s.setThemeId)
   const pluginsEnabled = useNotesStore((s) => s.pluginsEnabled)
   const setPluginEnabled = useNotesStore((s) => s.setPluginEnabled)
-
-  const lightThemes = SPARKS_THEMES.filter((th) => th.tone === 'system' || th.tone === 'light')
-  const darkThemes = SPARKS_THEMES.filter((th) => th.tone === 'dark')
+  const openSettings = useSettingsUiStore((s) => s.openSettings)
 
   return (
     <>
+      {/* Sparks has no look of its own: it follows the theme preset chosen in Appearance. */}
       <SettingsSection
-        title={t('settings.sparks.themesTitle')}
-        description={t('settings.sparks.themesHint')}
+        title={t('settings.sparks.lookTitle')}
+        description={t('settings.sparks.lookHint')}
+        actions={
+          <Button size="small" icon={<Icon icon={Palette} variant="action" />} onClick={() => openSettings('appearance')}>
+            {t('settings.sparks.openAppearance')}
+          </Button>
+        }
       >
-        <div className="ml-settings-theme-group">
-          <div className="ml-settings-theme-group__label">{t('settings.sparks.lightThemes')}</div>
-          <div className="ml-settings-theme-grid">
-            {lightThemes.map((theme) => (
-              <ThemeSchemeCard
-                key={theme.id}
-                name={theme.label}
-                description={theme.description}
-                swatches={theme.swatch}
-                selected={themeId === theme.id}
-                onSelect={() => setThemeId(theme.id)}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="ml-settings-theme-group">
-          <div className="ml-settings-theme-group__label">{t('settings.sparks.darkThemes')}</div>
-          <div className="ml-settings-theme-grid">
-            {darkThemes.map((theme) => (
-              <ThemeSchemeCard
-                key={theme.id}
-                name={theme.label}
-                description={theme.description}
-                swatches={theme.swatch}
-                selected={themeId === theme.id}
-                onSelect={() => setThemeId(theme.id)}
-              />
-            ))}
-          </div>
-        </div>
+        {null}
       </SettingsSection>
 
       <SettingsSection

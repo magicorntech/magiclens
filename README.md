@@ -500,11 +500,7 @@ Every note can attach to **global**, a **workspace**, a **cluster**, or a **reso
 
 **Reminders.** Once, weekly, monthly, or specific dates. OS + in-app notification (keep MagicLens open). Weekly and monthly alarms keep firing until you clear them. Upcoming alarms appear in the sidebar; overdue items stay visible. Inbox collects pings.
 
-**Themes.** Sparks has its own vault look — System (follows MagicLens), Paper, Parchment, Mono, Matcha, Ocean, Forest, Rose, Ink, Dusk, Nord, Solar, Ember. These do **not** change cluster tables or the rest of the app. Built-in modules (graph, canvas, …) can be toggled in Settings → Sparks.
-
-<p align="center">
-  <img src="docs/screenshots/magiclens-sparks-themes.png" alt="MagicLens Sparks vault themes" width="920">
-</p>
+**Look.** Sparks follows your MagicLens theme preset (Settings → Appearance), so notes, graph and canvas use the same colors, type and controls as the cluster views. The note sheet can be plain (default), lined, grid or notebook paper from the note toolbar. Built-in modules (graph, canvas, …) can be toggled in Settings → Sparks.
 
 ---
 

@@ -24,6 +24,7 @@ import {
   BookOpen,
   Brush,
   Expand,
+  File as FileBlank,
   Grid3x3,
   LayoutTemplate,
   Maximize2,
@@ -71,8 +72,7 @@ import { SparksImportModal } from '../components/Notes/SparksImportModal'
 import {
   applyTemplatePlaceholders,
   BUILTIN_PLUGINS,
-  SPARKS_TEMPLATES,
-  sparksThemeTone
+  SPARKS_TEMPLATES
 } from '../components/Notes/sparksCatalog'
 import {
   flattenFolderPaths,
@@ -383,7 +383,6 @@ export function NotesPage(): React.JSX.Element {
   const editorMode = useNotesStore((s) => s.editorMode)
   const workspacePanel = useNotesStore((s) => s.workspacePanel)
   const splitMode = useNotesStore((s) => s.splitMode)
-  const themeId = useNotesStore((s) => s.themeId)
   const paperStyle = useNotesStore((s) => s.paperStyle)
   const paperWidth = useNotesStore((s) => s.paperWidth)
   const paperZoom = useNotesStore((s) => s.paperZoom)
@@ -1043,7 +1042,7 @@ export function NotesPage(): React.JSX.Element {
               menu={{
                 items: (
                   [
-                    { id: 'plain', icon: BookOpen },
+                    { id: 'plain', icon: FileBlank },
                     { id: 'lined', icon: PenLine },
                     { id: 'grid', icon: Grid3x3 },
                     { id: 'book', icon: BookOpen }
@@ -1063,7 +1062,12 @@ export function NotesPage(): React.JSX.Element {
             >
               <Tooltip title={t('notes.paper.label')}>
                 <button type="button" className="ml-vault-chip ml-vault-chip--icon">
-                  <Icon icon={paperStyle === 'grid' ? Grid3x3 : paperStyle === 'lined' ? PenLine : BookOpen} variant="action" />
+                  <Icon
+                    icon={
+                      paperStyle === 'grid' ? Grid3x3 : paperStyle === 'lined' ? PenLine : paperStyle === 'book' ? BookOpen : FileBlank
+                    }
+                    variant="action"
+                  />
                 </button>
               </Tooltip>
             </Dropdown>
@@ -1193,7 +1197,6 @@ export function NotesPage(): React.JSX.Element {
           body={draftBody}
           mode={welcomeReadOnly ? 'preview' : editorMode}
           notes={notes}
-          themeId={themeId}
           paperStyle={paperStyle}
           paperWidth={paperWidth}
           paperZoom={paperZoom}
@@ -1244,10 +1247,9 @@ export function NotesPage(): React.JSX.Element {
 
   return (
     <div
-      className={`ml-vault ml-vault--theme-${themeId}${sparksThemeTone(themeId) === 'dark' ? ' ml-vault--dark' : ''}`}
+      className="ml-vault"
       style={{ ['--ml-vault-sidebar-w' as string]: `${sidebarWidth}px` }}
     >
-      <div className="ml-hub-glow" aria-hidden />
       <aside className="ml-vault__sidebar">
         <HubPageHero
           className="ml-vault-hub-hero"

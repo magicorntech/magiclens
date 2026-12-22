@@ -147,24 +147,6 @@ export type SparksPaperWidth = 'sm' | 'md' | 'lg' | 'xl'
 export type SparksPaperZoom = 'out' | 'normal' | 'in' | 'max'
 export type SparksPaperExtend = 'normal' | 'tall' | 'long'
 
-export const SPARKS_THEME_IDS = [
-  'default',
-  'paper',
-  'ink',
-  'parchment',
-  'mono',
-  'ocean',
-  'forest',
-  'matcha',
-  'dusk',
-  'nord',
-  'solar',
-  'ember',
-  'rose'
-] as const
-
-export type SparksThemeId = (typeof SPARKS_THEME_IDS)[number]
-
 export interface SparksTemplate {
   id: string
   name: string

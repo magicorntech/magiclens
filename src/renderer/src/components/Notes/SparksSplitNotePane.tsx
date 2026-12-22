@@ -51,7 +51,6 @@ export function SparksSplitNotePane({
   const { t } = useTranslation()
   const notes = useNotesStore((s) => s.notes)
   const vault = useNotesStore((s) => s.vault)
-  const themeId = useNotesStore((s) => s.themeId)
   const paperStyle = useNotesStore((s) => s.paperStyle)
   const paperWidth = useNotesStore((s) => s.paperWidth)
   const paperZoom = useNotesStore((s) => s.paperZoom)
@@ -313,7 +312,6 @@ export function SparksSplitNotePane({
           body={draftBody}
           mode={welcomeReadOnly ? 'preview' : editorMode}
           notes={notes}
-          themeId={themeId}
           paperStyle={paperStyle}
           paperWidth={paperWidth}
           paperZoom={paperZoom}

@@ -39,7 +39,7 @@ export const SETTINGS_SEARCH: Array<{ section: SettingsSection; keys: string[] }
   },
   {
     section: 'sparks',
-    keys: ['settings.sections.sparks', 'settings.sparks.themesTitle', 'settings.sparks.pluginsTitle']
+    keys: ['settings.sections.sparks', 'settings.sparks.lookTitle', 'settings.sparks.pluginsTitle']
   },
   {
     section: 'aiAgent',

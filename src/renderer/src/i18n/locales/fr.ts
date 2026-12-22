@@ -287,15 +287,14 @@ export const fr: TranslationOverrides = {
         'Voyez toutes les redirections de ports ouvertes sur tous les clusters et réglez le délai avant fermeture d’une redirection inactive.',
       keyboard: 'Personnalisez les raccourcis globaux. Les liaisons en conflit s’échangent automatiquement.',
       appearance: 'Mode clair/sombre et thèmes de couleurs pour toute l\'application.',
-      sparks: 'Thèmes et modules du carnet Sparks.',
+      sparks: 'Apparence et modules intégrés de votre carnet Sparks local.',
       developer: 'Spécifications de l\'hôte et utilisation des processus en direct pour le débogage.',
       about: 'Informations sur la version et l\'exécution de cette version de MagicLens.'
     },
     sparks: {
-      themesTitle: 'Sparks vault themes',
-      themesHint: 'Only changes the Sparks notebook look.',
-      lightThemes: 'Light',
-      darkThemes: 'Dark',
+      lookTitle: 'Apparence',
+      lookHint: 'Sparks utilise votre thème MagicLens : les notes s’accordent avec le reste de l’application.',
+      openAppearance: 'Changer de thème',
       pluginsTitle: 'Sparks modules',
       pluginsHint: 'Toggle built-in features. Your vault stays on this machine.',
       localHint: 'Notes, graph, and canvas are stored locally in your Sparks vault folder.'
