@@ -428,8 +428,7 @@
 
 /* ── Table and events inside widgets ────────────────────────────────────────── */
 
-.ml-widget--table .ml-widget__body,
-.ml-widget--events .ml-widget__body {
+.ml-widget--table .ml-widget__body {
   padding-top: 8px;
 }
 
@@ -437,14 +436,17 @@
   border-top: 1px solid var(--ml-border-secondary);
 }
 
-.ml-widget--events .ml-widget__body > * {
-  border-top: 1px solid var(--ml-border-secondary);
-}
-
-/* The feed scrolls inside its card instead of stretching the page by twenty rows. */
+/*
+ * The feed scrolls inside its card instead of stretching the page by twenty rows. The body is
+ * the scroll container, and a sticky header stops below its top padding, so rows showed through
+ * that gap above the column titles. The spacing and the divider sit outside the scroll area.
+ */
 .ml-widget--events .ml-widget__body {
   max-height: 460px;
   overflow-y: auto;
+  padding-top: 0;
+  margin-top: 8px;
+  border-top: 1px solid var(--ml-border-secondary);
 }
 
 @media (prefers-reduced-motion: reduce) {

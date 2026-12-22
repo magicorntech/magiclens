@@ -127,7 +127,7 @@ export function normalizeUtilityFabSide(value: unknown): UtilityFabSide {
   if (typeof value === 'string' && (UTILITY_FAB_SIDES as readonly string[]).includes(value)) {
     return value as UtilityFabSide
   }
-  return 'right-middle'
+  return 'right-bottom'
 }
 
 /** Free-drag position as % of the workspace (center of the balloon). */
@@ -258,7 +258,7 @@ export const defaultDisplaySettings: DisplaySettings = {
   resourceDetailPlacement: 'drawer',
   resourceDetailMaskBlur: false,
   utilityPanelPlacement: 'bottom',
-  utilityFabSide: 'right-middle',
+  utilityFabSide: 'right-bottom',
   utilityFabOffset: null,
   showUtilityFab: true,
   showNodesPageEvents: true,
