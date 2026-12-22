@@ -15,6 +15,19 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: Record<string, WhatsNewEntry> = {
+  '0.1.42': {
+    title: 'A smoother Nodes page, provider groups, and Sparks in your theme',
+    items: [
+      'The Nodes page no longer stutters every few seconds while live refresh runs: when the data has not changed, nothing is redrawn.',
+      'Resource menu groups open and close instantly with a short fade, and the rows no longer shift sideways when the list starts to scroll.',
+      'Clusters are grouped by provider: AWS, Azure, Google Cloud, Alibaba Cloud, Huawei Cloud, OVH Cloud and OpenShift, then the rest. Alibaba Cloud, OVH Cloud and OpenShift have their own logos.',
+      'The Clusters view switcher and filter tabs have clearer icons.',
+      'Sparks follows your MagicLens theme, so notes, graph and canvas match the rest of the app. Choose plain, lined, grid or notebook paper from the note toolbar.',
+      '“Open in a new tab” in a detail panel now switches to the new tab.',
+      'Recent events on the Nodes page keep their column titles above the rows while you scroll.',
+      'The quick-launch + button starts in the bottom-right corner.'
+    ]
+  },
   '0.1.41': {
     title: 'Dashboards you arrange yourself',
     items: [
