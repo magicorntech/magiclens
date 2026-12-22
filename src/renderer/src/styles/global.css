@@ -4305,7 +4305,10 @@ button.ml-sidebar-section-chrome:hover {
 
 .ml-cluster-avatar--aws,
 .ml-cluster-avatar--gcp,
-.ml-cluster-avatar--azure {
+.ml-cluster-avatar--azure,
+.ml-cluster-avatar--alibaba,
+.ml-cluster-avatar--ovh,
+.ml-cluster-avatar--openshift {
   background: #fff;
   padding: calc(var(--ml-avatar-size, 32px) * 0.12);
 }

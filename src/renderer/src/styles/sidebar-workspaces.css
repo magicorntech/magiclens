@@ -451,7 +451,10 @@
 
 .ml-sidebar-section--workspaces .ml-cluster-avatar--aws,
 .ml-sidebar-section--workspaces .ml-cluster-avatar--gcp,
-.ml-sidebar-section--workspaces .ml-cluster-avatar--azure {
+.ml-sidebar-section--workspaces .ml-cluster-avatar--azure,
+.ml-sidebar-section--workspaces .ml-cluster-avatar--alibaba,
+.ml-sidebar-section--workspaces .ml-cluster-avatar--ovh,
+.ml-sidebar-section--workspaces .ml-cluster-avatar--openshift {
   background: color-mix(in srgb, #fff 70%, transparent) !important;
   padding: calc(var(--ml-avatar-size, 16px) * 0.06) !important;
   border-radius: 2px !important;

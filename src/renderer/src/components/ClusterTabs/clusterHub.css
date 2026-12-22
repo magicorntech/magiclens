@@ -61,6 +61,30 @@
   box-shadow: var(--ml-shadow-sm);
 }
 
+.ml-clusters__filter-icon {
+  flex-shrink: 0;
+  color: var(--ml-text-tertiary);
+  transition: color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-clusters__filter:hover .ml-clusters__filter-icon,
+.ml-clusters__filter.is-active .ml-clusters__filter-icon {
+  color: var(--ml-text-secondary);
+}
+
+/* Favourites keep the star colour the rows use; status filters keep their status colour. */
+.ml-clusters__filter.is-active .ml-clusters__filter-icon--favorites {
+  color: var(--ml-primary);
+}
+
+.ml-clusters__filter.is-active .ml-clusters__filter-icon--connected {
+  color: var(--ml-status-success-fg);
+}
+
+.ml-clusters__filter.is-alert .ml-clusters__filter-icon--error {
+  color: var(--ml-status-danger-fg);
+}
+
 .ml-clusters__filter:focus-visible {
   outline: 2px solid var(--ml-accent-indicator);
   outline-offset: 1px;
@@ -104,6 +128,79 @@
 
 .ml-clusters__body {
   padding: 16px 28px 28px;
+}
+
+/* —— Provider groups —— */
+.ml-clusters__group + .ml-clusters__group {
+  margin-top: 18px;
+}
+
+.ml-clusters__group > .ml-clusters__group-toggle {
+  margin-bottom: 10px;
+}
+
+.ml-clusters__group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ml-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-clusters__group-toggle:hover {
+  background: var(--ml-bg-hover);
+}
+
+.ml-clusters__group-toggle:focus-visible {
+  outline: 2px solid var(--ml-accent-indicator);
+  outline-offset: 1px;
+}
+
+.ml-clusters__group-chevron {
+  color: var(--ml-text-tertiary);
+}
+
+.ml-clusters__group-mark {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ml-clusters__group-mark--other {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ml-bg-spotlight);
+  color: var(--ml-text-secondary);
+}
+
+/* Inside the table a group is a full-width row above its clusters. */
+.ml-clusters__group-row {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 12px;
+  background: var(--ml-bg-spotlight);
+  border-bottom: 1px solid var(--ml-border-secondary);
+}
+
+.ml-clusters__rowgroup + .ml-clusters__group-row {
+  border-top: 1px solid var(--ml-border-secondary);
+}
+
+.ml-clusters__group-row:last-child {
+  border-bottom: 0;
 }
 
 /* —— List + compact (one grid) —— */
@@ -364,7 +461,8 @@
 @media (prefers-reduced-motion: reduce) {
   .ml-clusters__row,
   .ml-clusters__card,
-  .ml-clusters__filter {
+  .ml-clusters__filter,
+  .ml-clusters__group-toggle {
     transition: none;
   }
 }

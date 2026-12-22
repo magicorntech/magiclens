@@ -1,16 +1,33 @@
-export type CloudProviderId = 'aws' | 'gcp' | 'azure' | 'huawei'
+export type CloudProviderId = 'aws' | 'gcp' | 'azure' | 'alibaba' | 'huawei' | 'ovh' | 'openshift'
 
 export const CLOUD_PROVIDER_LABELS: Record<CloudProviderId, string> = {
   aws: 'AWS',
   gcp: 'Google Cloud',
   azure: 'Azure',
-  huawei: 'Huawei Cloud'
+  alibaba: 'Alibaba Cloud',
+  huawei: 'Huawei Cloud',
+  ovh: 'OVHcloud',
+  openshift: 'OpenShift'
 }
 
+// First match wins. OpenShift goes first so ROSA (on AWS) and ARO (on Azure) read as OpenShift,
+// the platform the user actually works with, rather than the cloud underneath it.
 const RULES: { id: CloudProviderId; test: RegExp }[] = [
+  {
+    id: 'openshift',
+    test: /openshift|openshiftapps\.com|aroapp\.io|\bocp[-_./]|\bocp\b|kube:admin/
+  },
   {
     id: 'huawei',
     test: /myhuaweicloud\.com|huaweicloud|\.huawei\.com|\bcce[-_./]|ccestack/
+  },
+  {
+    id: 'alibaba',
+    test: /aliyuncs\.com|aliyun|alibabacloud|alibaba/
+  },
+  {
+    id: 'ovh',
+    test: /\.ovh\.net|ovhcloud|\bovh\b/
   },
   {
     id: 'aws',
