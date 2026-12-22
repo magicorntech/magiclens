@@ -63,5 +63,25 @@ export function useResourceList(
     }
   }, [query.data, namespaceSelection, kindNeedsNamespace, noNamespace])
 
-  return { ...query, data, watchStatus }
+  return withListFields(query, data, watchStatus)
+}
+
+/**
+ * React Query re-renders a component only for the result fields it reads. Spreading the result
+ * (`{ ...query }`) reads every field, so each poll's fetch start and finish (`isFetching`,
+ * `dataUpdatedAt`) re-rendered every list consumer even when the items were unchanged. This view
+ * forwards each read to the query result instead, so callers subscribe to what they use.
+ */
+function withListFields<Q extends object>(
+  query: Q,
+  data: ResourceListResponse | undefined,
+  watchStatus: ResourceWatchStatus
+): Omit<Q, 'data'> & { data: ResourceListResponse | undefined; watchStatus: ResourceWatchStatus } {
+  return new Proxy(query, {
+    get: (target, key) => {
+      if (key === 'data') return data
+      if (key === 'watchStatus') return watchStatus
+      return Reflect.get(target, key)
+    }
+  }) as unknown as Omit<Q, 'data'> & { data: ResourceListResponse | undefined; watchStatus: ResourceWatchStatus }
 }

@@ -89,6 +89,14 @@ export function diskPercentByNode(data: PrometheusQueryData | undefined): Map<st
   return map
 }
 
+/** True when both are maps with the same node → percent entries. */
+export function samePercentMap(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (!(a instanceof Map) || !(b instanceof Map) || a.size !== b.size) return false
+  for (const [key, value] of a) if (b.get(key) !== value) return false
+  return true
+}
+
 /** Prometheus nodename must be this Kubernetes node, not another scraped VM. */
 function percentForNode(nodeName: string, fromProm: Map<string, number> | undefined): number | undefined {
   if (!fromProm || fromProm.size === 0) return undefined
@@ -129,6 +137,9 @@ export function useNodeUsage(
     queryKey: ['nodes-disk-fullness', clusterId],
     enabled,
     refetchInterval,
+    // React Query's structural sharing only covers plain objects and arrays, so a Map came back
+    // as a new object on every poll and re-rendered every widget that reads node usage.
+    structuralSharing: (previous, next) => (samePercentMap(previous, next) ? previous : next),
     queryFn: async () => {
       for (const query of NODE_DISK_QUERIES) {
         const res = await window.api.prometheus.query({ clusterId, query })

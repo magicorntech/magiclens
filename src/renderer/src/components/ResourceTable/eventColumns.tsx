@@ -1,8 +1,10 @@
 import { Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { useMemo } from 'react'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import type { ResourceEventItem } from '@shared/types/resourceEvents'
 import { useSharedClockTick } from '@renderer/hooks/useSharedClockTick'
 import { StatusBadge } from '../ui/StatusBadge'
@@ -25,10 +27,12 @@ function ago(value: string | null): string {
 function EventWhen({ event }: { event: ResourceEventItem }): React.JSX.Element {
   useSharedClockTick()
   const stamp = event.firstTimestamp ?? event.lastTimestamp
+  const at = clock(stamp)
+  const since = ago(stamp)
   return (
-    <span className="ml-event-when" title={clock(stamp)}>
-      <span className="ml-event-when__clock">{clock(stamp)}</span>
-      {ago(stamp) ? <span className="ml-event-when__ago">{ago(stamp)}</span> : null}
+    <span className="ml-event-when" title={at}>
+      <span className="ml-event-when__clock">{at}</span>
+      {since ? <span className="ml-event-when__ago">{since}</span> : null}
     </span>
   )
 }
@@ -78,8 +82,13 @@ function EventTip({ event }: { event: ResourceEventItem }): React.JSX.Element {
   )
 }
 
+/** Stable per language: new column objects make antd re-render every cell of the table. */
 export function useEventColumns(): ColumnsType<ResourceEventItem> {
   const { t } = useTranslation()
+  return useMemo(() => buildEventColumns(t), [t])
+}
+
+function buildEventColumns(t: TFunction): ColumnsType<ResourceEventItem> {
   return [
     {
       title: t('eventsTable.when'),

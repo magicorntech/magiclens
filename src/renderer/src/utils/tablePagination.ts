@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { TablePaginationConfig } from 'antd/es/table/interface'
 import { DEFAULT_TABLE_PAGE_SIZE, TABLE_PAGE_SIZE_OPTIONS, useTablePageSizeStore } from '../stores/tablePageSizeStore'
 
@@ -65,9 +65,11 @@ export function useTablePagination(
     setPagination((prev) => ({ ...prev, current: 1, pageSize: defaultPageSize }))
   }, [...resetDeps, defaultPageSize])
 
-  return {
-    pagination,
-    setPagination,
-    paginationProps: (total?: number) => buildTablePagination(pagination, total)
-  }
+  // Stable between renders so memoised tables only re-render when the page or size changes.
+  const paginationProps = useCallback(
+    (total?: number) => buildTablePagination(pagination, total),
+    [pagination]
+  )
+
+  return { pagination, setPagination, paginationProps }
 }

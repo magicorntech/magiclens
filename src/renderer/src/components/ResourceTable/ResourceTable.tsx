@@ -64,6 +64,7 @@ import { useClusterStore } from '../../stores/clusterStore'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { useSavedViewsStore } from '../../stores/savedViewsStore'
 import { canUseSplitLayouts, useLayoutMode } from '../../hooks/useLayoutMode'
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { OpenResourceInTabContext } from '../../workspace/workspaceContext'
 
 interface ResourceTableProps {
@@ -74,6 +75,8 @@ interface ResourceTableProps {
   /** Override cluster-wide namespace changes (e.g. per split pane). */
   onNamespaceChange?: (namespace: string) => void
 }
+
+const EMPTY_ITEMS: ResourceListItem[] = []
 
 function applySortOrder(
   col: ColumnsType<ResourceListItem>[number],
@@ -625,28 +628,39 @@ export function ResourceTable({
     [prefs, columns]
   )
 
-  const handleTableChange: TableProps<ResourceListItem>['onChange'] = (paginationConfig, _filters, sorter) => {
-    setPagination(readPaginationChange(paginationConfig))
-    const active = (Array.isArray(sorter) ? sorter[0] : sorter) as SorterResult<ResourceListItem>
-    setSortState({
-      columnKey: (active.columnKey as string) ?? active.field?.toString(),
-      order: active.order ?? null
-    })
-  }
+  const handleTableChange = useCallback<NonNullable<TableProps<ResourceListItem>['onChange']>>(
+    (paginationConfig, _filters, sorter) => {
+      setPagination(readPaginationChange(paginationConfig))
+      const active = (Array.isArray(sorter) ? sorter[0] : sorter) as SorterResult<ResourceListItem>
+      setSortState({
+        columnKey: (active.columnKey as string) ?? active.field?.toString(),
+        order: active.order ?? null
+      })
+    },
+    [setPagination]
+  )
 
-  const items = 'items' in (data ?? {}) ? (data as { items: ResourceListItem[] }).items : []
-  const filtered = search ? items.filter((item) => item.name.toLowerCase().includes(search.toLowerCase())) : items
+  // Same array as long as the list and search are unchanged, so the Nodes page and its table
+  // skip the re-render when a poll brings back identical data.
+  const items = useMemo(
+    () => ('items' in (data ?? {}) ? (data as { items: ResourceListItem[] }).items : EMPTY_ITEMS),
+    [data]
+  )
+  const filtered = useMemo(
+    () => (search ? items.filter((item) => item.name.toLowerCase().includes(search.toLowerCase())) : items),
+    [items, search]
+  )
   const liveSelectedItem = useMemo(() => {
     if (!selectedItem) return null
     return filtered.find((item) => item.id === selectedItem.id) ?? items.find((item) => item.id === selectedItem.id) ?? selectedItem
   }, [filtered, items, selectedItem])
 
-  function selectResource(item: ResourceListItem | null): void {
+  const selectResource = useStableCallback((item: ResourceListItem | null): void => {
     setSelectedItem(item)
     if (item && detailInBottom) {
       openResourceDetail({ clusterId, resourceKind: kind, namespace, item })
     }
-  }
+  })
 
   useEffect(() => {
     if (!resourceFocus || resourceFocus.kind !== kind) return
@@ -689,6 +703,18 @@ export function ResourceTable({
     })
   }
 
+  const nodesColumnPicker = useMemo(
+    () => (
+      <TableColumnPicker
+        columns={columnPickerItems}
+        onToggle={toggleColumn}
+        onReorder={reorderColumns}
+        onReset={resetColumns}
+      />
+    ),
+    [columnPickerItems, toggleColumn, reorderColumns, resetColumns]
+  )
+
   const nodesTableContent = (
     <NodesOverviewPage
       clusterId={clusterId}
@@ -706,14 +732,7 @@ export function ResourceTable({
       paginationProps={paginationProps}
       tablePageSize={pagination.pageSize}
       nodeMetrics={nodeMetrics}
-      columnPicker={
-        <TableColumnPicker
-          columns={columnPickerItems}
-          onToggle={toggleColumn}
-          onReorder={reorderColumns}
-          onReset={resetColumns}
-        />
-      }
+      columnPicker={nodesColumnPicker}
     />
   )
 

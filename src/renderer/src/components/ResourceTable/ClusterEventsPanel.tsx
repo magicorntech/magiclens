@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Empty, Typography } from 'antd'
 import { useClusterEvents } from '../../queries/useClusterEvents'
 import { readPaginationChange, embeddedTablePagination, useTablePagination } from '../../utils/tablePagination'
@@ -17,7 +18,10 @@ interface ClusterEventsPanelProps {
   overviewEmbed?: boolean
 }
 
-export function ClusterEventsPanel({
+/** Memoised: its props are plain values, so it only re-renders for its own events query. */
+export const ClusterEventsPanel = memo(ClusterEventsPanelInner)
+
+function ClusterEventsPanelInner({
   clusterId,
   isActive,
   involvedObjectKind,

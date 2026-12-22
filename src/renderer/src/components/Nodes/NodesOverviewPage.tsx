@@ -4,12 +4,11 @@ import type { ResourceListItem } from '@shared/types/resource'
 import type { NodeMetricsResponse } from '@shared/types/metrics'
 import {
   NODES_DASHBOARD_SPAN_LIMITS,
-  NODES_DASHBOARD_SPANS,
   clampNodesDashboardSpan,
   defaultNodesDashboardPrefs,
   type NodesDashboardSectionId
 } from '@shared/types/nodesDashboard'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tooltip } from 'antd'
 import { DEFAULT_TABLE_PAGE_SIZE } from '../../utils/tablePagination'
@@ -175,13 +174,80 @@ function useResizableHeight(config: ResizableHeightConfig) {
 }
 
 
+interface NodesTableProps {
+  tableKey: string
+  layoutEpoch: number
+  loading: boolean
+  columns: ColumnsType<ResourceListItem>
+  nodes: ResourceListItem[]
+  paginationProps: (total: number) => TableProps<ResourceListItem>['pagination']
+  onTableChange: TableProps<ResourceListItem>['onChange']
+  selectedId: string | null
+  selectedRowKeys: string[]
+  onSelectItem: (item: ResourceListItem | null) => void
+  onSelectRowKeys: (keys: string[]) => void
+}
+
+/**
+ * The node list. Memoised with stable row callbacks: antd re-renders every cell whenever the
+ * table re-renders, and the page above re-renders for each metrics poll and widget change.
+ */
+const NodesTable = memo(function NodesTable({
+  tableKey,
+  layoutEpoch,
+  loading,
+  columns,
+  nodes,
+  paginationProps,
+  onTableChange,
+  selectedId,
+  selectedRowKeys,
+  onSelectItem,
+  onSelectRowKeys
+}: NodesTableProps): React.JSX.Element {
+  const pagination = useMemo(() => paginationProps(nodes.length), [paginationProps, nodes.length])
+  const rowSelection = useMemo<TableProps<ResourceListItem>['rowSelection']>(
+    () => ({ selectedRowKeys, onChange: (keys) => onSelectRowKeys(keys as string[]) }),
+    [selectedRowKeys, onSelectRowKeys]
+  )
+  const onRow = useCallback(
+    (record: ResourceListItem) => ({ onClick: () => onSelectItem(record) }),
+    [onSelectItem]
+  )
+  const rowClassName = useCallback(
+    (record: ResourceListItem) => (selectedId === record.id ? 'ml-nodes-table-row--selected' : ''),
+    [selectedId]
+  )
+  return (
+    <ResizableTable
+      tableKey={tableKey}
+      layoutEpoch={layoutEpoch}
+      loading={loading}
+      rowKey="id"
+      columns={columns}
+      dataSource={nodes}
+      pagination={pagination}
+      size="small"
+      className="ml-nodes-table"
+      fitPageSize
+      virtualScroll={nodes.length > 100}
+      onChange={onTableChange}
+      rowSelection={rowSelection}
+      onRow={onRow}
+      rowClassName={rowClassName}
+    />
+  )
+})
+
 /**
  * The Nodes page as a dashboard of widgets the user arranges: drag a widget's handle to move
  * it, drag its right edge (or use its menu) to resize it, hide it from the menu and bring it
  * back from "Add widget". Order, widths and visibility persist in display settings and are the
  * same ones Settings → Display → Nodes page layout edits.
  */
-export function NodesOverviewPage({
+export const NodesOverviewPage = memo(NodesOverviewPageInner)
+
+function NodesOverviewPageInner({
   clusterId,
   isActive,
   filtered,
@@ -447,25 +513,18 @@ export function NodesOverviewPage({
                 {!tableLoading && filtered.length === 0 ? (
                   <EmptyState title={t('nodesOverview.emptyTitle')} description={t('nodesOverview.emptyHint')} variant="default" />
                 ) : (
-                  <ResizableTable
+                  <NodesTable
                     tableKey={tableKey}
                     layoutEpoch={tableLayoutEpoch}
                     loading={tableLoading}
-                    rowKey="id"
                     columns={visibleColumns}
-                    dataSource={filtered}
-                    pagination={paginationProps(filtered.length)}
-                    size="small"
-                    className="ml-nodes-table"
-                    fitPageSize
-                    virtualScroll={filtered.length > 100}
-                    onChange={onTableChange}
-                    rowSelection={{
-                      selectedRowKeys,
-                      onChange: (keys) => onSelectRowKeys(keys as string[])
-                    }}
-                    onRow={(record) => ({ onClick: () => onSelectItem(record) })}
-                    rowClassName={(record) => (selectedItem?.id === record.id ? 'ml-nodes-table-row--selected' : '')}
+                    nodes={filtered}
+                    paginationProps={paginationProps}
+                    onTableChange={onTableChange}
+                    selectedId={selectedItem?.id ?? null}
+                    selectedRowKeys={selectedRowKeys}
+                    onSelectItem={onSelectItem}
+                    onSelectRowKeys={onSelectRowKeys}
                   />
                 )}
               </div>
