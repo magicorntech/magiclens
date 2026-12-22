@@ -1177,7 +1177,40 @@
 }
 
 .ml-resource-nav-scroll {
-  padding: 0 8px 8px !important;
+  /* Keep the scrollbar's lane reserved: opening a group that makes the list overflow used to
+     push every row sideways by the scrollbar's width. The lane stands in for the right padding. */
+  scrollbar-gutter: stable;
+  padding: 0 0 8px 8px !important;
+}
+
+/* Opening a group: rows fade and settle in. Transform + opacity only, so it runs on the
+   compositor and cannot stall when the page behind is busy. */
+.ml-resource-nav-group-children.is-revealing > .ml-resource-nav-group-children-inner {
+  animation: ml-nav-group-reveal 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+/* A one-off reveal, not ambient motion: it must finish even if the window loses focus while it
+   plays, or the rows would stay invisible until the window is focused again (motion-budget.css
+   pauses every animation in a background window). */
+html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource-nav-group-children-inner {
+  animation-play-state: running !important;
+}
+
+@keyframes ml-nav-group-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-resource-nav-group-children.is-revealing > .ml-resource-nav-group-children-inner {
+    animation: none;
+  }
 }
 
 .ml-resource-nav-group,

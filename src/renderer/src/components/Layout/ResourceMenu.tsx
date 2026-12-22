@@ -1,6 +1,5 @@
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dropdown, Input, Popover, Tooltip, type MenuProps } from 'antd'
-import { AnimatePresence, motion } from 'framer-motion'
 import type { LucideIcon } from 'lucide-react'
 import { ChevronDown, Pin, Search, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -41,6 +40,7 @@ function resolveSectionTitle(sectionId: string, t: TFunction): string {
 }
 
 const EXPANDED_STORAGE_PREFIX = 'ml-resource-nav-expanded:'
+const FAVORITES_REVEAL_ID = '__favorites__'
 /** Stable empty list so the auth selector does not allocate a new [] / Set every render. */
 const EMPTY_HIDDEN_KINDS: string[] = []
 
@@ -117,6 +117,9 @@ export function ResourceMenu({
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState<Set<string>>(() => loadExpandedSections(clusterId))
   const [favoritesOpen, setFavoritesOpen] = useState(true)
+  // The group the user just opened. Only that group plays the reveal, so groups that are already
+  // open when the menu mounts (or when a search opens them) appear without motion.
+  const [revealId, setRevealId] = useState<string | null>(null)
   const [prefsTick, setPrefsTick] = useState(0)
   const [dragKind, setDragKind] = useState<ResourceKind | null>(null)
   const navRef = useRef<HTMLElement>(null)
@@ -213,12 +216,14 @@ export function ResourceMenu({
         saveExpandedSections(clusterId, next)
         return next
       })
+      setRevealId(sectionId)
     },
     [clusterId]
   )
 
   const toggleFavorites = useCallback(() => {
     setFavoritesOpen((open) => !open)
+    setRevealId(FAVORITES_REVEAL_ID)
   }, [])
 
   function isKindActive(kind: ResourceKind): boolean {
@@ -508,6 +513,13 @@ export function ResourceMenu({
     )
   }
 
+  // No height animation: it runs layout in JS on every frame, so any busy moment on the main
+  // thread (a page refreshing its data) froze the menu mid-way. The rows below now move at once
+  // and the opened items fade in on the compositor, which stays smooth however busy the page is.
+  function groupChildrenClass(id: string): string {
+    return `ml-resource-nav-group-children${revealId === id ? ' is-revealing' : ''}`
+  }
+
   function renderSection(section: NavCollapsibleSection): React.ReactNode {
     const title = resolveSectionTitle(section.id, t)
     const isOpen = expanded.has(section.id) || !!search.trim()
@@ -540,22 +552,13 @@ export function ResourceMenu({
     return (
       <div key={section.id} className="ml-resource-nav-group">
         {head}
-        <AnimatePresence initial={false}>
-          {isOpen && (
-            <motion.div
-              key="children"
-              className="ml-resource-nav-group-children"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="ml-resource-nav-group-children-inner">
-                {visibleEntries.map((entry) => renderLeaf(entry, { indent: true }))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {isOpen && (
+          <div className={groupChildrenClass(section.id)}>
+            <div className="ml-resource-nav-group-children-inner">
+              {visibleEntries.map((entry) => renderLeaf(entry, { indent: true }))}
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -587,28 +590,19 @@ export function ResourceMenu({
           <span className="ml-resource-nav-group-title">{t('resourceNav.favorites')}</span>
           <Icon icon={ChevronDown} variant="toolbar" className="ml-resource-nav-chevron" />
         </button>
-        <AnimatePresence initial={false}>
-          {isOpen && (
-            <motion.div
-              key="fav-children"
-              className="ml-resource-nav-group-children"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="ml-resource-nav-group-children-inner">
-                {visibleFavorites.length === 0 ? (
-                  <p className="ml-resource-nav-favorites-empty">{t('resourceNav.emptyFavorites')}</p>
-                ) : (
-                  visibleFavorites.map((kind) =>
-                    renderLeaf({ type: 'kind', kind }, { draggable: true, onReorderTarget: kind })
-                  )
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {isOpen && (
+          <div className={groupChildrenClass(FAVORITES_REVEAL_ID)}>
+            <div className="ml-resource-nav-group-children-inner">
+              {visibleFavorites.length === 0 ? (
+                <p className="ml-resource-nav-favorites-empty">{t('resourceNav.emptyFavorites')}</p>
+              ) : (
+                visibleFavorites.map((kind) =>
+                  renderLeaf({ type: 'kind', kind }, { draggable: true, onReorderTarget: kind })
+                )
+              )}
+            </div>
+          </div>
+        )}
       </div>
     )
   }
