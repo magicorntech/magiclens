@@ -194,6 +194,14 @@ describe('Cluster tab workspace', () => {
     expect(screen.getByTestId('detail').textContent).toBe('web-1')
   })
 
+  it('puts a resource opened in a new tab in front of the list it came from', () => {
+    render(<Harness />)
+    fireEvent.click(screen.getAllByText('open web-1')[0])
+    expect(activeTabs()).toEqual(['web-1shop'])
+    // The list stays selected in the store; that alone must not pull it back in front.
+    expect(cluster().selectedResourceKind).toBe('Pods')
+  })
+
   it('splits the active tab into a second group and keeps both tabs open', () => {
     render(<Harness />)
     key({ key: '\\', altKey: true })

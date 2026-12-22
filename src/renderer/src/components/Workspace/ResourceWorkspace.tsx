@@ -481,6 +481,9 @@ export function ResourceWorkspace({
   const storeActiveId = storeActivePanelId(selectedResourceKind, selectedVirtualPage)
   const latest = useRef({ wantedIds, storeActiveId, t })
   latest.current = { wantedIds, storeActiveId, t }
+  // A resource just opened in its own tab. The reconcile that follows its store update must keep
+  // it in front instead of bringing the selected list back over it.
+  const openedResourceId = useRef<string | null>(null)
 
   const setToolbarSlot = useCallback((groupId: string, el: HTMLElement | null) => {
     setToolbarSlots((prev) => (prev[groupId] === el ? prev : { ...prev, [groupId]: el }))
@@ -500,6 +503,12 @@ export function ResourceWorkspace({
       if (panel) dv.removePanel(panel)
     }
     for (const id of add) addWorkspacePanel(dv, id, tr)
+    const opened = openedResourceId.current ? dv.getPanel(openedResourceId.current) : undefined
+    openedResourceId.current = null
+    if (opened) {
+      opened.api.setActive()
+      return
+    }
     if (!focusStoreActive || !activeId) return
     const panel = dv.getPanel(activeId)
     // Only bring it forward when it is hidden behind another tab of its own group; a tab that is
@@ -562,6 +571,8 @@ export function ResourceWorkspace({
       else if (target.type === 'page') cluster.openVirtualPage(clusterId, target.page)
       else {
         const id = panelIdFor(target)
+        // Already open: the store does not change and no reconcile follows to consume the mark.
+        if (!latest.current.wantedIds.includes(id)) openedResourceId.current = id
         useWorkspaceStore.getState().openResource(clusterId, id)
         const dv = apiRef.current
         if (!dv) return
