@@ -4,15 +4,16 @@ import { canUseSplitLayouts, useLayoutMode } from './useLayoutMode'
 
 export function useResponsiveLayoutEffects(): void {
   const mode = useLayoutMode()
+  const splitAllowed = canUseSplitLayouts(mode)
   const splitView = useClusterStore((s) => s.splitView)
-  const disableSplitView = useClusterStore((s) => s.disableSplitView)
+  const setSplitAllowed = useClusterStore((s) => s.setSplitAllowed)
   const setLeftSidebarCollapsed = useClusterStore((s) => s.setLeftSidebarCollapsed)
 
+  // The store pauses split while the window is too narrow and brings the same panes back after.
+  // `splitView` is a dependency so a split restored into a narrow window is paused as well.
   useEffect(() => {
-    if (!canUseSplitLayouts(mode) && splitView) {
-      disableSplitView()
-    }
-  }, [mode, splitView, disableSplitView])
+    setSplitAllowed(splitAllowed)
+  }, [splitAllowed, splitView, setSplitAllowed])
 
   useEffect(() => {
     if (mode === 'mobile') {

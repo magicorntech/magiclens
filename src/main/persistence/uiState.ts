@@ -53,6 +53,8 @@ function normalizeUiState(raw: Partial<PersistedUiState>): PersistedUiState {
     splitLeftClusterId: raw.splitLeftClusterId ?? null,
     splitRightClusterId: raw.splitRightClusterId ?? null,
     focusedSplitPane: raw.focusedSplitPane ?? 'left',
+    // Passed through as stored; the renderer bounds it when it restores the split.
+    splitRatio: raw.splitRatio,
     leftSidebarCollapsed: raw.leftSidebarCollapsed ?? false,
     resourceMenuCollapsed: raw.resourceMenuCollapsed ?? false
   }

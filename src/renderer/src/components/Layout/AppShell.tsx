@@ -156,7 +156,7 @@ function AppShellInner({
   const splitView = useClusterStore((s) => s.splitView)
   const utilityPanelPlacement = useDisplaySettingsStore((s) => s.utilityPanelPlacement)
   const headerInnerRef = useRef<HTMLDivElement>(null)
-  const { tabs, addTerminalTab, setActiveTab } = useBottomPanel()
+  const { tabs, hidden: panelHidden, addTerminalTab, setActiveTab } = useBottomPanel()
   const [resourceNavOpen, setResourceNavOpen] = useState(false)
   const resourceWatchDisplay = useResourceWatchDisplayStore((s) => s.byCluster[cluster.id])
   const hideAssistant = useAiAgentStore((s) => s.hideAssistant)
@@ -198,6 +198,7 @@ function AppShellInner({
     .join(' · ')
 
   function handleTerminalClick(): void {
+    // Activating a tab also brings a panel that was put away back, with its terminals as they were.
     const existing = tabs.find((tab) => tab.kind === 'terminal')
     if (existing) setActiveTab(existing.id)
     else addTerminalTab()
@@ -205,12 +206,14 @@ function AppShellInner({
 
   useEffect(() => {
     function onOpenTerminal(): void {
+      // The title bar button is shared by both split panes: only the focused one answers.
+      if (splitPane && useClusterStore.getState().focusedSplitPane !== splitPane) return
       handleTerminalClick()
     }
     window.addEventListener('ml-open-terminal', onOpenTerminal)
     return () => window.removeEventListener('ml-open-terminal', onOpenTerminal)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- stable open handler for chrome bus
-  }, [tabs, addTerminalTab, setActiveTab])
+  }, [tabs, addTerminalTab, setActiveTab, splitPane])
 
   function handleSelectKind(kind: ResourceKind): void {
     onSelectKind(kind)
@@ -223,7 +226,7 @@ function AppShellInner({
   }
 
   function renderWorkspaceBody(): React.JSX.Element {
-    if (tabs.length === 0) {
+    if (tabs.length === 0 || panelHidden) {
       return <>{children}</>
     }
 

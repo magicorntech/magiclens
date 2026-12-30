@@ -99,6 +99,7 @@ export function DiscoveredApiVersionsPage({ clusterId }: DiscoveredApiVersionsPa
         categories reported by its own Discovery API. Expand a row to inspect it.
       </Typography.Paragraph>
       <ResizableTable
+        sortScope={clusterId}
         tableKey="discovered-api-versions"
         rowKey="key"
         columns={columns}
@@ -110,6 +111,7 @@ export function DiscoveredApiVersionsPage({ clusterId }: DiscoveredApiVersionsPa
         expandable={{
           expandedRowRender: (row) => (
             <ResizableTable
+              sortScope={clusterId}
               tableKey={`discovered-api-resources-${row.apiVersion}`}
               rowKey="name"
               columns={resourceColumns}

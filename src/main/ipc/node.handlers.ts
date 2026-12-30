@@ -9,21 +9,34 @@ import type {
 import { clusterManager } from '../k8s/clusterManager'
 import { nodeExecManager } from '../k8s/nodeExecManager'
 import { onSenderDestroyed } from './senderCleanup'
+import { openShellSession, shellSessions } from '../sessions/shellSessions'
 
 export function registerNodeHandlers(): void {
   ipcMain.handle(IPC.NODE_EXEC_START, async (event, req: NodeExecStartRequest) => {
     const clients = clusterManager.require(req.clusterId)
     const sender = event.sender
     onSenderDestroyed(sender, 'nodeExecManager', () => nodeExecManager.stopAllForSender(sender.id))
-    await nodeExecManager.start(
-      req.sessionId,
-      clients,
-      req.clusterId,
-      req.nodeName,
-      req.cols,
-      req.rows,
-      sender
-    )
+    openShellSession({
+      id: req.sessionId,
+      kind: 'node-exec',
+      clusterId: req.clusterId,
+      title: req.nodeName,
+      nodeName: req.nodeName
+    })
+    try {
+      await nodeExecManager.start(
+        req.sessionId,
+        clients,
+        req.clusterId,
+        req.nodeName,
+        req.cols,
+        req.rows,
+        sender
+      )
+    } catch (err) {
+      shellSessions.end(req.sessionId, { reason: err instanceof Error ? err.message : String(err) })
+      throw err
+    }
     return { ok: true as const }
   })
 

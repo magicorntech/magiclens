@@ -58,8 +58,8 @@
           "fg": "#92600A",
           "bg": "#FEF2DB",
           "border": "#E9D1A2",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -164,8 +164,8 @@
           "fg": "#92600A",
           "bg": "#FEF2DB",
           "border": "#E9D1A2",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -270,8 +270,8 @@
           "fg": "#92600A",
           "bg": "#FEF2DB",
           "border": "#E9D1A2",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -376,8 +376,8 @@
           "fg": "#92600A",
           "bg": "#FEF2DB",
           "border": "#E9D1A2",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -482,8 +482,8 @@
           "fg": "#92600A",
           "bg": "#FEF2DB",
           "border": "#E9D1A2",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -588,8 +588,8 @@
           "fg": "#92600A",
           "bg": "#FAEFD8",
           "border": "#E5CE9F",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -694,8 +694,8 @@
           "fg": "#92600A",
           "bg": "#FBEFD8",
           "border": "#E6CE9F",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -800,8 +800,8 @@
           "fg": "#92600A",
           "bg": "#FAEFD8",
           "border": "#E5CE9F",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -906,8 +906,8 @@
           "fg": "#92600A",
           "bg": "#FAEFD8",
           "border": "#E5CE9F",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -1012,8 +1012,8 @@
           "fg": "#92600A",
           "bg": "#FAEFD8",
           "border": "#E5CE9F",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",
@@ -1118,8 +1118,8 @@
           "fg": "#92600A",
           "bg": "#FBEFD8",
           "border": "#E6CFA0",
-          "solid": "#D4A00F",
-          "solidHover": "#B4860B"
+          "solid": "#B4860B",
+          "solidHover": "#92600A"
         },
         "warning": {
           "fg": "#B23E0A",

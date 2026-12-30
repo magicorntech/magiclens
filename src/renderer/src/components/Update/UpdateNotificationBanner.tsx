@@ -7,7 +7,7 @@ import { isUpdatePackageFailure } from '@shared/types/update'
 import { Icon } from '../ui/Icon'
 import { useUpdateStore } from '../../stores/updateStore'
 import { useSettingsUiStore } from '../../stores/settingsUiStore'
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo.svg'
 import { describeUpdate, progressSummary } from './updateUi'
 import './updates.css'
 

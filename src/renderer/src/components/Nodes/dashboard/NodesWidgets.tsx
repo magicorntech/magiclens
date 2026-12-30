@@ -7,40 +7,47 @@ import type { ClusterMetricsSummary } from '@shared/types/metrics'
 import type { ResourceListItem } from '@shared/types/resource'
 import { formatBytes, formatCores, percentOf } from '../../../format'
 import { Icon } from '../../ui/Icon'
-import { EChart } from '../../ui/chart/EChart'
-import type { ChartOption } from '../../ui/chart/echarts'
+import { HOT_PERCENT, isHot } from '../nodeThresholds'
 import {
-  crosshair,
-  legendBase,
-  timeAxis,
-  tooltipBase,
-  tooltipRow,
-  tooltipTitle,
-  useChartTheme,
-  valueAxis,
-  type ChartTheme
-} from '../../ui/chart/chartTheme'
-import { matchNodeName } from '../nodeNameMatch'
-import { clusterHealthStatus, type NodeInsight, type TopConsumerEntry } from '../nodesOverviewUtils'
-import { Widget, WidgetEmpty, type WidgetShell } from '../../Dashboard/Widget'
-import {
-  HOT_PERCENT,
-  peakOf,
-  shortNodeName,
-  useUsageHistory,
-  type HistoryRange,
-  type HistorySeries,
-  type NodeUsage
-} from './useNodeFleet'
+  clusterHealthTone,
+  type HealthTone,
+  type LoadState,
+  type NodeInsight,
+  type TopConsumerEntry
+} from '../nodesOverviewUtils'
+import { Widget, WidgetEmpty, WidgetSkeleton, type WidgetShell } from '../../Dashboard/Widget'
+import { peakOf, shortNodeName, type NodeUsage } from './useNodeFleet'
 
 export type { WidgetShell } from '../../Dashboard/Widget'
+export { UsageHistoryWidget } from './UsageHistoryWidget'
 
-type Tone = 'success' | 'warning' | 'danger'
+/** Pips drawn in the Nodes tile; a larger fleet shows the rest as "+N". */
+const MAX_PIPS = 64
 
-function ToneIcon({ tone }: { tone: Tone }): React.JSX.Element {
+function ToneIcon({ tone }: { tone: HealthTone }): React.JSX.Element {
   if (tone === 'warning') return <Icon icon={AlertTriangle} variant="action" />
   if (tone === 'danger') return <Icon icon={XCircle} variant="action" />
   return <Icon icon={CheckCircle2} variant="action" />
+}
+
+/** A KPI tile: a button when it opens something, plain content when there is nothing to open. */
+function KpiTile({
+  className = '',
+  onClick,
+  children
+}: {
+  className?: string
+  onClick?: () => void
+  children: ReactNode
+}): React.JSX.Element {
+  const cls = `ml-kpi__tile${className ? ` ${className}` : ''}`
+  return onClick ? (
+    <button type="button" className={cls} onClick={onClick}>
+      {children}
+    </button>
+  ) : (
+    <div className={cls}>{children}</div>
+  )
 }
 
 /* ── Fleet health ─────────────────────────────────────────────────────────────── */
@@ -59,55 +66,52 @@ export function FleetHealthWidget({
   onOpenPods: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const health = clusterHealthStatus(summary)
+  const tone = clusterHealthTone(summary)
   const totalPods = summary.runningPods + summary.pendingPods + summary.failedPods
-  const hot = rows.filter((r) => peakOf(r) >= HOT_PERCENT).sort((a, b) => peakOf(b) - peakOf(a))
-  const notReady = rows.filter((r) => !r.ready)
+  const hot = rows.filter((r) => isHot(peakOf(r))).sort((a, b) => peakOf(b) - peakOf(a))
+  const firstNotReady = rows.find((r) => !r.ready)
   const label =
-    health.tone === 'success'
+    tone === 'success'
       ? t('nodesOverview.health.healthy')
-      : health.tone === 'warning'
+      : tone === 'warning'
         ? t('nodesOverview.health.warning')
         : t('nodesOverview.health.degraded')
   const message =
-    health.tone === 'success'
+    tone === 'success'
       ? t('nodesOverview.health.healthyMsg')
-      : health.tone === 'warning'
+      : tone === 'warning'
         ? t('nodesOverview.health.warningMsg', { pending: summary.pendingPods })
         : t('nodesOverview.health.degradedMsg', { notReady: summary.notReadyNodes, failed: summary.failedPods })
 
   return (
     <Widget {...shell} flush>
       <div className="ml-kpi">
-        <div className={`ml-kpi__tile ml-kpi__status ml-kpi__status--${health.tone}`}>
+        <div className={`ml-kpi__tile ml-kpi__status ml-kpi__status--${tone}`}>
           <span className="ml-kpi__label">{t('nodesOverview.health.cluster')}</span>
           <span className="ml-kpi__headline">
-            <ToneIcon tone={health.tone} />
+            <ToneIcon tone={tone} />
             {label}
           </span>
           <span className="ml-kpi__sub">{message}</span>
         </div>
 
-        <button
-          type="button"
-          className="ml-kpi__tile"
-          onClick={() => (notReady[0] ? onOpenNode(notReady[0].name) : undefined)}
-          disabled={!notReady[0]}
-        >
+        <KpiTile onClick={firstNotReady ? () => onOpenNode(firstNotReady.name) : undefined}>
           <span className="ml-kpi__label">{t('nodesOverview.health.nodes')}</span>
           <span className="ml-kpi__figure">
             <strong>{summary.readyNodes}</strong>
             <span>/ {summary.totalNodes}</span>
             <em>{t('nodesOverview.widgets.readyWord')}</em>
           </span>
+          {/* Decorative: the figure above says how many are ready. */}
           <span className="ml-kpi__pips" aria-hidden>
-            {rows.slice(0, 64).map((r) => (
+            {rows.slice(0, MAX_PIPS).map((r) => (
               <span key={r.name} className={`ml-kpi__pip${r.ready ? '' : ' is-bad'}`} title={r.name} />
             ))}
+            {rows.length > MAX_PIPS ? <span className="ml-kpi__pips-more">+{rows.length - MAX_PIPS}</span> : null}
           </span>
-        </button>
+        </KpiTile>
 
-        <button type="button" className="ml-kpi__tile" onClick={onOpenPods}>
+        <KpiTile onClick={onOpenPods}>
           <span className="ml-kpi__label">{t('nodesOverview.health.pods')}</span>
           <span className="ml-kpi__figure">
             <strong>{totalPods}</strong>
@@ -120,18 +124,13 @@ export function FleetHealthWidget({
             {summary.failedPods > 0 ? <span className="is-failed" style={{ flexGrow: summary.failedPods }} /> : null}
           </span>
           <span className="ml-kpi__legend">
-            <span><i className="is-running" />{summary.runningPods} {t('nodesOverview.charts.running').toLowerCase()}</span>
-            <span><i className="is-pending" />{summary.pendingPods} {t('nodesOverview.charts.pending').toLowerCase()}</span>
-            <span><i className="is-failed" />{summary.failedPods} {t('nodesOverview.charts.failed').toLowerCase()}</span>
+            <span><i className="is-running" />{t('nodesOverview.health.running', { count: summary.runningPods })}</span>
+            <span><i className="is-pending" />{t('nodesOverview.health.pending', { count: summary.pendingPods })}</span>
+            <span><i className="is-failed" />{t('nodesOverview.health.failed', { count: summary.failedPods })}</span>
           </span>
-        </button>
+        </KpiTile>
 
-        <button
-          type="button"
-          className={`ml-kpi__tile${hot.length ? ' ml-kpi__tile--warn' : ''}`}
-          onClick={() => (hot[0] ? onOpenNode(hot[0].name) : undefined)}
-          disabled={!hot[0]}
-        >
+        <KpiTile className={hot.length ? 'ml-kpi__tile--warn' : ''} onClick={hot[0] ? () => onOpenNode(hot[0].name) : undefined}>
           <span className="ml-kpi__label">{t('nodesOverview.widgets.pressure')}</span>
           <span className="ml-kpi__figure">
             <strong>{hot.length}</strong>
@@ -150,7 +149,7 @@ export function FleetHealthWidget({
               t('nodesOverview.widgets.noPressure')
             )}
           </span>
-        </button>
+        </KpiTile>
       </div>
     </Widget>
   )
@@ -158,12 +157,12 @@ export function FleetHealthWidget({
 
 /* ── Capacity rings ───────────────────────────────────────────────────────────── */
 
-function Ring({ value, tone, children }: { value?: number; tone: string; children: ReactNode }): React.JSX.Element {
+function Ring({ value, metric, children }: { value?: number; metric: string; children: ReactNode }): React.JSX.Element {
   const r = 42
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(100, value ?? 0))
   return (
-    <div className={`ml-ring ml-ring--${tone}${v >= HOT_PERCENT ? ' is-hot' : ''}`}>
+    <div className={`ml-ring ml-ring--${metric}${isHot(value) ? ' is-hot' : ''}`}>
       <svg viewBox="0 0 100 100" aria-hidden>
         <circle className="ml-ring__track" cx="50" cy="50" r={r} />
         {value != null ? (
@@ -210,11 +209,11 @@ export function CapacityWidget({ shell, summary }: { shell: WidgetShell; summary
     }
   ]
   return (
-    <Widget {...shell} hint={t('nodesOverview.widgets.capacityHint')}>
+    <Widget {...shell} hint={t('nodesOverview.widgets.capacityHintAt', { percent: HOT_PERCENT })}>
       <div className="ml-capacity">
         {items.map((item) => (
           <div key={item.key} className="ml-capacity__item">
-            <Ring value={item.value} tone={item.key}>
+            <Ring value={item.value} metric={item.key}>
               <strong>{item.value != null ? Math.round(item.value) : '—'}</strong>
               {item.value != null ? <small>%</small> : null}
             </Ring>
@@ -230,75 +229,168 @@ export function CapacityWidget({ shell, summary }: { shell: WidgetShell; summary
   )
 }
 
+/* ── Reserved capacity ────────────────────────────────────────────────────────── */
+
+/**
+ * Capacity against allocatable: the slice kept for the kubelet and the system, which workloads
+ * can never schedule into. Easy to overlook when sizing a cluster.
+ */
+export function ReservedCapacityWidget({ shell, summary }: { shell: WidgetShell; summary: ClusterMetricsSummary }): React.JSX.Element {
+  const { t } = useTranslation()
+  const cpuReserved = Math.max(0, summary.cpuCapacityCores - summary.cpuAllocatableCores)
+  const memReserved = Math.max(0, summary.memoryCapacityBytes - summary.memoryAllocatableBytes)
+  const podsUsed = summary.runningPods + summary.pendingPods + summary.failedPods
+  // A share of a capacity the cluster did not report is unknown, not 0%.
+  const share = (key: 'ofCapacity' | 'used', part: number, whole: number): string => {
+    const percent = percentOf(part, whole)
+    return percent === undefined ? '—' : t(`nodesOverview.reserved.${key}`, { percent })
+  }
+  const facts = [
+    {
+      key: 'cpuCapacity',
+      label: t('clusterOverview.cpuCapacity'),
+      value: formatCores(summary.cpuCapacityCores),
+      note: t('nodesOverview.reserved.allocatable', { value: formatCores(summary.cpuAllocatableCores) })
+    },
+    {
+      key: 'cpuReserved',
+      label: t('nodesOverview.reserved.cpuReserved'),
+      value: formatCores(cpuReserved),
+      note: share('ofCapacity', cpuReserved, summary.cpuCapacityCores)
+    },
+    {
+      key: 'memCapacity',
+      label: t('clusterOverview.memCapacity'),
+      value: formatBytes(summary.memoryCapacityBytes),
+      note: t('nodesOverview.reserved.allocatable', { value: formatBytes(summary.memoryAllocatableBytes) })
+    },
+    {
+      key: 'memReserved',
+      label: t('nodesOverview.reserved.memoryReserved'),
+      value: formatBytes(memReserved),
+      note: share('ofCapacity', memReserved, summary.memoryCapacityBytes)
+    },
+    {
+      key: 'pods',
+      label: t('nodesOverview.usage.pods'),
+      value: `${podsUsed} / ${summary.podCapacity}`,
+      note: share('used', podsUsed, summary.podCapacity)
+    },
+    {
+      key: 'nodes',
+      label: t('nodesOverview.health.nodes'),
+      value: `${summary.readyNodes} / ${summary.totalNodes}`,
+      note:
+        summary.notReadyNodes > 0
+          ? t('nodesOverview.health.notReady', { count: summary.notReadyNodes })
+          : t('nodesOverview.reserved.allReady')
+    }
+  ]
+  return (
+    <Widget {...shell}>
+      <dl className="ml-facts">
+        {facts.map((fact) => (
+          <div key={fact.key} className="ml-facts__item">
+            <dt className="ml-facts__label">{fact.label}</dt>
+            <dd className="ml-facts__value">{fact.value}</dd>
+            <dd className="ml-facts__note">{fact.note}</dd>
+          </div>
+        ))}
+      </dl>
+    </Widget>
+  )
+}
+
 /* ── Node map ─────────────────────────────────────────────────────────────────── */
 
 type MapMetric = 'cpu' | 'memory' | 'disk' | 'pods'
+const MAP_METRICS = ['cpu', 'memory', 'disk', 'pods'] as const
 
 export function NodeMapWidget({
   shell,
   rows,
+  loading,
   onOpenNode
 }: {
   shell: WidgetShell
   rows: NodeUsage[]
+  /** The node list has not arrived yet. */
+  loading?: boolean
   onOpenNode: (name: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [metric, setMetric] = useState<MapMetric>('cpu')
-  const maxPods = Math.max(1, ...rows.map((r) => r.pods))
-  const valueOf = (r: NodeUsage): number | undefined => (metric === 'pods' ? (r.pods / maxPods) * 100 : r[metric])
+  const maxPods = Math.max(1, ...rows.map((r) => r.pods ?? 0))
+  const valueOf = (r: NodeUsage): number | undefined =>
+    metric === 'pods' ? (r.pods == null ? undefined : (r.pods / maxPods) * 100) : r[metric]
   const sorted = useMemo(() => [...rows].sort((a, b) => a.name.localeCompare(b.name)), [rows])
-  const options = (['cpu', 'memory', 'disk', 'pods'] as const).map((value) => ({
-    value,
-    label: t(`nodesOverview.widgets.metric.${value}`)
-  }))
+  const percentText = (value: number | undefined): string => (value != null ? `${value}%` : '—')
 
   return (
     <Widget
       {...shell}
       hint={t('nodesOverview.widgets.mapHint')}
-      extra={<Segmented<MapMetric> size="small" value={metric} onChange={setMetric} options={options} />}
+      extra={
+        <Segmented<MapMetric>
+          size="small"
+          aria-label={t('nodesOverview.widgets.mapMetric')}
+          value={metric}
+          onChange={setMetric}
+          options={MAP_METRICS.map((value) => ({ value, label: t(`nodesOverview.widgets.metric.${value}`) }))}
+        />
+      }
     >
       {rows.length === 0 ? (
-        <WidgetEmpty>{t('nodesOverview.emptyTitle')}</WidgetEmpty>
+        loading ? (
+          <WidgetSkeleton blocks={[56, 56]} />
+        ) : (
+          <WidgetEmpty>{t('nodesOverview.emptyTitle')}</WidgetEmpty>
+        )
       ) : (
         <>
-          <div className={`ml-node-map ml-node-map--${metric}`} role="list">
+          <ul className={`ml-node-map ml-node-map--${metric}`}>
             {sorted.map((r) => {
               const v = valueOf(r)
-              const shown = metric === 'pods' ? String(r.pods) : v != null ? `${Math.round(v)}%` : '—'
-              const hot = metric !== 'pods' && v != null && v >= HOT_PERCENT
+              const shown = metric === 'pods' ? (r.pods != null ? String(r.pods) : '—') : v != null ? `${Math.round(v)}%` : '—'
+              const hot = metric !== 'pods' && isHot(v)
+              const status = r.ready ? t('nodesOverview.widgets.ready') : t('nodesOverview.widgets.notReady')
               return (
-                <Tooltip
-                  key={r.name}
-                  mouseEnterDelay={0.25}
-                  title={
-                    <div className="ml-node-map__tip">
-                      <strong>{r.name}</strong>
-                      <span>{r.ready ? t('nodesOverview.widgets.ready') : t('nodesOverview.widgets.notReady')}{r.roles ? ` · ${r.roles}` : ''}</span>
-                      <span>CPU {r.cpu != null ? `${r.cpu}%` : '—'} · {t('nodesOverview.charts.memoryShort')} {r.memory != null ? `${r.memory}%` : '—'} · {t('nodesOverview.charts.diskShort')} {r.disk != null ? `${r.disk}%` : '—'}</span>
-                      <span>{t('nodesOverview.widgets.podsCount', { count: r.pods })}</span>
-                    </div>
-                  }
-                >
-                  <button
-                    type="button"
-                    role="listitem"
-                    className={`ml-node-map__tile${hot ? ' is-hot' : ''}${r.ready ? '' : ' is-down'}${v == null ? ' is-nodata' : ''}`}
-                    style={{ '--p': v != null ? Math.round(v) : 0 } as React.CSSProperties}
-                    onClick={() => onOpenNode(r.name)}
-                    aria-label={`${r.name}: ${shown}`}
+                <li key={r.name}>
+                  <Tooltip
+                    mouseEnterDelay={0.25}
+                    title={
+                      <div className="ml-node-map__tip">
+                        <strong>{r.name}</strong>
+                        <span>
+                          {status}
+                          {r.roles ? ` · ${r.roles}` : ''}
+                        </span>
+                        <span>
+                          {t('nodesOverview.charts.cpuShort')} {percentText(r.cpu)} · {t('nodesOverview.charts.memoryShort')}{' '}
+                          {percentText(r.memory)} · {t('nodesOverview.charts.diskShort')} {percentText(r.disk)}
+                        </span>
+                        {r.pods != null ? <span>{t('nodesOverview.widgets.podsCount', { count: r.pods })}</span> : null}
+                      </div>
+                    }
                   >
-                    <span className="ml-node-map__name">{shortNodeName(r.name)}</span>
-                    <span className="ml-node-map__value">{shown}</span>
-                    {r.ready ? null : <span className="ml-node-map__flag">{t('nodesOverview.widgets.notReady')}</span>}
-                  </button>
-                </Tooltip>
+                    <button
+                      type="button"
+                      className={`ml-node-map__tile${hot ? ' is-hot' : ''}${r.ready ? '' : ' is-down'}${v == null ? ' is-nodata' : ''}`}
+                      style={{ '--p': v != null ? Math.round(Math.min(100, v)) : 0 } as React.CSSProperties}
+                      onClick={() => onOpenNode(r.name)}
+                      aria-label={`${r.name}: ${shown}, ${status}`}
+                    >
+                      <span className="ml-node-map__name">{shortNodeName(r.name)}</span>
+                      <span className="ml-node-map__value">{shown}</span>
+                      {r.ready ? null : <span className="ml-node-map__flag">{t('nodesOverview.widgets.notReady')}</span>}
+                    </button>
+                  </Tooltip>
+                </li>
               )
             })}
-          </div>
+          </ul>
           <div className="ml-node-map__scale" aria-hidden>
-            <span>0%</span>
+            <span>{metric === 'pods' ? '0' : '0%'}</span>
             <span className={`ml-node-map__gradient ml-node-map__gradient--${metric}`} />
             <span>{metric === 'pods' ? t('nodesOverview.widgets.mostPods') : '100%'}</span>
           </div>
@@ -308,186 +400,27 @@ export function NodeMapWidget({
   )
 }
 
-/* ── Usage over time ──────────────────────────────────────────────────────────── */
-
-const MAX_LINES = 8
-
-function niceMax(values: number[]): number {
-  const top = Math.max(0, ...values)
-  if (top >= 80) return 100
-  return Math.min(100, Math.max(10, Math.ceil((top * 1.2) / 10) * 10))
-}
-
-function seriesPeak(s: HistorySeries): number {
-  return s.points.reduce((top, p) => Math.max(top, p[1]), 0)
-}
-
-function HistoryChart({
-  theme,
-  series,
-  colors,
-  label,
-  onOpen
-}: {
-  theme: ChartTheme
-  series: HistorySeries[]
-  colors: Map<string, string>
-  label: string
-  onOpen: (name: string) => void
-}): React.JSX.Element {
-  const option = useMemo<ChartOption>(() => {
-    const shown = series
-      .map((s) => ({ ...s, node: matchNodeName(s.name, colors.keys()) }))
-      .filter((s): s is HistorySeries & { node: string } => s.node !== undefined)
-      // One line per node: ECharts rejects two series with the same id (the whole view crashed).
-      .filter((s, i, all) => all.findIndex((other) => other.node === s.node) === i)
-      .sort((a, b) => a.node.localeCompare(b.node))
-    const max = niceMax(shown.flatMap((s) => s.points.map((p) => p[1])))
-    return {
-      aria: { enabled: true },
-      grid: { left: 4, right: 12, top: 30, bottom: 4, containLabel: true },
-      legend: { ...legendBase(theme), type: 'scroll', data: shown.map((s) => shortNodeName(s.node)) },
-      tooltip: {
-        ...tooltipBase(theme),
-        trigger: 'axis',
-        axisPointer: crosshair(theme),
-        formatter: (params: unknown) => {
-          const list = (Array.isArray(params) ? params : [params]) as Array<{
-            color: string
-            seriesName: string
-            value: [number, number]
-          }>
-          if (!list.length) return ''
-          const time = new Date(list[0].value[0]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          return (
-            tooltipTitle(time) +
-            [...list]
-              .sort((a, b) => b.value[1] - a.value[1])
-              .map((r) => tooltipRow(r.color, r.seriesName, `${r.value[1]}%`))
-              .join('')
-          )
-        }
-      },
-      xAxis: timeAxis(theme),
-      yAxis: { ...valueAxis(theme), min: 0, max, axisLabel: { ...valueAxis(theme).axisLabel, formatter: '{value}%' } },
-      series: shown.map((s) => ({
-        type: 'line' as const,
-        name: shortNodeName(s.node),
-        data: s.points,
-        color: colors.get(s.node),
-        showSymbol: false,
-        symbolSize: 8,
-        smooth: 0.25,
-        lineStyle: { width: 1.75 },
-        emphasis: { focus: 'series' as const },
-        id: s.node
-      }))
-    }
-  }, [series, colors, theme])
-
-  return (
-    <EChart
-      option={option}
-      height={230}
-      ariaLabel={label}
-      onClick={(event) => {
-        if (typeof event.seriesId === 'string') onOpen(event.seriesId)
-      }}
-    />
-  )
-}
-
-function latestPeak(series: HistorySeries[]): number | undefined {
-  if (!series.length) return undefined
-  return Math.max(...series.map((s) => s.points[s.points.length - 1]?.[1] ?? 0))
-}
-
-export function UsageHistoryWidget({
-  shell,
-  clusterId,
-  isActive,
-  rows,
-  onOpenNode
-}: {
-  shell: WidgetShell
-  clusterId: string
-  isActive: boolean
-  rows: NodeUsage[]
-  onOpenNode: (name: string) => void
-}): React.JSX.Element {
-  const { t } = useTranslation()
-  const theme = useChartTheme()
-  const [range, setRange] = useState<HistoryRange>('1h')
-  const history = useUsageHistory(clusterId, isActive, range)
-
-  // A node keeps its color in both charts: the busiest nodes now (or in history when live
-  // metrics are missing) get a line, colored by name order.
-  const colors = useMemo(() => {
-    const live = rows.filter((r) => r.cpu != null || r.memory != null)
-    const names = live.length
-      ? [...live].sort((a, b) => peakOf(b) - peakOf(a)).slice(0, MAX_LINES).map((r) => r.name)
-      : [...history.cpu, ...history.memory]
-          .sort((a, b) => seriesPeak(b) - seriesPeak(a))
-          .map((s) => s.name)
-          .filter((name, i, all) => all.indexOf(name) === i)
-          .slice(0, MAX_LINES)
-    return new Map([...names].sort((a, b) => a.localeCompare(b)).map((name, i) => [name, theme.series[i % theme.series.length]]))
-  }, [rows, history.cpu, history.memory, theme])
-
-  const missing = !history.loading && !history.available
-  const cpuNow = latestPeak(history.cpu)
-  const memNow = latestPeak(history.memory)
-
-  return (
-    <Widget
-      {...shell}
-      hint={missing ? undefined : t('nodesOverview.charts.historyHint')}
-      extra={
-        missing ? undefined : (
-          <Segmented<HistoryRange>
-            size="small"
-            value={range}
-            onChange={setRange}
-            options={(['1h', '6h', '24h'] as const).map((value) => ({ value, label: t(`nodesOverview.charts.range${value}`) }))}
-          />
-        )
-      }
-    >
-      {missing ? (
-        <WidgetEmpty>{t('nodesOverview.widgets.historyMissing')}</WidgetEmpty>
-      ) : (
-        <div className="ml-usage-history">
-          <div className="ml-usage-history__chart">
-            <div className="ml-usage-history__head">
-              <span className="ml-usage-history__swatch ml-usage-history__swatch--cpu" />
-              {t('nodesOverview.charts.cpuHistory')}
-              {cpuNow != null ? <strong>{t('nodesOverview.widgets.peakNow', { value: Math.round(cpuNow) })}</strong> : null}
-            </div>
-            <HistoryChart theme={theme} series={history.cpu} colors={colors} label={t('nodesOverview.charts.cpuHistory')} onOpen={onOpenNode} />
-          </div>
-          <div className="ml-usage-history__chart">
-            <div className="ml-usage-history__head">
-              <span className="ml-usage-history__swatch ml-usage-history__swatch--memory" />
-              {t('nodesOverview.charts.memoryHistory')}
-              {memNow != null ? <strong>{t('nodesOverview.widgets.peakNow', { value: Math.round(memNow) })}</strong> : null}
-            </div>
-            <HistoryChart theme={theme} series={history.memory} colors={colors} label={t('nodesOverview.charts.memoryHistory')} onOpen={onOpenNode} />
-          </div>
-        </div>
-      )}
-    </Widget>
-  )
-}
-
 /* ── Utilization by node ──────────────────────────────────────────────────────── */
 
 type SortKey = 'cpu' | 'memory' | 'disk' | 'name'
+const SORT_KEYS = ['cpu', 'memory', 'disk', 'name'] as const
 
-function UsageBar({ kind, value, detail }: { kind: 'cpu' | 'memory' | 'disk'; value?: number; detail?: string }): React.JSX.Element {
-  const hot = value != null && value >= HOT_PERCENT
+function UsageBar({
+  kind,
+  label,
+  value,
+  detail
+}: {
+  kind: 'cpu' | 'memory' | 'disk'
+  /** Column name for screen readers: the header row is visual only. */
+  label: string
+  value?: number
+  detail?: string
+}): React.JSX.Element {
   return (
-    <span className={`ml-util__metric ml-util__metric--${kind}${hot ? ' is-hot' : ''}`} title={detail}>
-      <span className="ml-util__track">
+    <span className={`ml-util__metric ml-util__metric--${kind}${isHot(value) ? ' is-hot' : ''}`} title={detail}>
+      <span className="ml-sr-only">{label}</span>
+      <span className="ml-util__track" aria-hidden>
         {value != null ? <span className="ml-util__fill" style={{ width: `${Math.max(1.5, Math.min(100, value))}%` }} /> : null}
         <span className="ml-util__mark" style={{ left: `${HOT_PERCENT}%` }} />
       </span>
@@ -499,10 +432,13 @@ function UsageBar({ kind, value, detail }: { kind: 'cpu' | 'memory' | 'disk'; va
 export function UtilizationWidget({
   shell,
   rows,
+  loading,
   onOpenNode
 }: {
   shell: WidgetShell
   rows: NodeUsage[]
+  /** The node list has not arrived yet. */
+  loading?: boolean
   onOpenNode: (name: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
@@ -510,9 +446,14 @@ export function UtilizationWidget({
   const sorted = useMemo(() => {
     const list = [...rows]
     if (sort === 'name') return list.sort((a, b) => a.name.localeCompare(b.name))
-    return list.sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1))
+    return list.sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1) || a.name.localeCompare(b.name))
   }, [rows, sort])
   const hasMetrics = rows.some((r) => r.cpu != null || r.memory != null || r.disk != null)
+  const labels = {
+    cpu: t('nodesOverview.charts.cpuShort'),
+    memory: t('nodesOverview.charts.memoryShort'),
+    disk: t('nodesOverview.charts.diskShort')
+  }
 
   return (
     <Widget
@@ -521,44 +462,58 @@ export function UtilizationWidget({
       extra={
         <Segmented<SortKey>
           size="small"
+          aria-label={t('nodesOverview.widgets.sortBy')}
           value={sort}
           onChange={setSort}
-          options={(['cpu', 'memory', 'disk', 'name'] as const).map((value) => ({
-            value,
-            label: t(`nodesOverview.widgets.sort.${value}`)
-          }))}
+          options={SORT_KEYS.map((value) => ({ value, label: t(`nodesOverview.widgets.sort.${value}`) }))}
         />
       }
       flush
     >
-      {!hasMetrics ? (
+      {rows.length === 0 ? (
+        loading ? (
+          <WidgetSkeleton blocks={[32, 32, 32]} />
+        ) : (
+          <WidgetEmpty>{t('nodesOverview.emptyTitle')}</WidgetEmpty>
+        )
+      ) : !hasMetrics ? (
         <WidgetEmpty>{t('nodesOverview.charts.noMetrics')}</WidgetEmpty>
       ) : (
         <div className="ml-util">
           <div className="ml-util__row ml-util__row--head" aria-hidden>
             <span>{t('nodesOverview.widgets.node')}</span>
-            <span>{t('nodesOverview.charts.cpuShort')}</span>
-            <span>{t('nodesOverview.charts.memoryShort')}</span>
-            <span>{t('nodesOverview.charts.diskShort')}</span>
+            <span>{labels.cpu}</span>
+            <span>{labels.memory}</span>
+            <span>{labels.disk}</span>
           </div>
           <div className="ml-util__body">
             {sorted.map((r) => (
               <button key={r.name} type="button" className="ml-util__row" onClick={() => onOpenNode(r.name)}>
                 <span className="ml-util__name">
-                  <span className={`ml-util__dot${r.ready ? '' : ' is-bad'}`} aria-label={r.ready ? t('nodesOverview.widgets.ready') : t('nodesOverview.widgets.notReady')} />
-                  <span className="ml-util__label">{r.name}</span>
+                  <span className={`ml-util__dot${r.ready ? '' : ' is-bad'}`} aria-hidden />
+                  <span className="ml-util__label" title={r.name}>
+                    {r.name}
+                  </span>
+                  {/* Ready is the norm and stays quiet; a node that is not ready says so in words. */}
+                  {r.ready ? (
+                    <span className="ml-sr-only">{t('nodesOverview.widgets.ready')}</span>
+                  ) : (
+                    <span className="ml-util__flag">{t('nodesOverview.widgets.notReady')}</span>
+                  )}
                 </span>
                 <UsageBar
                   kind="cpu"
+                  label={labels.cpu}
                   value={r.cpu}
                   detail={r.cpuUsed != null ? `${formatCores(r.cpuUsed)} / ${formatCores(r.cpuCap)}` : undefined}
                 />
                 <UsageBar
                   kind="memory"
+                  label={labels.memory}
                   value={r.memory}
                   detail={r.memUsed != null ? `${formatBytes(r.memUsed)} / ${formatBytes(r.memCap)}` : undefined}
                 />
-                <UsageBar kind="disk" value={r.disk} />
+                <UsageBar kind="disk" label={labels.disk} value={r.disk} />
               </button>
             ))}
           </div>
@@ -579,14 +534,15 @@ export function PodStatusWidget({
   summary: ClusterMetricsSummary
   onOpenPods: () => void
 }): React.JSX.Element {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const parts = [
     { key: 'running', value: summary.runningPods, label: t('nodesOverview.charts.running') },
     { key: 'pending', value: summary.pendingPods, label: t('nodesOverview.charts.pending') },
     { key: 'failed', value: summary.failedPods, label: t('nodesOverview.charts.failed') }
   ] as const
   const total = parts.reduce((sum, p) => sum + p.value, 0)
-  const capacityPct = summary.podCapacity > 0 ? Math.min(100, (total / summary.podCapacity) * 100) : 0
+  // Without a reported capacity the share is unknown, not 0%.
+  const capacityPct = summary.podCapacity > 0 ? Math.min(100, (total / summary.podCapacity) * 100) : undefined
   const r = 38
   const c = 2 * Math.PI * r
   let offset = 0
@@ -594,7 +550,7 @@ export function PodStatusWidget({
   return (
     <Widget {...shell} stat={t('nodesOverview.charts.podsOfCapacity', { count: total, capacity: summary.podCapacity })}>
       <div className="ml-donut">
-        <button type="button" className="ml-donut__chart" onClick={onOpenPods} aria-label={t('nodesOverview.charts.pods')}>
+        <button type="button" className="ml-donut__chart" onClick={onOpenPods} title={t('nodesOverview.charts.clickPods')}>
           <svg viewBox="0 0 100 100" aria-hidden>
             <circle className="ml-donut__track" cx="50" cy="50" r={r} />
             {parts.map((p) => {
@@ -620,7 +576,7 @@ export function PodStatusWidget({
           </svg>
           <span className="ml-donut__center">
             <strong>{total}</strong>
-            <small>{t('nodesOverview.health.pods').toLowerCase()}</small>
+            <small>{t('nodesOverview.health.pods').toLocaleLowerCase(i18n.language)}</small>
           </span>
         </button>
         <ul className="ml-donut__legend">
@@ -638,10 +594,10 @@ export function PodStatusWidget({
       </div>
       <div className="ml-donut__capacity">
         <span>{t('nodesOverview.charts.podCapacity')}</span>
-        <span className="ml-donut__capacity-track">
-          <span style={{ width: `${capacityPct}%` }} />
+        <span className="ml-donut__capacity-track" aria-hidden>
+          <span style={{ width: `${capacityPct ?? 0}%` }} />
         </span>
-        <strong>{Math.round(capacityPct)}%</strong>
+        <strong>{capacityPct != null ? `${Math.round(capacityPct)}%` : '—'}</strong>
       </div>
     </Widget>
   )
@@ -650,22 +606,33 @@ export function PodStatusWidget({
 /* ── Top consumers ────────────────────────────────────────────────────────────── */
 
 type ConsumerTab = 'cpu' | 'memory' | 'pods' | 'restarts'
+const CONSUMER_TABS = ['cpu', 'memory', 'pods', 'restarts'] as const
 
 export function TopConsumersWidget({
   shell,
   lists,
+  podsState,
   onOpenNode
 }: {
   shell: WidgetShell
   lists: Record<ConsumerTab, TopConsumerEntry[]>
+  /** Whether the pod list behind the Pods and Restarts tabs has loaded. */
+  podsState: LoadState
   onOpenNode: (name: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [tab, setTab] = useState<ConsumerTab>('cpu')
   const entries = lists[tab]
+  const fromPods = tab === 'pods' || tab === 'restarts'
   const maxAmount = Math.max(0, ...entries.map((e) => e.amount ?? 0))
   const barOf = (e: TopConsumerEntry): number =>
     e.percent !== undefined ? Math.min(100, e.percent) : e.amount !== undefined && maxAmount > 0 ? (e.amount / maxAmount) * 100 : 0
+  const valueOf = (e: TopConsumerEntry): string =>
+    tab === 'pods' && e.amount !== undefined
+      ? t('nodesOverview.widgets.podsCount', { count: e.amount })
+      : tab === 'restarts' && e.amount !== undefined
+        ? t('nodesOverview.widgets.restartsCount', { count: e.amount })
+        : e.value
 
   return (
     <Widget
@@ -673,16 +640,18 @@ export function TopConsumersWidget({
       extra={
         <Segmented<ConsumerTab>
           size="small"
+          aria-label={t('nodesOverview.widgets.rankBy')}
           value={tab}
           onChange={setTab}
-          options={(['cpu', 'memory', 'pods', 'restarts'] as const).map((value) => ({
-            value,
-            label: t(`nodesOverview.widgets.consumer.${value}`)
-          }))}
+          options={CONSUMER_TABS.map((value) => ({ value, label: t(`nodesOverview.widgets.consumer.${value}`) }))}
         />
       }
     >
-      {entries.length === 0 ? (
+      {fromPods && podsState === 'loading' ? (
+        <WidgetSkeleton blocks={[32, 32, 32]} />
+      ) : fromPods && podsState === 'unavailable' ? (
+        <WidgetEmpty>{t('nodesOverview.states.podsUnavailable')}</WidgetEmpty>
+      ) : entries.length === 0 ? (
         <WidgetEmpty>{t(`nodesOverview.widgets.consumerEmpty.${tab}`)}</WidgetEmpty>
       ) : (
         <ol className={`ml-top-list ml-top-list--${tab}`}>
@@ -690,8 +659,10 @@ export function TopConsumersWidget({
             <li key={entry.name}>
               <button type="button" onClick={() => entry.targetNode && onOpenNode(entry.targetNode)} disabled={!entry.targetNode}>
                 <span className="ml-top-list__rank">{i + 1}</span>
-                <span className="ml-top-list__name">{entry.name}</span>
-                <span className="ml-top-list__value">{entry.value}</span>
+                <span className="ml-top-list__name" title={entry.name}>
+                  {entry.name}
+                </span>
+                <span className="ml-top-list__value">{valueOf(entry)}</span>
                 <span className="ml-top-list__bar" aria-hidden>
                   <span style={{ width: `max(${barOf(entry)}%, 3px)` }} />
                 </span>
@@ -709,34 +680,55 @@ export function TopConsumersWidget({
 export function QuickInsightsWidget({
   shell,
   insights,
+  loading,
   onOpenNode
 }: {
   shell: WidgetShell
   insights: NodeInsight[]
+  /** The node list has not arrived yet. */
+  loading?: boolean
   onOpenNode: (name: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
+  const valueOf = (insight: NodeInsight): string =>
+    insight.id === 'notReady' ? String(insight.count ?? 0) : (insight.node ?? t('nodesOverview.insights.none'))
+  const detailOf = (insight: NodeInsight): string | undefined => {
+    if (insight.id === 'notReady') return insight.names?.length ? insight.names.join(', ') : t('nodesOverview.insights.allReady')
+    if (insight.id === 'restarts') {
+      return insight.node ? t('nodesOverview.widgets.restartsCount', { count: insight.count ?? 0 }) : t('nodesOverview.insights.noRestarts')
+    }
+    return insight.amount
+  }
+
   return (
     <Widget {...shell}>
       {insights.length === 0 ? (
-        <WidgetEmpty>{t('nodesOverview.charts.noMetrics')}</WidgetEmpty>
+        loading ? (
+          <WidgetSkeleton blocks={[56, 56]} />
+        ) : (
+          <WidgetEmpty>{t('nodesOverview.emptyTitle')}</WidgetEmpty>
+        )
       ) : (
         <div className="ml-insights">
           {insights.map((insight) => {
-            const clickable = Boolean(insight.targetNode) && insight.value !== 'None'
-            return (
-              <button
-                key={insight.label}
-                type="button"
-                className={`ml-insights__item ml-insights__item--${insight.tone ?? 'default'}`}
-                title={insight.detail}
-                disabled={!clickable}
-                onClick={() => insight.targetNode && onOpenNode(insight.targetNode)}
-              >
-                <span className="ml-insights__label">{insight.label}</span>
-                <span className="ml-insights__value">{insight.value}</span>
-                {insight.detail ? <span className="ml-insights__detail">{insight.detail}</span> : null}
+            const detail = detailOf(insight)
+            const cls = `ml-insights__item ml-insights__item--${insight.tone}`
+            const body = (
+              <>
+                <span className="ml-insights__label">{t(`nodesOverview.insights.${insight.id}`)}</span>
+                <span className="ml-insights__value">{valueOf(insight)}</span>
+                {detail ? <span className="ml-insights__detail">{detail}</span> : null}
+              </>
+            )
+            const target = insight.targetNode
+            return target ? (
+              <button key={insight.id} type="button" className={cls} title={detail} onClick={() => onOpenNode(target)}>
+                {body}
               </button>
+            ) : (
+              <div key={insight.id} className={cls} title={detail}>
+                {body}
+              </div>
             )
           })}
         </div>
@@ -752,12 +744,15 @@ export function FleetShareWidget({
   nodes,
   keyOf,
   chip,
+  loading,
   onOpenNode
 }: {
   shell: WidgetShell
   nodes: ResourceListItem[]
   keyOf: (node: ResourceListItem) => string
   chip: { label: string; tone: 'good' | 'warn' | 'bad' }
+  /** The node list has not arrived yet. */
+  loading?: boolean
   onOpenNode: (name: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
@@ -767,13 +762,22 @@ export function FleetShareWidget({
       const k = keyOf(n)
       map.set(k, [...(map.get(k) ?? []), n])
     }
-    return [...map.entries()].map(([label, list]) => ({ label, list })).sort((a, b) => b.list.length - a.list.length)
+    return [...map.entries()]
+      .map(([label, list]) => ({ label, list }))
+      .sort((a, b) => b.list.length - a.list.length || a.label.localeCompare(b.label))
   }, [nodes, keyOf])
 
   return (
-    <Widget {...shell} stat={<span className={`ml-widget-chip ml-widget-chip--${chip.tone}`}>{chip.label}</span>}>
+    <Widget
+      {...shell}
+      stat={rows.length === 0 ? undefined : <span className={`ml-widget-chip ml-widget-chip--${chip.tone}`}>{chip.label}</span>}
+    >
       {rows.length === 0 ? (
-        <WidgetEmpty>{t('nodesOverview.emptyTitle')}</WidgetEmpty>
+        loading ? (
+          <WidgetSkeleton blocks={[8, 24, 24]} />
+        ) : (
+          <WidgetEmpty>{t('nodesOverview.emptyTitle')}</WidgetEmpty>
+        )
       ) : (
         <>
           <div className="ml-share__stack" aria-hidden>
@@ -786,7 +790,9 @@ export function FleetShareWidget({
               <li key={row.label}>
                 <button type="button" onClick={() => onOpenNode(row.list[0].name)}>
                   <span className="ml-share__dot" style={{ background: `var(--ml-chart-${(i % 8) + 1})` }} aria-hidden />
-                  <span className="ml-share__label">{row.label}</span>
+                  <span className="ml-share__label" title={row.label}>
+                    {row.label}
+                  </span>
                   <strong>{row.list.length}</strong>
                   <span className="ml-share__pct">{Math.round((row.list.length / nodes.length) * 100)}%</span>
                 </button>
@@ -801,22 +807,49 @@ export function FleetShareWidget({
 
 /* ── Workloads (cluster counts) ───────────────────────────────────────────────── */
 
-export function WorkloadCountsWidget({
-  shell,
-  items
-}: {
-  shell: WidgetShell
-  items: Array<{ key: string; label: string; value: number; tone?: 'warn'; onClick: () => void }>
-}): React.JSX.Element {
+export interface WorkloadCount {
+  key: string
+  label: string
+  /** The count, or why there is none: a list that is loading or failed is not zero. */
+  value: number | undefined
+  state: LoadState
+  tone?: 'warn'
+  onClick: () => void
+}
+
+export function WorkloadCountsWidget({ shell, items }: { shell: WidgetShell; items: WorkloadCount[] }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <Widget {...shell}>
       <div className="ml-counts">
-        {items.map((item) => (
-          <button key={item.key} type="button" className={`ml-counts__item${item.tone ? ` is-${item.tone}` : ''}`} onClick={item.onClick}>
-            <span className="ml-counts__label">{item.label}</span>
-            <strong className="ml-counts__value">{item.value}</strong>
-          </button>
-        ))}
+        {items.map((item) => {
+          const ready = item.state === 'ready' && item.value !== undefined
+          return (
+            <button
+              key={item.key}
+              type="button"
+              className={`ml-counts__item${ready && item.tone ? ` is-${item.tone}` : ''}`}
+              onClick={item.onClick}
+              title={item.state === 'unavailable' ? t('nodesOverview.states.countUnavailable') : undefined}
+              aria-busy={item.state === 'loading' || undefined}
+            >
+              <span className="ml-counts__label">{item.label}</span>
+              {ready ? (
+                <strong className="ml-counts__value">{item.value}</strong>
+              ) : item.state === 'loading' ? (
+                <span className="ml-counts__value ml-counts__value--pending">
+                  <span className="ml-skeleton-row" aria-hidden />
+                  <span className="ml-sr-only">{t('dashboard.loading')}</span>
+                </span>
+              ) : (
+                <span className="ml-counts__value ml-counts__value--none">
+                  <span aria-hidden>—</span>
+                  <span className="ml-sr-only">{t('nodesOverview.states.countUnavailable')}</span>
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
     </Widget>
   )

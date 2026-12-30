@@ -1,0 +1,272 @@
+/* Liquid Glass.
+ *
+ * <html data-glass="opaque|regular|clear"> names the strength (theme/windowGlass.ts and
+ * public/theme-boot.js set it). The frame — tab strip, sidebar, menus and sheets — takes the glass;
+ * reading surfaces (tables, logs, YAML, terminals) stay solid at every strength.
+ *
+ * <html data-window-glass="native"> is the window itself letting the desktop through (macOS).
+ * The frame's surface tokens are cleared on .app-layout and restored on the page inside it, so
+ * every sheet that paints with those tokens follows without being edited.
+ *
+ * Colours derive from the theme's own tokens, so every preset and custom theme keeps its look.
+ */
+
+/* —— Tokens —— */
+
+:root[data-glass] {
+  --ml-glass-fill: color-mix(in srgb, var(--ml-bg-elevated) 83%, transparent);
+  --ml-glass-light: linear-gradient(158deg, rgb(255 255 255 / 8%), transparent 65%);
+  --ml-glass-edge: inset 0 1px 1px rgb(255 255 255 / 23%), inset 0 -1px 1px rgb(255 255 255 / 9%);
+  --ml-glass-frost: blur(25px) saturate(150%);
+  --ml-glass-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+  --ml-glass-radius-surface: 8px;
+  --ml-glass-radius-sheet: 12px;
+}
+
+:root[data-glass='opaque'] {
+  --ml-glass-fill: var(--ml-bg-elevated);
+  --ml-glass-light: none;
+  --ml-glass-edge: inset 0 0 0 1px var(--ml-border-secondary);
+  --ml-glass-frost: none;
+}
+
+:root[data-glass='clear'] {
+  --ml-glass-fill: color-mix(in srgb, var(--ml-bg-elevated) 50%, transparent);
+  --ml-glass-light: linear-gradient(158deg, rgb(255 255 255 / 14%), rgb(255 255 255 / 1%));
+  --ml-glass-frost: blur(13px) saturate(170%);
+}
+
+/* Reduce Transparency: solid fills and no sampling at every strength. The strength selectors
+   repeat so these outrank the blocks above. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-glass],
+  :root[data-glass='regular'],
+  :root[data-glass='clear'] {
+    --ml-glass-fill: var(--ml-bg-elevated);
+    --ml-glass-frost: none;
+  }
+}
+
+/* —— The window lets the desktop through —— */
+
+:root[data-glass],
+:root[data-window-glass] {
+  /* Resolved here, before the frame clears the tokens they read. */
+  --ml-glass-canvas: var(--ml-bg-layout);
+  --ml-glass-shell: var(--ml-sidebar-bg);
+}
+
+:root[data-window-glass],
+:root[data-window-glass] body,
+:root[data-window-glass] #root {
+  background: transparent;
+}
+
+/* The frame's tint: the sidebar colour, as solid as the Transparency setting leaves it. */
+:root[data-window-glass] body {
+  background-color: color-mix(in srgb, var(--ml-glass-shell) var(--ml-window-opacity, 100%), transparent);
+}
+
+:root[data-window-glass] .app-layout {
+  --ml-bg-layout: transparent;
+  --ml-sidebar-bg: transparent;
+  background: transparent;
+}
+
+/* The page keeps the tokens, and so does anything in the frame that mixes its own fill or ink
+   from them: the hub card under its colour ring, Molly's button, the bell's count. Without them
+   a fill turns transparent and whatever is behind it (the ring's gradient) floods the control. */
+:root[data-window-glass] .app-layout-content-inner,
+:root[data-window-glass] .app-layout [data-glass-solid],
+:root[data-window-glass] .app-layout .ml-sidebar-hub,
+:root[data-window-glass] .app-layout .ml-ai-chrome-btn,
+:root[data-window-glass] .app-layout .ml-notes-bell-badge {
+  --ml-bg-layout: var(--ml-glass-canvas);
+  --ml-sidebar-bg: var(--ml-glass-shell);
+}
+
+:root[data-window-glass] .app-layout-content-inner {
+  background: var(--ml-glass-canvas);
+}
+
+/* A heading that sticks while its rows scroll under it needs a fill to cover them, and the glass
+   frame has none to give: a tinted one stands out as a box, and a backdrop blur is drawn as a
+   black bar over a see-through window. So on window glass the heading scrolls with its rows. */
+:root[data-window-glass] .app-layout .ml-sidebar-section--workspaces .ml-ws-group__head {
+  position: static;
+  background: transparent !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-window-glass] body {
+    background-color: var(--ml-glass-shell);
+  }
+
+  /* The frame is solid here, so the heading can be too, and stick again. */
+  :root[data-window-glass] .app-layout .ml-sidebar-section--workspaces .ml-ws-group__head {
+    position: sticky;
+    background: var(--ml-glass-shell) !important;
+  }
+}
+
+/* —— The frame's glass —— */
+
+/* A sheet reads long text, so it keeps more of its fill than a control does. */
+:root[data-glass] {
+  --ml-glass-fill-sheet: color-mix(in srgb, var(--ml-bg-elevated) 92%, transparent);
+}
+
+:root[data-glass='opaque'] {
+  --ml-glass-fill-sheet: var(--ml-bg-elevated);
+}
+
+:root[data-glass='clear'] {
+  --ml-glass-fill-sheet: color-mix(in srgb, var(--ml-bg-elevated) 80%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-glass],
+  :root[data-glass='regular'],
+  :root[data-glass='clear'] {
+    --ml-glass-fill-sheet: var(--ml-bg-elevated);
+  }
+}
+
+/* Glass changes what the frame is made of, not its shape: rows, tabs and buttons keep the corners
+   the flat theme gives them. */
+
+/* The selected row is lit: a sheen across its fill and a highlight along its edge. */
+:root[data-glass] .ml-sidebar .ml-nav-item.is-active,
+:root[data-glass] .ml-sidebar .ml-ws-row.is-active,
+:root[data-glass] .ml-sidebar .ml-sidebar-hub-btn.is-active,
+:root[data-glass] .ml-resource-nav .ml-resource-nav-item.is-active {
+  background-image: var(--ml-glass-light) !important;
+}
+
+:root[data-glass] .ml-sidebar .ml-nav-item.is-active:not(:focus-visible),
+:root[data-glass] .ml-sidebar .ml-ws-row.is-active:not(:focus-visible),
+:root[data-glass] .ml-sidebar .ml-sidebar-hub-btn.is-active:not(:focus-visible),
+:root[data-glass] .ml-resource-nav .ml-resource-nav-item.is-active:not(:focus-visible) {
+  box-shadow: var(--ml-glass-edge) !important;
+}
+
+/* —— The tab strip —— */
+
+/* The open cluster's tab keeps the page's own surface on glass too: it belongs to the page under
+   it, not to the bar. */
+
+/* The window's actions, right of the tabs. Three tiles as tall as a tab: the tools (search,
+   terminal, layout), Molly, and the bell. The gaps between them do what the flat theme's
+   hairlines do, so the hairlines go. */
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions--strip {
+  --ml-bar-control-h: 28px;
+  gap: 8px !important;
+}
+
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__divider,
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__search::after,
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-browser-tabs__actions::before {
+  display: none;
+}
+
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__search:not(:last-child) {
+  margin-right: 0;
+}
+
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__group {
+  height: 32px !important;
+  padding: 2px;
+  gap: 2px !important;
+  /* Two pixels of padding around buttons with the bar's radius: the corners stay concentric. */
+  border-radius: calc(var(--ml-bar-radius) + 2px);
+  background: var(--ml-glass-light), var(--ml-glass-fill);
+  box-shadow: var(--ml-glass-edge);
+}
+
+/* The search field is part of the tools tile: its own outline would be a box in a box. */
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip {
+  border-color: transparent !important;
+}
+
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__fixed {
+  height: 32px !important;
+  gap: 8px !important;
+}
+
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__fixed .ml-chrome-actions__hit {
+  width: auto;
+  height: 32px;
+}
+
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__fixed .ml-ai-chrome-btn {
+  height: 32px;
+}
+
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__fixed .ml-icon-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  border-radius: calc(var(--ml-bar-radius) + 2px) !important;
+  background: var(--ml-glass-light), var(--ml-glass-fill);
+  box-shadow: var(--ml-glass-edge);
+}
+
+:root[data-glass] .ml-cluster-tab-strip--browser .ml-chrome-actions__fixed .ml-icon-btn:hover {
+  background: var(--ml-glass-light), color-mix(in srgb, var(--ml-text) 8%, var(--ml-glass-fill));
+}
+
+/* —— Sheets and menus —— */
+
+/* Settings is a page that fills the window, not a sheet over it: it stays out of these. */
+:root[data-glass] .ant-modal:not(.ml-settings-modal) .ant-modal-container,
+:root[data-glass] .ant-drawer .ant-drawer-section,
+:root[data-glass] .ant-drawer .ant-drawer-content {
+  background: var(--ml-glass-light), var(--ml-glass-fill-sheet);
+  -webkit-backdrop-filter: var(--ml-glass-frost);
+  backdrop-filter: var(--ml-glass-frost);
+}
+
+/* !important: the flat theme squares its panels with !important (global.css, devtools-refine.css). */
+:root[data-glass] .ant-modal:not(.ml-settings-modal) .ant-modal-container {
+  overflow: hidden;
+  border-radius: var(--ml-glass-radius-sheet) !important;
+  box-shadow: var(--ml-glass-edge), var(--ml-glass-shadow);
+}
+
+:root[data-glass] .ant-dropdown .ant-dropdown-menu,
+:root[data-glass] .ant-select-dropdown,
+:root[data-glass] .ant-popover .ant-popover-container,
+:root[data-glass] .ant-popover .ant-popover-inner,
+:root[data-glass] .ant-picker-dropdown .ant-picker-panel-container {
+  border-radius: var(--ml-glass-radius-surface);
+  background: var(--ml-glass-light), var(--ml-glass-fill);
+  -webkit-backdrop-filter: var(--ml-glass-frost);
+  backdrop-filter: var(--ml-glass-frost);
+  box-shadow: var(--ml-glass-edge), var(--ml-glass-shadow);
+}
+
+:root[data-glass] .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item,
+:root[data-glass] .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-submenu-title,
+:root[data-glass] .ant-select-dropdown .ant-select-item {
+  border-radius: 6px;
+}
+
+/* Compact and mobile widths: navigation comes in as a sheet, clear of the window's edges. */
+:root[data-glass] .ant-drawer-left > .ant-drawer-content-wrapper:has(> .mobile-nav-drawer) {
+  inset-block: 8px;
+  inset-inline-start: 8px;
+  max-width: min(300px, 87vw);
+  box-shadow: none;
+}
+
+:root[data-glass] .ant-drawer .mobile-nav-drawer.ant-drawer-section {
+  overflow: hidden;
+  border-radius: var(--ml-glass-radius-sheet);
+  box-shadow: var(--ml-glass-edge), var(--ml-glass-shadow);
+}
+
+:root[data-glass] .mobile-nav-drawer .ml-sidebar {
+  --ml-sidebar-bg: transparent;
+  background: transparent;
+}

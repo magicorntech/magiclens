@@ -129,6 +129,7 @@ export function WorkloadPodsPanel({
 
   return (
     <ResizableTable
+      sortScope={clusterId}
       tableKey={`workload-pods-${kind}-${namespace}-${name}`}
       rowKey="name"
       size="small"

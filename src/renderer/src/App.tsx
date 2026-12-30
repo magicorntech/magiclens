@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { whatsNewFor, type WhatsNewEntry } from '@shared/whatsNew'
 import { WhatsNewModal } from './components/Update/WhatsNewModal'
 import { MotionConfig } from 'framer-motion'
+import { persistedUiState } from './stores/clusterSplit'
 import { useClusterStore } from './stores/clusterStore'
 import { useAuthStore } from './stores/authStore'
 import { useUpdateStore } from './stores/updateStore'
@@ -16,6 +17,7 @@ import { LoadingScreen } from './components/Layout/LoadingScreen'
 import { FeatureTourScreen } from './components/Layout/FeatureTourScreen'
 import { UpdateNotificationBanner } from './components/Update/UpdateNotificationBanner'
 import { GlobalSearchModal } from './components/Search/GlobalSearchModal'
+import { SessionsDrawer } from './components/Sessions/SessionsDrawer'
 import { useAppShortcuts } from './hooks/useAppShortcuts'
 import { useResourceChordStore } from './stores/resourceChordStore'
 import { useSettingsUiStore, type SettingsSection } from './stores/settingsUiStore'
@@ -156,17 +158,7 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (!ready) return
     const unsubscribe = useClusterStore.subscribe((state) => {
-      void window.api.uiState.set({
-        openedTabs: state.openedTabs,
-        activeClusterId: state.activeClusterId,
-        activeView: state.activeView,
-        splitView: state.splitView,
-        splitLeftClusterId: state.splitLeftClusterId,
-        splitRightClusterId: state.splitRightClusterId,
-        focusedSplitPane: state.focusedSplitPane,
-        leftSidebarCollapsed: state.leftSidebarCollapsed,
-        resourceMenuCollapsed: state.resourceMenuCollapsed
-      })
+      void window.api.uiState.set(persistedUiState(state))
     })
     return unsubscribe
   }, [ready])
@@ -211,6 +203,7 @@ export function App(): React.JSX.Element {
       ) : null}
       <UpdateNotificationBanner />
       <GlobalSearchModal />
+      <SessionsDrawer />
       <ResourceChordHint />
     </MotionConfig>
   )

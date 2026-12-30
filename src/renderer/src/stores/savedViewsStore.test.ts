@@ -14,7 +14,7 @@ const view: SavedResourceView = {
   kind: 'Pods',
   namespace: 'shop',
   search: 'store',
-  sort: { columnKey: 'name', order: 'ascend' },
+  sort: [{ columnKey: 'name', order: 'ascend' }],
   clusterId: 'cluster-a',
   createdAt: '2026-01-01',
   lastUsedAt: '2026-01-01'
@@ -23,10 +23,10 @@ const view: SavedResourceView = {
 describe('viewsMatchCurrent', () => {
   it('matches kind, namespace, search, and sort', () => {
     expect(
-      viewsMatchCurrent(view, 'Pods', 'shop', 'store', { columnKey: 'name', order: 'ascend' })
+      viewsMatchCurrent(view, 'Pods', 'shop', 'store', [{ columnKey: 'name', order: 'ascend' }])
     ).toBe(true)
     expect(
-      viewsMatchCurrent(view, 'Deployments', 'shop', 'store', { columnKey: 'name', order: 'ascend' })
+      viewsMatchCurrent(view, 'Deployments', 'shop', 'store', [{ columnKey: 'name', order: 'ascend' }])
     ).toBe(false)
   })
 })
@@ -35,7 +35,7 @@ describe('migrateSavedViews', () => {
   it('keeps the persist key and fills a missing clusterId', () => {
     const options = useSavedViewsStore.persist.getOptions()
     expect(options.name).toBe('magiclens-saved-views')
-    expect(options.version).toBe(1)
+    expect(options.version).toBe(2)
     expect(options.migrate).toBe(migrateSavedViews)
 
     const withoutCluster: Record<string, unknown> = { ...view }
@@ -52,6 +52,18 @@ describe('migrateSavedViews', () => {
     expect(migrated.views[0]).toMatchObject({ id: 'v1', name: 'pods shop', kind: 'Pods', clusterId: '' })
     expect(migrated.views[1].clusterId).toBe('cluster-b')
     expect(migrated.views[2].clusterId).toBe('')
+  })
+
+  it('turns the single sort of an older view into sort levels', () => {
+    const migrated = migrateSavedViews({
+      views: [
+        { ...view, sort: { columnKey: 'age', order: 'descend' } },
+        { ...view, id: 'v2', sort: {} },
+        { ...view, id: 'v3', sort: undefined }
+      ]
+    })
+
+    expect(migrated.views.map((entry) => entry.sort)).toEqual([[{ columnKey: 'age', order: 'descend' }], [], []])
   })
 })
 

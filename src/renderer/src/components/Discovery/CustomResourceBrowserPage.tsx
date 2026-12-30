@@ -427,6 +427,7 @@ export function CustomResourceBrowserPage({
                   ) : (
                     <div className="ml-crd-browser__instance-table">
                       <ResizableTable
+                        sortScope={clusterId}
                         tableKey={`crd-instances-${selectedKind.crdName}`}
                         rowKey="id"
                         columns={instanceColumns}

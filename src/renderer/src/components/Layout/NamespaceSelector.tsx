@@ -19,7 +19,10 @@ import {
   serializeNamespaceSelection
 } from '@shared/namespaceSelection'
 import { mergeClusterSettings } from '@shared/types/clusterSettings'
+import { useClusterConnected } from '../../queries/useClusterConnected'
 import { useNamespaces } from '../../queries/useNamespaces'
+import { useBuiltinResourceWatch } from '../../queries/useResourceWatch'
+import { isClusterVisible } from '../../stores/clusterSplit'
 import { useClusterStore } from '../../stores/clusterStore'
 import { Icon } from '../ui/Icon'
 
@@ -54,6 +57,11 @@ export function NamespaceSelector({
 }: NamespaceSelectorProps): React.JSX.Element {
   const { t } = useTranslation()
   const { data, isLoading, refetch, isFetching } = useNamespaces(clusterId)
+  // The list was read once: a namespace created or deleted outside the app showed up only while a
+  // Namespaces table happened to be open. The watch refreshes the list on every change.
+  const isConnected = useClusterConnected(clusterId)
+  const isOnScreen = useClusterStore((s) => isClusterVisible(s, clusterId))
+  useBuiltinResourceWatch(clusterId, 'ALL', 'Namespaces', isConnected && isOnScreen)
   const cluster = useClusterStore((s) => s.clusters.find((c) => c.id === clusterId))
   const pinned = useMemo(
     () => mergeClusterSettings(cluster?.settings).namespaces.pinned ?? [],

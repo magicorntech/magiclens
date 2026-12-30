@@ -20,7 +20,8 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../ui/Icon'
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo.svg'
+import { BrandName } from '../ui/BrandName'
 import { APP_LOCALES, APP_LOCALE_LABELS, type AppLocale } from '@shared/types/locale'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { ThemePresetGallery } from './ThemePresetGallery'
@@ -150,7 +151,7 @@ export function FeatureTourScreen({ onFinish }: FeatureTourScreenProps): React.J
       <div className={`ml-tour__inner${phase === 'slides' ? '' : ' ml-tour__inner--setup'}`}>
         <header className="ml-tour__brand">
           <img src={logo} alt="" className="ml-tour__logo" />
-          <Typography.Text className="ml-tour__brand-name">MagicLens</Typography.Text>
+          <BrandName className="ml-tour__brand-name" />
           {phase === 'slides' ? (
             <span className="ml-tour__step ml-tour-mono">
               {index + 1} / {SLIDES.length}

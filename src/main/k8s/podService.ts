@@ -398,8 +398,18 @@ function cachedStrategy(clusterId: string): PodMetricsStrategy | null {
   return hit.strategy
 }
 
+/**
+ * A fallback keeps the time it was first chosen. Renewed by every poll it would never run out
+ * while a table is open, and the one cluster-wide request would not be tried again.
+ */
 function rememberStrategy(clusterId: string, strategy: PodMetricsStrategy): void {
+  if (strategy !== 'cluster' && podMetricsStrategy.get(clusterId)?.strategy === strategy) return
   podMetricsStrategy.set(clusterId, { strategy, at: Date.now() })
+}
+
+/** The API server refused the request (the metrics client puts the HTTP status in `code`). */
+function isForbidden(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 403
 }
 
 async function podMetricsPerNamespace(
@@ -438,18 +448,24 @@ export async function getNamespacePodMetrics(
   const known = cachedStrategy(clusterId)
   if (known === 'none') return { metricsAvailable: false, pods: [] }
 
+  let forbidden = false
   if (known === null || known === 'cluster') {
     try {
       const podMetrics = await clients.metrics.getPodMetrics()
       rememberStrategy(clusterId, 'cluster')
       return { metricsAvailable: true, pods: toNamespacePodMetricItems(podMetrics.items, '') }
-    } catch {
+    } catch (err) {
       // Cluster-scope pod metrics can be forbidden by RBAC even when per-namespace reads are
-      // allowed — fall through to aggregating namespace by namespace.
+      // allowed: that alone is a reason to aggregate namespace by namespace. A timeout, a dropped
+      // connection or a missing metrics API fails there too, once for every namespace.
+      forbidden = isForbidden(err)
+      // The request worked a moment ago, so this is one failed poll and not a reason to read the
+      // cluster another way: the caller keeps the usage it has and asks again.
+      if (!forbidden && known === 'cluster') throw err
     }
   }
 
-  if (known === null || known === 'cluster' || known === 'namespaces') {
+  if (forbidden || known === 'namespaces') {
     try {
       const pods = await podMetricsPerNamespace(clients)
       if (pods) {

@@ -88,12 +88,12 @@
   translate: -50% -50%;
   z-index: 3;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 8px;
   /* Text on it, so the primary fill its foreground was checked against, not the bare indicator. */
   background: var(--ml-primary);
   color: var(--ml-accent-foreground, var(--ml-text-inverse));
   box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.4);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -104,8 +104,9 @@
   z-index: 2000;
   display: flex;
   align-items: flex-start;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--ml-accent-indicator);
+  border-radius: 12px;
   background: color-mix(in srgb, var(--ml-bg-elevated) 92%, transparent);
   box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
   pointer-events: none;
@@ -133,14 +134,21 @@ body.ml-widget-grid--resizing * {
 
 /* ── Widget card ────────────────────────────────────────────────────────────── */
 
+/*
+ * One rhythm for every card: 16 px side padding, 12 px between header, body and blocks, 8 px
+ * inside tiles. Type sits on four sizes: 11 labels, 12 secondary and mono, 13 text, 20 key numbers.
+ */
 .ml-widget {
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   border: 1px solid var(--ml-border-secondary);
+  border-radius: 12px;
   background: var(--ml-bg-container);
-  transition: border-color 120ms ease-out;
+  /* clip, not hidden: rows that run edge to edge follow the corners, and a sticky table header
+     inside still sticks to the page scroller. */
+  overflow: clip;
 }
 
 .ml-widget:hover {
@@ -151,19 +159,21 @@ body.ml-widget-grid--resizing * {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 6px;
-  padding: 10px 12px 0 6px;
-  min-height: 40px;
+  gap: 8px;
+  padding: 12px 12px 0 16px;
+  min-height: 36px;
 }
 
+/* The handle sits in the card's left gutter so the title lines up with the body below it. */
 .ml-widget__grip {
-  flex: none;
+  position: absolute;
+  top: 11px;
+  left: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 22px;
-  margin-top: -1px;
+  width: 16px;
+  height: 24px;
   padding: 0;
   border: none;
   border-radius: 4px;
@@ -172,7 +182,7 @@ body.ml-widget-grid--resizing * {
   cursor: grab;
   touch-action: none;
   opacity: 0.45;
-  transition: opacity 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-widget:hover .ml-widget__grip,
@@ -188,21 +198,21 @@ body.ml-widget-grid--resizing * {
 .ml-widget__grip:focus-visible,
 .ml-widget__menu:focus-visible,
 .ml-widget__tool:focus-visible {
-  outline: 2px solid var(--ml-accent-indicator);
-  outline-offset: 1px;
+  outline: 2px solid var(--ml-focus-ring, var(--ml-accent-indicator));
+  outline-offset: -2px;
 }
 
 .ml-widget__titles {
   flex: 1 1 0;
   /* Controls wrap under the title on a narrow widget instead of squeezing it to nothing. */
   min-width: min(150px, 60%);
-  padding-top: 1px;
+  padding-top: 2px;
 }
 
 .ml-widget__title {
   margin: 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
   color: var(--ml-text);
   overflow: hidden;
@@ -210,14 +220,16 @@ body.ml-widget-grid--resizing * {
   white-space: nowrap;
 }
 
+/* Two lines, then the title attribute: one line cut most hints mid-sentence. */
 .ml-widget__hint {
-  margin: 1px 0 0;
-  font-size: 11.5px;
+  display: -webkit-box;
+  margin: 0;
+  font-size: 12px;
   line-height: 16px;
   color: var(--ml-text-muted);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .ml-widget__tools {
@@ -226,12 +238,12 @@ body.ml-widget-grid--resizing * {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 22px;
+  min-height: 24px;
 }
 
 .ml-widget__stat {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ml-text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -246,7 +258,7 @@ body.ml-widget-grid--resizing * {
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ml-text-secondary);
   cursor: pointer;
@@ -261,7 +273,7 @@ body.ml-widget-grid--resizing * {
 .ml-widget__inline-tools {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .ml-widget__size-option {
@@ -285,22 +297,88 @@ body.ml-widget-grid--resizing * {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  padding: 12px;
+  padding: 12px 16px 16px;
 }
 
 .ml-widget--flush .ml-widget__body {
-  padding: 10px 0 0;
+  padding: 12px 0 0;
 }
 
 .ml-widget__empty {
   margin: auto 0;
-  padding: 18px 12px;
+  padding: 16px;
   font-size: 12px;
-  line-height: 18px;
+  line-height: 16px;
   color: var(--ml-text-muted);
   text-align: center;
+}
+
+/* Loading: blocks as tall as the content that replaces them. */
+.ml-widget__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ml-widget__skeleton--columns {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.ml-widget__skeleton .ml-skeleton-row {
+  flex: 1 1 120px;
+  border-radius: 8px;
+}
+
+.ml-widget__skeleton:not(.ml-widget__skeleton--columns) .ml-skeleton-row {
+  flex: none;
+}
+
+/* Failed: what, why, and Retry. */
+.ml-widget__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: auto 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--ml-status-danger-bg);
+}
+
+.ml-widget--flush .ml-widget__skeleton,
+.ml-widget--flush .ml-widget__error {
+  margin: 0 16px 16px;
+}
+
+.ml-widget__error-icon {
+  flex: none;
+  display: inline-flex;
+  padding-top: 2px;
+  color: var(--ml-status-danger-fg);
+}
+
+.ml-widget__error-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ml-widget__error-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ml-text);
+}
+
+.ml-widget__error-detail {
+  margin: 0;
+  font-family: var(--ml-font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ml-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 /* Resize edge: a thin bar on the right that shows on hover. */
@@ -328,7 +406,7 @@ body.ml-widget-grid--resizing * {
   background: var(--ml-border-strong);
   opacity: 0;
   translate: 0 -50%;
-  transition: opacity 120ms ease-out, background 120ms ease-out;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-widget:hover .ml-widget__resize::after {
@@ -344,12 +422,25 @@ body.ml-widget-grid--resizing * {
 .ml-widget-chip {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   height: 20px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: 4px;
+  background: var(--ml-status-neutral-bg);
+  color: var(--ml-status-neutral-fg);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Status is never color alone: a dot beside the words. */
+.ml-widget-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .ml-widget-chip--good {
@@ -380,9 +471,9 @@ body.ml-widget-grid--resizing * {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  padding: 12px 14px 14px;
+  padding: 12px 16px 16px;
   border: none;
   border-right: 1px solid var(--ml-border-secondary);
   background: transparent;
@@ -403,11 +494,23 @@ button.ml-kpi__tile:not(:disabled):hover {
   background: var(--ml-bg-hover, var(--ml-bg-spotlight));
 }
 
+/* One focus ring for every control drawn inside a widget. */
+button.ml-kpi__tile:focus-visible,
+.ml-donut__chart:focus-visible,
+.ml-donut__legend button:focus-visible,
+.ml-top-list button:focus-visible,
+.ml-insights__item:focus-visible,
+.ml-share__list button:focus-visible,
+.ml-counts__item:focus-visible,
+.ml-dash-tile:focus-visible,
+.ml-dash-row:focus-visible {
+  outline: 2px solid var(--ml-focus-ring, var(--ml-accent-indicator));
+  outline-offset: -2px;
+}
+
 .ml-kpi__label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--ml-text-muted);
 }
 
@@ -416,7 +519,7 @@ button.ml-kpi__tile:not(:disabled):hover {
   align-items: center;
   gap: 8px;
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 28px;
 }
 
@@ -447,20 +550,20 @@ button.ml-kpi__tile:not(:disabled):hover {
 .ml-kpi__figure {
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 4px;
   line-height: 28px;
   font-variant-numeric: tabular-nums;
 }
 
 .ml-kpi__figure strong {
-  font-size: 24px;
-  font-weight: 650;
+  font-size: 20px;
+  font-weight: 600;
   color: var(--ml-text);
 }
 
 .ml-kpi__figure span {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--ml-text-secondary);
 }
 
@@ -477,7 +580,7 @@ button.ml-kpi__tile:not(:disabled):hover {
 .ml-kpi__sub {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   max-width: 100%;
   font-size: 12px;
   color: var(--ml-text-secondary);
@@ -494,19 +597,26 @@ button.ml-kpi__tile:not(:disabled):hover {
 
 .ml-kpi__sub--mono {
   font-family: var(--ml-font-mono);
-  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .ml-kpi__pips {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  align-items: center;
+  gap: 4px;
   max-width: 100%;
 }
 
+.ml-kpi__pips-more {
+  font-size: 11px;
+  color: var(--ml-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .ml-kpi__pip {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 2px;
   background: var(--ml-status-success-solid);
 }
@@ -562,8 +672,8 @@ button.ml-kpi__tile:not(:disabled):hover {
 .ml-kpi__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  font-size: 11.5px;
+  gap: 4px 12px;
+  font-size: 12px;
   color: var(--ml-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -571,12 +681,12 @@ button.ml-kpi__tile:not(:disabled):hover {
 .ml-kpi__legend > span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .ml-kpi__legend i {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
 }
 
@@ -585,7 +695,7 @@ button.ml-kpi__tile:not(:disabled):hover {
 .ml-donut {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
@@ -596,7 +706,10 @@ button.ml-kpi__tile:not(:disabled):hover {
   height: 112px;
   padding: 0;
   border: none;
+  border-radius: 50%;
   background: transparent;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
 
@@ -656,8 +769,8 @@ button.ml-kpi__tile:not(:disabled):hover {
 }
 
 .ml-donut__center strong {
-  font-size: 22px;
-  font-weight: 650;
+  font-size: 20px;
+  font-weight: 600;
   color: var(--ml-text);
   font-variant-numeric: tabular-nums;
 }
@@ -681,13 +794,14 @@ button.ml-kpi__tile:not(:disabled):hover {
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 5px 4px;
+  padding: 4px;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ml-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 16px;
   text-align: left;
   cursor: pointer;
 }
@@ -701,6 +815,8 @@ button.ml-kpi__tile:not(:disabled):hover {
 }
 
 .ml-donut__legend strong {
+  font-weight: 600;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
@@ -711,7 +827,7 @@ button.ml-kpi__tile:not(:disabled):hover {
 }
 
 .ml-donut__share {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ml-text-muted);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -720,16 +836,16 @@ button.ml-kpi__tile:not(:disabled):hover {
 .ml-donut__capacity {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ml-text-secondary);
 }
 
 .ml-donut__capacity-track {
   flex: 1;
-  height: 5px;
-  border-radius: 3px;
+  height: 4px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--ml-chart-8) 14%, var(--ml-border-secondary));
   overflow: hidden;
 }
@@ -742,6 +858,9 @@ button.ml-kpi__tile:not(:disabled):hover {
 }
 
 .ml-donut__capacity strong {
+  min-width: 32px;
+  font-weight: 600;
+  text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--ml-text);
 }
@@ -772,12 +891,12 @@ button.ml-kpi__tile:not(:disabled):hover {
   grid-template-columns: 18px minmax(0, 1fr) auto;
   grid-template-rows: auto 4px;
   column-gap: 8px;
-  row-gap: 5px;
+  row-gap: 4px;
   align-items: center;
   width: 100%;
-  padding: 6px 4px;
+  padding: 4px;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ml-text);
   font: inherit;
@@ -796,7 +915,7 @@ button.ml-kpi__tile:not(:disabled):hover {
 .ml-top-list__rank {
   grid-row: span 2;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ml-text-muted);
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -811,6 +930,7 @@ button.ml-kpi__tile:not(:disabled):hover {
 }
 
 .ml-top-list__value {
+  font-family: var(--ml-font-mono);
   font-size: 12px;
   color: var(--ml-text-secondary);
   font-variant-numeric: tabular-nums;
@@ -836,27 +956,30 @@ button.ml-kpi__tile:not(:disabled):hover {
 
 .ml-insights {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 8px;
 }
 
 .ml-insights__item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--ml-border-secondary);
-  border-radius: 4px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ml-text);
   font: inherit;
   text-align: left;
+}
+
+button.ml-insights__item {
   cursor: pointer;
 }
 
-.ml-insights__item:hover:not(:disabled) {
+button.ml-insights__item:hover:not(:disabled) {
   border-color: var(--ml-border-strong);
   background: var(--ml-bg-hover, var(--ml-bg-spotlight));
 }
@@ -878,18 +1001,17 @@ button.ml-kpi__tile:not(:disabled):hover {
 }
 
 .ml-insights__label {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--ml-text-muted);
 }
 
 .ml-insights__value {
   max-width: 100%;
   font-family: var(--ml-font-mono);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -899,6 +1021,7 @@ button.ml-kpi__tile:not(:disabled):hover {
   max-width: 100%;
   font-size: 11px;
   color: var(--ml-text-secondary);
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -926,9 +1049,9 @@ button.ml-kpi__tile:not(:disabled):hover {
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 5px 4px;
+  padding: 4px;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ml-text);
   font: inherit;
@@ -955,12 +1078,14 @@ button.ml-kpi__tile:not(:disabled):hover {
 }
 
 .ml-share__list strong {
-  font-size: 12.5px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .ml-share__pct {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ml-text-muted);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -970,18 +1095,18 @@ button.ml-kpi__tile:not(:disabled):hover {
 
 .ml-counts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
 }
 
 .ml-counts__item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 8px 10px;
+  gap: 4px;
+  padding: 8px 12px;
   border: 1px solid var(--ml-border-secondary);
-  border-radius: 4px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ml-text);
   font: inherit;
@@ -995,14 +1120,27 @@ button.ml-kpi__tile:not(:disabled):hover {
 }
 
 .ml-counts__label {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ml-text-secondary);
 }
 
 .ml-counts__value {
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 600;
+  line-height: 24px;
   font-variant-numeric: tabular-nums;
+}
+
+/* A count that has not loaded holds the number's place; one that failed is a dash, not a 0. */
+.ml-counts__value--pending .ml-skeleton-row {
+  display: block;
+  width: 40px;
+  height: 24px;
+  border-radius: 4px;
+}
+
+.ml-counts__value--none {
+  color: var(--ml-text-muted);
 }
 
 .ml-counts__item.is-warn .ml-counts__value {
@@ -1058,7 +1196,7 @@ button.ml-kpi__tile:not(:disabled):hover {
 
 .ml-dash-tile__count {
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 24px;
   font-variant-numeric: tabular-nums;
 }
@@ -1086,7 +1224,7 @@ button.ml-kpi__tile:not(:disabled):hover {
 
 .ml-dash-tile__meta {
   grid-column: 1 / -1;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ml-text-muted);
 }
 
@@ -1129,9 +1267,7 @@ button.ml-kpi__tile:not(:disabled):hover {
 
 .ml-dash-row__kind {
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 500;
   color: var(--ml-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1152,7 +1288,7 @@ button.ml-kpi__tile:not(:disabled):hover {
 
 .ml-dash-row__meta {
   font-family: var(--ml-font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ml-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -1257,4 +1393,15 @@ button.ml-kpi__tile:not(:disabled):hover {
 
 .ml-dash-bars__label--text {
   font-family: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-widget__grip,
+  .ml-widget__resize::after {
+    transition: none;
+  }
+
+  .ml-widget .ml-skeleton-row {
+    animation: none;
+  }
 }

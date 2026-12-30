@@ -69,6 +69,7 @@ export function DiscoveredApiGroupsPage({ clusterId }: DiscoveredApiGroupsPagePr
         operator-registered API groups appear automatically.
       </Typography.Paragraph>
       <ResizableTable
+        sortScope={clusterId}
         tableKey="discovered-api-groups"
         rowKey="name"
         columns={columns}

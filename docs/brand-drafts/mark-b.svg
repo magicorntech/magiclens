@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MagicLens">
+<defs><linearGradient id="b-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B2640"/><stop offset="1" stop-color="#141B2D"/></linearGradient>
+<linearGradient id="b-blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#2563EB"/></linearGradient>
+<linearGradient id="b-green" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs>
+<rect width="512" height="512" rx="116" fill="url(#b-tile)"/>
+<g fill="none" stroke="url(#b-blue)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+<path d="M96 180V132a36 36 0 0 1 36-36h48"/><path d="M332 96h48a36 36 0 0 1 36 36v48"/>
+<path d="M416 332v48a36 36 0 0 1-36 36h-48"/><path d="M180 416h-48a36 36 0 0 1-36-36v-48"/></g>
+<circle cx="256" cy="256" r="78" fill="url(#b-blue)"/><circle cx="232" cy="232" r="17" fill="#FFFFFF" opacity="0.92"/>
+</svg>

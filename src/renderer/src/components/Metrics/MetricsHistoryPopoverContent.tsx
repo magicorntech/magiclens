@@ -1,4 +1,5 @@
 import { Alert, Empty, Select } from 'antd'
+import { useTranslation } from 'react-i18next'
 import {
   HISTORICAL_METRICS_WARNING,
   METRICS_PRESET_OPTIONS,
@@ -33,7 +34,10 @@ export function MetricsHistoryPopoverContent({
   compact = false,
   caption
 }: MetricsHistoryPopoverContentProps): React.JSX.Element {
+  const { t } = useTranslation()
   const series = metric === 'cpu' ? rangeData?.cpu : rangeData?.memory
+  // A node chart drawn from its pods alone reads lower than the node's own usage: say so.
+  const podsOnlyNote = rangeData?.nodeUsageScope?.[metric] === 'pods' ? t('metricsCharts.nodeUsagePodsOnly') : null
   const chart = seriesToChartPoints(series)
   const useHistorical = rangeData?.historicalAvailable === true
   const preset = timeRange.type === 'preset' ? timeRange.preset : '1h'
@@ -62,6 +66,7 @@ export function MetricsHistoryPopoverContent({
       <div style={{ width: 360 }}>
         <MetricsTimeRangeSelect value={timeRange} onChange={onTimeRangeChange} />
         <div style={{ marginTop: 8 }}>{body}</div>
+        {podsOnlyNote ? <div className="ml-pod-metric-popover__note">{podsOnlyNote}</div> : null}
       </div>
     )
   }
@@ -93,6 +98,7 @@ export function MetricsHistoryPopoverContent({
           ) : null}
         </div>
       ) : null}
+      {podsOnlyNote ? <div className="ml-pod-metric-popover__note">{podsOnlyNote}</div> : null}
     </div>
   )
 }

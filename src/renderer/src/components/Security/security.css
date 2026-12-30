@@ -90,7 +90,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 768px) {
   .ml-security {
     overflow: auto;
   }
@@ -669,7 +669,7 @@
   color: var(--ml-text-tertiary);
   padding: 2px 0 2px 10px;
   position: relative;
-  transition: color 0.2s ease;
+  transition: color 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-security-loader__phase::before {
@@ -737,18 +737,6 @@
   color: var(--ml-error);
 }
 
-.ml-security__history-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--ml-border);
-  background: var(--ml-bg-elevated);
-  font-size: 12px;
-  color: var(--ml-text-secondary);
-}
-
 .ml-security-workspace {
   display: flex;
   align-items: stretch;
@@ -773,8 +761,8 @@
   cursor: pointer;
   flex-shrink: 0;
   transition:
-    background 0.12s ease,
-    color 0.12s ease;
+    background 0.12s cubic-bezier(0.23, 1, 0.32, 1),
+    color 0.12s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-security-workspace__tab:hover {
@@ -1003,8 +991,8 @@
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+    border-color 0.15s cubic-bezier(0.23, 1, 0.32, 1),
+    background 0.15s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-security-history-item:hover {

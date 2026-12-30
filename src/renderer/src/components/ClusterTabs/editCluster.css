@@ -1,0 +1,294 @@
+/* Edit Cluster drawer. The frame (nav column, main column, mobile scroller) is in global.css under
+   .ml-cluster-settings*; what is here adds to it, with selectors specific enough not to depend on
+   which sheet loads last. */
+
+.ml-cluster-edit-drawer .ant-drawer-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.ml-cluster-edit-drawer .ant-drawer-footer {
+  border-top: 1px solid var(--ml-border-secondary);
+}
+
+.ml-cluster-edit-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ml-cluster-edit-title__name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ml-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-cluster-edit-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ml-cluster-edit-footer__status {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-cluster-edit-footer .ant-btn {
+  min-width: 80px;
+}
+
+/* ── List of pages ─────────────────────────────────────────── */
+
+.ml-cluster-settings .ml-cluster-settings-nav__search .ant-input-affix-wrapper {
+  height: 32px;
+  border-radius: 8px;
+}
+
+.ml-cluster-settings .ml-cluster-settings-nav__list {
+  gap: 0;
+}
+
+.ml-cluster-settings-nav__group {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.ml-cluster-settings-nav__group-label {
+  padding: 12px 12px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ml-text-tertiary);
+}
+
+.ml-cluster-settings-nav__group:first-child .ml-cluster-settings-nav__group-label {
+  padding-top: 0;
+}
+
+.ml-cluster-settings-nav__items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ml-cluster-settings .ml-cluster-settings-nav__item {
+  font-family: inherit;
+  font-weight: 400;
+}
+
+.ml-cluster-settings .ml-cluster-settings-nav__item.is-active {
+  font-weight: 500;
+}
+
+.ml-cluster-settings .ml-cluster-settings-nav__item svg {
+  flex-shrink: 0;
+}
+
+/* The page Enter would open while searching: the hover fill, so it never reads as the open page. */
+.ml-cluster-settings .ml-cluster-settings-nav__item.is-candidate:not(.is-active) {
+  background: var(--ml-hover-bg);
+  color: var(--ml-text);
+}
+
+.ml-cluster-settings-nav__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ml-cluster-settings-nav__text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-cluster-settings .ml-cluster-settings-nav__match {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ml-text-tertiary);
+}
+
+/* ── Page ──────────────────────────────────────────────────── */
+
+.ml-cluster-settings .ml-cluster-settings-main__header {
+  padding: 16px 24px 12px;
+}
+
+.ml-cluster-settings-main__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--ml-text);
+}
+
+.ml-cluster-settings .ml-cluster-settings-main__body {
+  gap: 20px;
+  padding: 16px 24px 24px;
+}
+
+.ml-cluster-settings-intro {
+  max-width: 672px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--ml-text-secondary);
+}
+
+.ml-cluster-settings-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ml-cluster-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 280px;
+  max-width: 100%;
+}
+
+.ml-cluster-settings-field__error {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ml-status-danger-fg);
+}
+
+.ml-cluster-settings .ml-cluster-settings-compact {
+  display: flex;
+  width: 100%;
+}
+
+/* A row or card heading the search matches, on the open page. */
+.ml-cluster-settings .ml-settings-row[data-search-hit] {
+  background: var(--ml-selected-bg);
+}
+
+.ml-cluster-settings .ml-settings-section__head[data-search-hit] .ml-settings-section__title {
+  border-radius: 4px;
+  background: var(--ml-selected-bg);
+}
+
+/* ── Workspace background ──────────────────────────────────── */
+
+/* The same card as Settings > Appearance > Mode: a preview, its name, a neutral ring when chosen. */
+.ml-cluster-bg-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.ml-cluster-bg-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--ml-border);
+  border-radius: 12px;
+  background: var(--ml-bg-container);
+  color: var(--ml-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ml-cluster-bg-tile:hover {
+  border-color: color-mix(in srgb, var(--ml-text) 40%, transparent);
+}
+
+.ml-cluster-bg-tile.is-selected {
+  border-color: var(--ml-text);
+  box-shadow: 0 0 0 1px var(--ml-text);
+}
+
+.ml-cluster-bg-tile:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 3px;
+}
+
+.ml-cluster-bg-tile__preview {
+  height: 56px;
+  border: 1px solid var(--ml-border);
+  border-radius: 8px;
+  background-color: var(--ml-bg-layout);
+  background-position: center;
+  background-size: cover;
+}
+
+.ml-cluster-bg-tile__name {
+  padding: 0 4px 2px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-cluster-bg-opacity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.ml-cluster-bg-opacity__value {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text-secondary);
+}
+
+/* ── Kubeconfig editor (a modal, outside the drawer's tree) ── */
+
+.ml-cluster-kubeconfig-editor {
+  height: 520px;
+  max-height: 60vh;
+  border: 1px solid var(--ml-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* ── Narrow window: the list is one horizontal scroller ────── */
+
+.ml-cluster-settings--mobile .ml-cluster-settings-nav__list {
+  gap: 4px;
+  scrollbar-width: none;
+}
+
+.ml-cluster-settings--mobile .ml-cluster-settings-nav__group {
+  flex-direction: row;
+}
+
+.ml-cluster-settings--mobile .ml-cluster-settings-nav__group-label,
+.ml-cluster-settings--mobile .ml-cluster-settings-nav__match {
+  display: none;
+}
+
+.ml-cluster-settings--mobile .ml-cluster-settings-nav__items {
+  flex-direction: row;
+  gap: 4px;
+}
+
+.ml-cluster-settings--mobile .ml-cluster-settings-nav__item {
+  white-space: nowrap;
+}
+
+.ml-cluster-settings--mobile .ml-cluster-settings-main__header {
+  padding: 12px 16px 8px;
+}
+
+.ml-cluster-settings--mobile .ml-cluster-settings-main__body {
+  padding: 12px 16px 16px;
+}

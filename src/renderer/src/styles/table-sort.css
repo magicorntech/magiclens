@@ -1,0 +1,109 @@
+/*
+ * Sortable column headers (utils/useTableSort.tsx). The whole cell sorts; the lock keeps a sorted
+ * column in place so the next column picked sorts within it.
+ */
+.ml-table .ant-table-thead > tr > th.ml-th-sort {
+  cursor: pointer;
+  transition: color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-table .ant-table-thead > tr > th.ml-th-sort:hover,
+.ml-table .ant-table-thead > tr > th.ml-th-sort.is-sorted {
+  color: var(--ml-text) !important;
+}
+
+.ml-table .ant-table-thead > tr > th.ml-th-sort:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: -2px;
+}
+
+.ml-th-sort__inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ml-th-sort__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Direction and, with more than one level, the level's place. Hidden until the cell is pointed at. */
+.ml-th-sort__mark {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+th.ml-th-sort:hover .ml-th-sort__mark,
+th.ml-th-sort:focus-visible .ml-th-sort__mark {
+  opacity: 0.6;
+}
+
+th.ml-th-sort.is-sorted .ml-th-sort__mark {
+  opacity: 1;
+}
+
+.ml-th-sort__rank {
+  min-width: 14px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--ml-selected-bg);
+  color: var(--ml-selected-fg);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 14px;
+  text-align: center;
+}
+
+.ml-th-sort__lock {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ml-th-sort__lock:hover,
+.ml-th-sort__lock:focus-visible {
+  background: var(--ml-hover-bg);
+  opacity: 1;
+}
+
+.ml-th-sort__lock:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 0;
+}
+
+.ml-th-sort__lock[aria-pressed='true'] {
+  background: var(--ml-selected-bg);
+  color: var(--ml-selected-fg);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-table .ant-table-thead > tr > th.ml-th-sort,
+  .ml-th-sort__mark,
+  .ml-th-sort__lock {
+    transition: none;
+  }
+}

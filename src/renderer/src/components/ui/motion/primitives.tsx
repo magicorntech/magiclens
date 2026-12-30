@@ -7,33 +7,19 @@
 import { AnimatePresence, motion, useReducedMotion, type Transition } from 'framer-motion'
 import type { ReactNode } from 'react'
 
-/** animate-ui Tabs/Highlight default. */
-export const TAB_SPRING: Transition = { type: 'spring', stiffness: 300, damping: 30 }
 /** animate-ui SlidingNumber default digit roller. */
 const DIGIT_SPRING: Transition = { type: 'spring', stiffness: 200, damping: 20, mass: 0.4 }
 /** Strong ease-out used for UI enter/exit (fast start, soft landing). */
 export const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
 /**
- * Sliding active-tab indicator. Render it inside the active tab only; framer-motion's shared
- * layout animation moves it from the previous tab. Scope sibling tab bars with <LayoutGroup id>.
+ * Active-tab indicator. Render it inside the active tab only: it fades in where it is (CSS, in
+ * motion-ui.css). It does not slide over from the previous tab. That needs a layout animation,
+ * which runs on the main thread, and a tab click is exactly when the main thread is busy building
+ * the page the tab opens, so the slide stopped half way.
  */
-export function TabIndicator({
-  layoutId,
-  variant
-}: {
-  layoutId: string
-  variant: 'underline' | 'topline' | 'fill'
-}): React.JSX.Element {
-  const reduce = useReducedMotion()
-  return (
-    <motion.span
-      layoutId={reduce ? undefined : layoutId}
-      className={`ml-tab-indicator ml-tab-indicator--${variant}`}
-      transition={TAB_SPRING}
-      aria-hidden
-    />
-  )
+export function TabIndicator({ variant }: { variant: 'underline' | 'topline' | 'fill' }): React.JSX.Element {
+  return <span className={`ml-tab-indicator ml-tab-indicator--${variant}`} aria-hidden />
 }
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']

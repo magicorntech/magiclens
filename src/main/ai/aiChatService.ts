@@ -555,6 +555,14 @@ export async function probeAiProvider(provider: AiProviderConfig): Promise<AiPro
   return { ok: true, status: 'Ready', detail: resolved, resolvedPath: resolved }
 }
 
+/**
+ * A model reference such as `llama3.2`, `qwen2.5-coder:7b` or `hf.co/org/name:tag`: one plain
+ * token with no shell syntax, and no leading `-` that `ollama` would read as an option.
+ */
+export function isSafeModelName(model: unknown): model is string {
+  return typeof model === 'string' && model.length <= 200 && /^\w[\w.:/-]*$/.test(model)
+}
+
 /** Open Terminal / browser for a runbook action (login, install, docs, …). */
 export function openProviderSetup(
   provider: AiProviderConfig,
@@ -589,7 +597,11 @@ export function openProviderSetup(
   } else if (provider.id === 'ollama' && action === 'serve') {
     command = 'ollama serve'
   } else if (provider.id === 'ollama' && action === 'pull') {
-    command = `ollama pull ${provider.model || 'llama3.2'}`
+    // The command is typed into a shell, and the model name comes from the renderer.
+    const requested: unknown = provider.model
+    const model = typeof requested === 'string' ? requested.trim() || 'llama3.2' : requested
+    if (!isSafeModelName(model)) return { ok: false, error: 'Invalid model name' }
+    command = `ollama pull ${model}`
   } else if (provider.id === 'ollama' && action === 'install') {
     command = 'brew install ollama || open https://ollama.com/download'
   }

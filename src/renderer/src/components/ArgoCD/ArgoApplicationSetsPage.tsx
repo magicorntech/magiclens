@@ -99,6 +99,7 @@ export function ArgoApplicationSetsPage({
           <Empty description="No ApplicationSets found" />
         ) : (
           <ResizableTable
+            sortScope={clusterId}
             tableKey="argo-application-sets"
             rowKey="id"
             columns={columns}

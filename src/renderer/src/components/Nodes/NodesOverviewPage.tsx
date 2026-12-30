@@ -8,16 +8,16 @@ import {
   defaultNodesDashboardPrefs,
   type NodesDashboardSectionId
 } from '@shared/types/nodesDashboard'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Tooltip } from 'antd'
-import { DEFAULT_TABLE_PAGE_SIZE } from '../../utils/tablePagination'
+import { DEFAULT_NODES_TABLE_PAGE_SIZE } from '../../stores/tablePageSizeStore'
+import { clampHeight, useResizableHeight } from './useResizableHeight'
 import { estimateTableTotalHeight } from '../../utils/tableLayout'
 import { useClusterMetrics } from '../../queries/useClusterMetrics'
 import { useResourceList } from '../../queries/useResourceList'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { useClusterStore } from '../../stores/clusterStore'
-import { NodesCapacityHeadroomBody } from './NodesFleetWidgets'
 import { ResizableTable } from '../../utils/ResizableTable'
 import { EmptyState } from '../ResourceTable/EmptyErrorStates'
 import { ClusterEventsPanel } from '../ResourceTable/ClusterEventsPanel'
@@ -27,13 +27,17 @@ import { Minus, Plus } from 'lucide-react'
 import {
   aggregatePodStatsByNode,
   buildQuickInsights,
+  heightForKey,
+  problemPods,
+  resolveList,
+  resolveSummary,
   topCpuNodes,
   topMemoryNodes,
   topPodNodes,
   topRestartNodes
 } from './nodesOverviewUtils'
 import { DashboardView } from '../Dashboard/DashboardView'
-import { Widget, type WidgetShell } from '../Dashboard/Widget'
+import { Widget, WidgetEmpty, WidgetError, WidgetSkeleton, type WidgetShell } from '../Dashboard/Widget'
 import { useNodeUsage } from './dashboard/useNodeFleet'
 import {
   CapacityWidget,
@@ -42,6 +46,7 @@ import {
   NodeMapWidget,
   PodStatusWidget,
   QuickInsightsWidget,
+  ReservedCapacityWidget,
   TopConsumersWidget,
   UsageHistoryWidget,
   UtilizationWidget,
@@ -69,109 +74,13 @@ interface NodesOverviewPageProps {
 }
 
 const TABLE_HEIGHT_KEY = 'ml-nodes-table-height'
-const TABLE_HEIGHT_CUSTOMIZED_KEY = 'ml-nodes-table-height-custom-v2'
+// v3: the card went back to fitting its page of rows for everyone; a drag made before that no longer pins it.
+const TABLE_HEIGHT_CUSTOMIZED_KEY = 'ml-nodes-table-height-custom-v3'
 const TABLE_MIN_HEIGHT = 200
 const TABLE_MAX_HEIGHT = 900
 const TABLE_DEFAULT_HEIGHT = 420
 const TABLE_STEP = 48
 
-interface ResizableHeightConfig {
-  storageKey: string
-  min: number
-  max: number
-  defaultHeight: number
-  autoUntilCustomizedKey?: string
-}
-
-function clampHeight(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
-}
-
-function readStoredHeight(config: ResizableHeightConfig): number {
-  try {
-    const raw = localStorage.getItem(config.storageKey)
-    const n = raw ? Number(raw) : config.defaultHeight
-    return Number.isFinite(n) ? clampHeight(n, config.min, config.max) : config.defaultHeight
-  } catch {
-    return config.defaultHeight
-  }
-}
-
-function persistHeight(storageKey: string, height: number): void {
-  try {
-    localStorage.setItem(storageKey, String(height))
-  } catch {
-    // ignore
-  }
-}
-
-function readCustomized(autoKey?: string): boolean {
-  if (!autoKey) return true
-  try {
-    return localStorage.getItem(autoKey) === '1'
-  } catch {
-    return false
-  }
-}
-
-function useResizableHeight(config: ResizableHeightConfig) {
-  const [height, setHeight] = useState(() => readStoredHeight(config))
-  const [isCustomized, setIsCustomized] = useState(() => readCustomized(config.autoUntilCustomizedKey))
-
-  const updateHeight = useCallback(
-    (next: number, options?: { markCustomized?: boolean; persist?: boolean }) => {
-      const clamped = clampHeight(next, config.min, config.max)
-      setHeight(clamped)
-      if (options?.persist !== false) persistHeight(config.storageKey, clamped)
-      const markCustomized = options?.markCustomized !== false
-      if (markCustomized && config.autoUntilCustomizedKey) {
-        try {
-          localStorage.setItem(config.autoUntilCustomizedKey, '1')
-        } catch {
-          // ignore
-        }
-        setIsCustomized(true)
-      }
-    },
-    [config.autoUntilCustomizedKey, config.min, config.max, config.storageKey]
-  )
-
-  const startResize = useCallback(
-    (e: React.MouseEvent, currentHeight: number) => {
-      e.preventDefault()
-      e.stopPropagation()
-      const startY = e.clientY
-      const startHeight = currentHeight
-      // One layout per frame while dragging; storage is written once, on release. Each mousemove
-      // used to re-render the whole page and write localStorage synchronously.
-      let pending: number | null = null
-      let frame = 0
-      const onMove = (ev: MouseEvent): void => {
-        pending = startHeight + (ev.clientY - startY)
-        if (frame) return
-        frame = requestAnimationFrame(() => {
-          frame = 0
-          if (pending !== null) updateHeight(pending, { persist: false })
-        })
-      }
-      const onUp = (): void => {
-        if (frame) cancelAnimationFrame(frame)
-        if (pending !== null) updateHeight(pending)
-        document.removeEventListener('mousemove', onMove)
-        document.removeEventListener('mouseup', onUp)
-        document.body.style.cursor = ''
-        document.body.style.userSelect = ''
-      }
-      document.body.style.cursor = 'row-resize'
-      document.body.style.userSelect = 'none'
-      document.addEventListener('mousemove', onMove)
-      document.addEventListener('mouseup', onUp)
-    },
-    [updateHeight]
-  )
-
-  return { height, updateHeight, startResize, isCustomized }
-}
 
 
 interface NodesTableProps {
@@ -263,7 +172,7 @@ function NodesOverviewPageInner({
   paginationProps,
   nodeMetrics,
   columnPicker,
-  tablePageSize = DEFAULT_TABLE_PAGE_SIZE
+  tablePageSize = DEFAULT_NODES_TABLE_PAGE_SIZE
 }: NodesOverviewPageProps): React.JSX.Element {
   const { t } = useTranslation()
   const prefs = useDisplaySettingsStore((s) => s.nodesDashboard)
@@ -279,23 +188,25 @@ function NodesOverviewPageInner({
     defaultHeight: TABLE_DEFAULT_HEIGHT
   })
 
-  const { data: clusterMetrics, isLoading: metricsLoading } = useClusterMetrics(clusterId, isActive)
-  const { data: podsData } = useResourceList(clusterId, 'ALL', 'Pods', isActive)
-  // Moved here from the removed Cluster Overview page — same cluster-wide counts.
-  const { data: nsData } = useResourceList(clusterId, 'ALL', 'Namespaces', isActive)
-  const { data: deployData } = useResourceList(clusterId, 'ALL', 'Deployments', isActive)
-  const { data: svcData } = useResourceList(clusterId, 'ALL', 'Services', isActive)
-
-  const nsCount = nsData && !('error' in nsData) ? nsData.items.length : 0
-  const deployCount = deployData && !('error' in deployData) ? deployData.items.length : 0
-  const svcCount = svcData && !('error' in svcData) ? svcData.items.length : 0
-  const warningPods = useMemo(
-    () =>
-      podsData && !('error' in podsData)
-        ? podsData.items.filter((p) => /crash|error|fail|pending|unknown/i.test(p.statusText))
-        : [],
-    [podsData]
+  const metricsQuery = useClusterMetrics(clusterId, isActive)
+  const { data: metricsData, isLoading: metricsLoading, isError: metricsFailed, error: metricsError } = metricsQuery
+  // A failed or switched-off summary query must end in a message, never in a skeleton that stays.
+  const summaryState = useMemo(
+    () => resolveSummary({ data: metricsData, isLoading: metricsLoading, isError: metricsFailed, error: metricsError }),
+    [metricsData, metricsLoading, metricsFailed, metricsError]
   )
+  const { data: podsData, isLoading: podsLoading } = useResourceList(clusterId, 'ALL', 'Pods', isActive)
+  // Moved here from the removed Cluster Overview page — same cluster-wide counts.
+  const { data: nsData, isLoading: nsLoading } = useResourceList(clusterId, 'ALL', 'Namespaces', isActive)
+  const { data: deployData, isLoading: deployLoading } = useResourceList(clusterId, 'ALL', 'Deployments', isActive)
+  const { data: svcData, isLoading: svcLoading } = useResourceList(clusterId, 'ALL', 'Services', isActive)
+
+  // A list that is loading or failed has no count: the widgets show a placeholder, not 0.
+  const pods = useMemo(() => resolveList({ data: podsData, isLoading: podsLoading }), [podsData, podsLoading])
+  const namespaces = useMemo(() => resolveList({ data: nsData, isLoading: nsLoading }), [nsData, nsLoading])
+  const deployments = useMemo(() => resolveList({ data: deployData, isLoading: deployLoading }), [deployData, deployLoading])
+  const services = useMemo(() => resolveList({ data: svcData, isLoading: svcLoading }), [svcData, svcLoading])
+  const warningPods = useMemo(() => problemPods(pods.items), [pods])
 
   const showTable = prefs.visible.table
   const tableFluid = showTable && !tableResize.isCustomized
@@ -319,10 +230,17 @@ function NodesOverviewPageInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sync panel when page size / row count changes
   }, [showTable, filtered.length, tablePageSize, tableResize.isCustomized])
 
-  const podStats = useMemo(() => {
-    if (!podsData || 'error' in podsData) return new Map()
-    return aggregatePodStatsByNode(podsData.items)
-  }, [podsData])
+  // A new page size (picked in the table or in Settings) lets the card fit its rows again, even
+  // after a drag; dragging afterwards holds until the size changes once more.
+  const fittedPageSize = useRef(tablePageSize)
+  const resetTableHeight = tableResize.resetToAuto
+  useEffect(() => {
+    if (fittedPageSize.current === tablePageSize) return
+    fittedPageSize.current = tablePageSize
+    resetTableHeight()
+  }, [tablePageSize, resetTableHeight])
+
+  const podStats = useMemo(() => (pods.state === 'ready' ? aggregatePodStatsByNode(pods.items) : undefined), [pods])
 
   const metrics = useMemo(() => nodeMetrics?.nodes ?? [], [nodeMetrics])
   const { rows: usage } = useNodeUsage(clusterId, isActive, filtered, metrics, podStats)
@@ -331,10 +249,10 @@ function NodesOverviewPageInner({
 
   const topConsumers = useMemo(
     () => ({
-      cpu: topCpuNodes(metrics, 5),
-      memory: topMemoryNodes(metrics, 5),
-      pods: topPodNodes(podStats, 5),
-      restarts: topRestartNodes(podStats, 5)
+      cpu: topCpuNodes(metrics),
+      memory: topMemoryNodes(metrics),
+      pods: podStats ? topPodNodes(podStats) : [],
+      restarts: podStats ? topRestartNodes(podStats) : []
     }),
     [metrics, podStats]
   )
@@ -357,6 +275,14 @@ function NodesOverviewPageInner({
     },
     [tableResize]
   )
+  // Keyboard path for the same edge: the drag alone would leave it mouse-only.
+  const onTableResizeKey = (e: React.KeyboardEvent): void => {
+    const base = tableResize.isCustomized ? tableResize.height : measureTableHeight()
+    const next = heightForKey(e.key, base, { min: TABLE_MIN_HEIGHT, max: TABLE_MAX_HEIGHT, step: TABLE_STEP })
+    if (next === null) return
+    e.preventDefault()
+    tableResize.updateHeight(next)
+  }
 
   const versionKey = useCallback((n: ResourceListItem) => n.columns.version || t('nodesOverview.charts.unknown'), [t])
   const roleKey = useCallback((n: ResourceListItem) => n.columns.roles || t('nodesOverview.widgets.noRole'), [t])
@@ -378,27 +304,46 @@ function NodesOverviewPageInner({
     void setPrefs({ ...defaultNodesDashboardPrefs, layoutVersion: defaultNodesDashboardPrefs.layoutVersion })
   }
 
-  const metricsPending = metricsLoading || !clusterMetrics
-  const skeleton = (height: number): ReactNode => <div className="ml-skeleton-row" style={{ height }} />
+  const summary = summaryState.status === 'ready' ? summaryState.summary : null
+  // The node list is the table's own data; until it arrives the node widgets have nothing to say.
+  const nodesLoading = tableLoading && filtered.length === 0
+  /** Body of a summary-driven widget while the summary is loading, failed or switched off. */
+  const summaryFallback = (blocks: readonly number[], columns = false): ReactNode =>
+    summaryState.status === 'loading' ? (
+      <WidgetSkeleton blocks={blocks} columns={columns} />
+    ) : summaryState.status === 'error' ? (
+      <WidgetError
+        message={t('nodesOverview.states.summaryError')}
+        detail={summaryState.message}
+        onRetry={() => void metricsQuery.refetch()}
+        retrying={metricsQuery.isFetching}
+      />
+    ) : (
+      <WidgetEmpty>{t('nodesOverview.states.summaryIdle')}</WidgetEmpty>
+    )
 
   function renderWidget(id: NodesDashboardSectionId, shell: WidgetShell): ReactNode {
     switch (id) {
       case 'health':
-        return metricsPending ? (
-          <Widget {...shell}>{skeleton(96)}</Widget>
+        return !summary ? (
+          <Widget {...shell}>{summaryFallback([96, 96, 96, 96], true)}</Widget>
         ) : (
           <FleetHealthWidget
             shell={shell}
-            summary={clusterMetrics}
+            summary={summary}
             rows={usage}
             onOpenNode={handleNavigateToNode}
             onOpenPods={openPods}
           />
         )
       case 'resources':
-        return metricsPending ? <Widget {...shell}>{skeleton(150)}</Widget> : <CapacityWidget shell={shell} summary={clusterMetrics} />
+        return !summary ? (
+          <Widget {...shell}>{summaryFallback([152, 152, 152], true)}</Widget>
+        ) : (
+          <CapacityWidget shell={shell} summary={summary} />
+        )
       case 'nodeMap':
-        return <NodeMapWidget shell={shell} rows={usage} onOpenNode={handleNavigateToNode} />
+        return <NodeMapWidget shell={shell} rows={usage} loading={nodesLoading} onOpenNode={handleNavigateToNode} />
       case 'history':
         return (
           <UsageHistoryWidget
@@ -410,17 +355,17 @@ function NodesOverviewPageInner({
           />
         )
       case 'utilization':
-        return <UtilizationWidget shell={shell} rows={usage} onOpenNode={handleNavigateToNode} />
+        return <UtilizationWidget shell={shell} rows={usage} loading={nodesLoading} onOpenNode={handleNavigateToNode} />
       case 'podStatus':
-        return metricsPending ? (
-          <Widget {...shell}>{skeleton(150)}</Widget>
+        return !summary ? (
+          <Widget {...shell}>{summaryFallback([152])}</Widget>
         ) : (
-          <PodStatusWidget shell={shell} summary={clusterMetrics} onOpenPods={openPods} />
+          <PodStatusWidget shell={shell} summary={summary} onOpenPods={openPods} />
         )
       case 'topConsumers':
-        return <TopConsumersWidget shell={shell} lists={topConsumers} onOpenNode={handleNavigateToNode} />
+        return <TopConsumersWidget shell={shell} lists={topConsumers} podsState={pods.state} onOpenNode={handleNavigateToNode} />
       case 'quickInsights':
-        return <QuickInsightsWidget shell={shell} insights={insights} onOpenNode={handleNavigateToNode} />
+        return <QuickInsightsWidget shell={shell} insights={insights} loading={nodesLoading} onOpenNode={handleNavigateToNode} />
       case 'versions':
         return (
           <FleetShareWidget
@@ -432,6 +377,7 @@ function NodesOverviewPageInner({
                 ? { label: t('nodesOverview.widgets.versionsSkew', { count: versionCount }), tone: 'warn' }
                 : { label: t('nodesOverview.widgets.versionsUniform'), tone: 'good' }
             }
+            loading={nodesLoading}
             onOpenNode={handleNavigateToNode}
           />
         )
@@ -446,6 +392,7 @@ function NodesOverviewPageInner({
                 ? { label: t('nodesOverview.health.notReady', { count: notReadyCount }), tone: 'bad' }
                 : { label: t('nodesOverview.health.ready', { count: filtered.length }), tone: 'good' }
             }
+            loading={nodesLoading}
             onOpenNode={handleNavigateToNode}
           />
         )
@@ -454,13 +401,14 @@ function NodesOverviewPageInner({
           <WorkloadCountsWidget
             shell={shell}
             items={[
-              { key: 'ns', label: t('clusterOverview.namespaces'), value: nsCount, onClick: () => openResourceKind(clusterId, 'Namespaces') },
-              { key: 'deploy', label: t('clusterOverview.deployments'), value: deployCount, onClick: () => openResourceKind(clusterId, 'Deployments') },
-              { key: 'svc', label: t('clusterOverview.services'), value: svcCount, onClick: () => openResourceKind(clusterId, 'Services') },
+              { key: 'ns', label: t('clusterOverview.namespaces'), value: namespaces.items.length, state: namespaces.state, onClick: () => openResourceKind(clusterId, 'Namespaces') },
+              { key: 'deploy', label: t('clusterOverview.deployments'), value: deployments.items.length, state: deployments.state, onClick: () => openResourceKind(clusterId, 'Deployments') },
+              { key: 'svc', label: t('clusterOverview.services'), value: services.items.length, state: services.state, onClick: () => openResourceKind(clusterId, 'Services') },
               {
                 key: 'problems',
                 label: t('clusterOverview.problemPods'),
                 value: warningPods.length,
+                state: pods.state,
                 tone: warningPods.length > 0 ? 'warn' : undefined,
                 onClick: () => {
                   const first = warningPods[0]
@@ -472,8 +420,10 @@ function NodesOverviewPageInner({
           />
         )
       case 'capacity':
-        return (
-          <Widget {...shell}>{metricsPending ? skeleton(72) : <NodesCapacityHeadroomBody data={clusterMetrics} />}</Widget>
+        return !summary ? (
+          <Widget {...shell}>{summaryFallback([64, 64, 64], true)}</Widget>
+        ) : (
+          <ReservedCapacityWidget shell={shell} summary={summary} />
         )
       case 'events':
         return (
@@ -531,9 +481,15 @@ function NodesOverviewPageInner({
               <div
                 className="ml-nodes-page__panel-resize"
                 role="separator"
+                tabIndex={0}
                 aria-orientation="horizontal"
                 aria-label={t('nodesOverview.resizeTable')}
+                aria-valuemin={TABLE_MIN_HEIGHT}
+                aria-valuemax={TABLE_MAX_HEIGHT}
+                aria-valuenow={Math.round(tableResize.height)}
+                title={t('nodesOverview.resizeTableHint')}
                 onMouseDown={startTableResize}
+                onKeyDown={onTableResizeKey}
               >
                 <span className="ml-nodes-page__panel-resize-grip" aria-hidden />
               </div>

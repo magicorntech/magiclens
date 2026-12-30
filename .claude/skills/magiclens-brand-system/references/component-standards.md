@@ -7,7 +7,8 @@ exists. Token names below refer to `themePresets.json` (see `color-system.md` fo
 ## Shared foundations
 - **Corners:** rounded, from `radius.*` in `design-system/tokens.ts`: 4 px chips and tags,
   6 px controls (buttons, inputs, selects), 8 px panels and popovers, 10 px cards and list
-  containers. Status dots are circles. Older CSS that forces `border-radius: 0` is legacy;
+  containers, 12 px settings cards and sheets. Status dots are circles. Older CSS that forces
+  `border-radius: 0` is legacy;
   remove it when touching that area.
 - **Borders:** layers separate by background, not lines (`lineWidth: 0`). Lines only for input
   outlines (`border.strong`), table header bottom and split panes (`border.default`).
@@ -126,8 +127,24 @@ antd `message` and `notification` only.
 ## Tabs and navigation
 - Cluster tabs (top) and resource navigation (left sidebar) are the two navigation layers;
   do not add a third persistent one.
-- Selected nav item: `surfaceSelected` + 2 px `brand.primary` indicator + `text.primary`.
-  Unselected: `text.secondary`, icon 16 px.
+- Selected nav item or tab: `surfaceSelected` + `text.primary` at weight 500, and nothing else:
+  no accent bar, accent line or outline. Unselected: `text.secondary` at 400, icon 16 px in the
+  ink of its label. Hover and selection share one shape (28 px rows with 6 px corners in the
+  menus, 32 px rows with 8 px corners in the Settings and cluster-settings lists, 32 px tabs
+  with 8 px corners for clusters, 28 px for the tabs inside a cluster).
+- No full pills (999 px) on rows, tabs, fields or buttons, in any mode. Round is kept for what
+  is round by nature: status dots, switches, count badges, avatars and theme swatches.
+- Section headings in the sidebar are sentence case, 13 px / 400 in the muted ink: the name, a
+  1 px rule that fills the row, the count, then the fold arrow at the right. Folded, the count
+  and arrow always show; open, only on hover or focus.
+- Liquid Glass (`<html data-glass>`, `styles/liquid-glass.css`) changes what the frame is made
+  of, not its shape: rows, tabs and buttons keep their corners. The selected row and the open
+  tab get a sheen and an edge highlight; the title bar's actions sit in three boxes as tall as a
+  tab (corners 10 px) and the hairlines between them go. Sheets 12 px, menus 8 px.
+- Settings pages (app and cluster): a heading above each card (13 px / 600, optional 12 px
+  description), the card 12 px corners with a 1 px border and no shadow, rows at least 64 px
+  with one hairline between them, label left and control right (or below it when the control
+  is wide). Settings is a page that fills the window, opaque in every glass mode.
 - Content tabs (antd Tabs): ink bar `brand.primary`, 13 px labels, no card-style tabs except
   for closable editor/log tabs.
 

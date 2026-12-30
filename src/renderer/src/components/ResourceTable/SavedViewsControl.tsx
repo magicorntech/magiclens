@@ -12,7 +12,7 @@ import {
   viewsMatchCurrent,
   type SavedResourceView
 } from '../../stores/savedViewsStore'
-import type { TableSortState } from '../../utils/tableSort'
+import { toSortSpecs, type SortSpec } from '../../utils/tableSort'
 import { Icon } from '../ui/Icon'
 
 interface SavedViewsControlProps {
@@ -20,10 +20,10 @@ interface SavedViewsControlProps {
   kind: ResourceKind
   namespace: string
   search: string
-  sort: TableSortState
+  sort: SortSpec[]
   onApplyNamespace: (namespace: string) => void
   onApplySearch: (search: string) => void
-  onApplySort: (sort: TableSortState) => void
+  onApplySort: (sort: SortSpec[]) => void
 }
 
 function suggestedName(kind: ResourceKind, namespace: string, search: string): string {
@@ -78,7 +78,7 @@ export function SavedViewsControl({
     onApplyNamespace(view.namespace)
     if (view.kind === kind) {
       onApplySearch(view.search)
-      onApplySort(view.sort ?? {})
+      onApplySort(toSortSpecs(view.sort))
       setMenuOpen(false)
       return
     }
@@ -86,7 +86,7 @@ export function SavedViewsControl({
       clusterId,
       kind: view.kind,
       search: view.search,
-      sort: view.sort ?? {}
+      sort: toSortSpecs(view.sort)
     })
     openResourceKind(clusterId, view.kind)
     setMenuOpen(false)

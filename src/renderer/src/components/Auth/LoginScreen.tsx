@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, Button, Form, Input, Typography, message } from 'antd'
 import { useTranslation } from 'react-i18next'
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo.svg'
 import { useAuthStore } from '../../stores/authStore'
 import { useClusterStore } from '../../stores/clusterStore'
 import { resolveUserScope, switchWorkspace, reconnectOpenedTabs } from '../../workspace'

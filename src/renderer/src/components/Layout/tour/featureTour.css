@@ -40,9 +40,8 @@
 }
 
 .ml-tour__brand-name {
-  font-size: 16px !important;
-  font-weight: 650 !important;
-  color: var(--ml-text) !important;
+  font-size: 16px;
+  color: var(--ml-text);
 }
 
 .ml-tour__step {
@@ -175,8 +174,8 @@
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+    border-color 0.15s cubic-bezier(0.23, 1, 0.32, 1),
+    background 0.15s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-tour__lang:hover {
@@ -239,8 +238,8 @@
   background: var(--ml-border-strong);
   cursor: pointer;
   transition:
-    width 0.2s ease,
-    background 0.2s ease;
+    width 0.2s cubic-bezier(0.23, 1, 0.32, 1),
+    background 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-tour__dot.is-active {
@@ -1089,7 +1088,7 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 768px) {
   .ml-tour {
     padding: 16px 12px;
   }

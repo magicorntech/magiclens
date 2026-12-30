@@ -442,7 +442,7 @@
   }
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1024px) {
   .ml-clusters__row,
   .ml-clusters__table.no-opened .ml-clusters__row {
     grid-template-columns: minmax(180px, 2fr) 140px 184px;

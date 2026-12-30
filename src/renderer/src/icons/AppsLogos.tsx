@@ -4,7 +4,6 @@ import argoCdSrc from './brands/argo-cd.png'
 import prometheusSrc from './brands/prometheus.png'
 import helmSrc from './brands/helm.png'
 import dockerSrc from './brands/docker.png'
-import kubernetesSrc from './brands/kubernetes.png'
 import grafanaSrc from './brands/grafana.png'
 
 function brandSize(size: LucideProps['size']): number {
@@ -37,7 +36,6 @@ export const GrafanaLogo = createBrandIcon(grafanaSrc, 'GrafanaLogo')
 export const PrometheusLogo = createBrandIcon(prometheusSrc, 'PrometheusLogo')
 export const ArgoAppLogo = createBrandIcon(argoCdSrc, 'ArgoAppLogo')
 export const HelmBrandLogo = createBrandIcon(helmSrc, 'HelmBrandLogo', 'ml-brand-img--helm')
-export const KubernetesLogo = createBrandIcon(kubernetesSrc, 'KubernetesLogo')
 export const DockerLogo = createBrandIcon(dockerSrc, 'DockerLogo')
 
 export const BRAND_NAV_ICONS = new Set<LucideIcon>([
@@ -45,6 +43,5 @@ export const BRAND_NAV_ICONS = new Set<LucideIcon>([
   PrometheusLogo as LucideIcon,
   ArgoAppLogo as LucideIcon,
   HelmBrandLogo as LucideIcon,
-  KubernetesLogo as LucideIcon,
   DockerLogo as LucideIcon
 ])

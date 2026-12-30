@@ -37,7 +37,13 @@ import './styles/window-chrome.css'
 import './styles/motion-ui.css'
 import './styles/search-fields.css'
 import './styles/bar-controls.css'
+import { startShellSessionSync } from './stores/shellSessionStore'
+import './styles/table-sort.css'
+import './styles/sessions.css'
+// Last: it re-points the frame's surface tokens, so it has to follow every sheet that reads them.
+import './styles/liquid-glass.css'
 import { installPointerEffects } from './components/ui/motion/pointerEffects'
+import { installInputModality } from './components/ui/motion/inputModality'
 
 // Pause ambient CSS animations while the window is in the background (see motion-budget.css).
 function syncAppActivity(): void {
@@ -49,6 +55,7 @@ window.addEventListener('blur', syncAppActivity)
 document.addEventListener('visibilitychange', syncAppActivity)
 syncAppActivity()
 installPointerEffects()
+installInputModality()
 installTableTitleTips()
 // The default (balanced) emphasis from the first frame, before saved settings arrive over IPC.
 applyFontEmphasis(defaultUiTypography.font, defaultUiTypography.emphasis)
@@ -97,6 +104,7 @@ function Root(): React.JSX.Element {
 }
 
 installDemoShot()
+startShellSessionSync()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

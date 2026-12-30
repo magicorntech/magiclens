@@ -1,5 +1,16 @@
 import type { LucideIcon } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  createContext,
+  memo,
+  startTransition,
+  useCallback,
+  useContext,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { Dropdown, Spin, Tooltip, message, type MenuProps } from 'antd'
 import {
   DockviewReact,
@@ -28,6 +39,7 @@ import {
 } from 'lucide-react'
 import { isNamespaceScoped, type ResourceKind } from '@shared/resourceKinds'
 import type { VirtualPageKey } from '@shared/types/navigation'
+import { isClusterVisible } from '../../stores/clusterSplit'
 import { useClusterStore } from '../../stores/clusterStore'
 import { useWorkspaceStore } from '../../stores/workspaceStore'
 import { useResourceList } from '../../queries/useResourceList'
@@ -137,10 +149,18 @@ function PanelFrame({
   )
 }
 
+/**
+ * A list is costly to build, and its panel renders again for things the list does not read (the
+ * toolbar slot arriving right after the first paint, a group being added): it follows its own props.
+ */
+const PanelResourceTable = memo(ResourceTable)
+
 function KindPanel(props: IDockviewPanelProps<{ namespace?: string }>): React.JSX.Element | null {
   const ctx = useWorkspaceCtx()
   const groupId = usePanelGroupId(props.api)
   const visible = usePanelVisible(props.api)
+  const panelApi = props.api
+  const setPanelNamespace = useCallback((ns: string) => panelApi.updateParameters({ namespace: ns }), [panelApi])
   const target = parsePanelId(props.api.id)
   if (target?.type !== 'kind') return null
   const namespace = ctx.split ? (props.params?.namespace ?? ctx.namespace) : ctx.namespace
@@ -148,12 +168,12 @@ function KindPanel(props: IDockviewPanelProps<{ namespace?: string }>): React.JS
     // A hidden list has no slot: its toolbar is then drawn inside the (invisible) panel.
     <ResourceToolbarSlotContext.Provider value={visible ? (ctx.toolbarSlots[groupId] ?? null) : null}>
       <PanelFrame visible={visible}>
-        <ResourceTable
+        <PanelResourceTable
           clusterId={ctx.clusterId}
           namespace={namespace}
           kind={target.kind}
           isActive={ctx.isClusterActive && visible}
-          onNamespaceChange={ctx.split ? (ns) => props.api.updateParameters({ namespace: ns }) : undefined}
+          onNamespaceChange={ctx.split ? setPanelNamespace : undefined}
         />
       </PanelFrame>
     </ResourceToolbarSlotContext.Provider>
@@ -418,6 +438,15 @@ interface ResourceWorkspaceProps {
   renderVirtualPage?: (page: VirtualPageKey) => React.ReactNode
 }
 
+/**
+ * Run a dockview call that adds panels. dockview builds its own tabs at once and hands each
+ * panel's content to React; as a transition that content (a whole list) is built in slices that
+ * leave room for frames and input, where a plain update built it in one blocking piece.
+ */
+function addPanelContent(add: () => void): void {
+  startTransition(add)
+}
+
 /** Add a tab to the group in front (behind its current tab: the caller decides what to show). */
 function addWorkspacePanel(
   dv: DockviewApi,
@@ -464,7 +493,11 @@ export function ResourceWorkspace({
   const [api, setApi] = useState<DockviewApi | null>(null)
   const [groupCount, setGroupCount] = useState(1)
   const [toolbarSlots, setToolbarSlots] = useState<Record<string, HTMLElement | null>>({})
-  const isClusterActive = useClusterStore((s) => s.activeClusterId === clusterId)
+  // Live data follows what is on screen (both split panes); the keyboard follows the cluster in front.
+  // Deferred like the view itself (ClusterTabBar): on a tab click this view stays on screen until
+  // the next one is ready, and telling its lists they went idle would rebuild them for nothing.
+  const isClusterActive = useDeferredValue(useClusterStore((s) => isClusterVisible(s, clusterId)))
+  const isClusterInFront = useClusterStore((s) => s.activeClusterId === clusterId)
   const resources = useWorkspaceStore((s) => s.byCluster[clusterId]?.resources)
   const openResourceIds = useMemo(() => resources ?? [], [resources])
   const [prefsVersion, setPrefsVersion] = useState(0)
@@ -512,7 +545,9 @@ export function ResourceWorkspace({
       const panel = dv.getPanel(id)
       if (panel) dv.removePanel(panel)
     }
-    for (const id of add) addWorkspacePanel(dv, id, tr)
+    addPanelContent(() => {
+      for (const id of add) addWorkspacePanel(dv, id, tr)
+    })
     const opened = openedResourceId.current ? dv.getPanel(openedResourceId.current) : undefined
     openedResourceId.current = null
     if (opened) {
@@ -633,16 +668,19 @@ export function ResourceWorkspace({
       apiRef.current = dv
       const saved = useWorkspaceStore.getState().get(clusterId).layout
       if (saved) {
-        try {
-          dv.fromJSON(saved as Parameters<DockviewApi['fromJSON']>[0])
-        } catch {
-          dv.clear()
-        }
+        // The fallback sits inside: a transition reports what its callback throws, it does not rethrow.
+        addPanelContent(() => {
+          try {
+            dv.fromJSON(saved as Parameters<DockviewApi['fromJSON']>[0])
+          } catch {
+            dv.clear()
+          }
+        })
         // The cluster store does not keep every cluster's open tabs across restarts, the saved
         // layout does: put its tabs back into the store, or the store would trim a split away.
         const restored = dv.panels.map((p) => parsePanelId(p.id))
-        useClusterStore.setState((state) => ({
-          clusters: state.clusters.map((c) => {
+        useClusterStore.setState((state) => {
+          const clusters = state.clusters.map((c) => {
             if (c.id !== clusterId) return c
             const kinds = [...c.openResourceKinds]
             const pages = [...c.openVirtualPages]
@@ -654,7 +692,10 @@ export function ResourceWorkspace({
               ? c
               : { ...c, openResourceKinds: kinds, openVirtualPages: pages }
           })
-        }))
+          // Nothing to put back (the usual case): the same state, so nobody who reads the clusters
+          // renders again. A new array here rebuilt the sidebar and the tab strip on every switch.
+          return clusters.every((c, i) => c === state.clusters[i]) ? state : { clusters }
+        })
         // Until the store's update renders, a reconcile would still see the old tabs and close the
         // restored ones (then reopen them in the wrong group): count them as wanted already.
         const restoredIds = dv.panels.map((p) => p.id).filter((id) => parsePanelId(id)?.type !== 'res')
@@ -705,7 +746,7 @@ export function ResourceWorkspace({
 
   /* Keyboard: only for the cluster in front, never while typing. */
   useEffect(() => {
-    if (!isClusterActive) return
+    if (!isClusterInFront) return
     function onKeyDown(e: KeyboardEvent): void {
       const dv = apiRef.current
       if (!dv || isEditable(e.target)) return
@@ -730,7 +771,7 @@ export function ResourceWorkspace({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isClusterActive, closePanel, reopenClosed, splitPanel])
+  }, [isClusterInFront, closePanel, reopenClosed, splitPanel])
 
   const ctx = useMemo<WorkspaceCtx>(
     () => ({

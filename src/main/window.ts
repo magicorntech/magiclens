@@ -1,8 +1,12 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen } from 'electron'
 import { IPC } from '@shared/ipc-contract'
 import { createAppWebPreferences } from './chromiumPerf'
 import { installWindowDiagnostics } from './diagnostics/installHangCrashDiagnostics'
+import { getDisplaySettings } from './persistence/appSettings'
+import { denyAndOpenExternally } from './security/externalLinks'
+import { applyWindowGlass, createdTransparent, windowGlassOptions } from './windowGlass'
+import type { WindowGlassPrefs } from '@shared/types/windowGlass'
 
 /** Height of the renderer's cluster-tab strip (incl. its 1px bottom border), which doubles as the
  * window title bar. The Windows/Linux overlay stops 1px short so the strip border runs under it. */
@@ -17,8 +21,25 @@ function initialChromeColors(): { color: string; symbolColor: string } {
     : { color: '#EAEDF1', symbolColor: '#10171F' } // Cloud background / text
 }
 
+/** Main windows opened with `transparent`: only these can show the desktop without a blur. */
+const transparentWindows = new WeakSet<BrowserWindow>()
+const mainWindows = new Set<BrowserWindow>()
+
+/** Brings every open main window to the Liquid Glass setting, without a restart where possible. */
+export function applyWindowGlassToMainWindows(glass: WindowGlassPrefs): void {
+  const solid = initialChromeColors().color
+  for (const window of mainWindows) {
+    if (window.isDestroyed()) continue
+    applyWindowGlass(window, glass, solid, {
+      platform: process.platform,
+      createdTransparent: transparentWindows.has(window)
+    })
+  }
+}
+
 export function createMainWindow(): BrowserWindow {
   const initialChrome = initialChromeColors()
+  const glass = getDisplaySettings().windowGlass
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -46,8 +67,13 @@ export function createMainWindow(): BrowserWindow {
           }
         }),
     backgroundColor: initialChrome.color,
+    // After backgroundColor: a window that shows the desktop needs a clear one.
+    ...windowGlassOptions(glass, process.platform),
     webPreferences: createAppWebPreferences()
   })
+  mainWindows.add(window)
+  if (createdTransparent(glass, process.platform)) transparentWindows.add(window)
+  window.on('closed', () => mainWindows.delete(window))
 
   window.on('ready-to-show', () => window.show())
 
@@ -81,12 +107,7 @@ export function createMainWindow(): BrowserWindow {
     }
   })
 
-  window.webContents.setWindowOpenHandler((details) => {
-    void shell.openExternal(details.url).catch((err) => {
-      console.warn('[window] openExternal failed:', details.url, err)
-    })
-    return { action: 'deny' }
-  })
+  window.webContents.setWindowOpenHandler((details) => denyAndOpenExternally(details.url))
 
   if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
     window.loadURL(process.env['ELECTRON_RENDERER_URL'])

@@ -11,6 +11,9 @@ export interface MetricsSeries {
   points: MetricsSeriesPoint[]
 }
 
+/** What a node's usage series measures: the node itself, or only the pods running on it. */
+export type NodeUsageScope = 'node' | 'pods'
+
 export interface MetricsRangeResponse {
   historicalAvailable: boolean
   prometheusAvailable: boolean
@@ -18,6 +21,8 @@ export interface MetricsRangeResponse {
   error?: string
   cpu?: MetricsSeries[]
   memory?: MetricsSeries[]
+  /** Node ranges only: what `cpu` and `memory` measure. Absent when the series is empty. */
+  nodeUsageScope?: { cpu?: NodeUsageScope; memory?: NodeUsageScope }
   networkReceive?: MetricsSeries[]
   networkTransmit?: MetricsSeries[]
   /** Container filesystem usage (writable layer) — bytes. */

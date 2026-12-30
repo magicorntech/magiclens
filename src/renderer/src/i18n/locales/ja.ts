@@ -221,7 +221,15 @@ export const ja: TranslationOverrides = {
       customAccentHint: 'サイドバー、ボタン、ハイライト、チャートのアクセントに適用されます。',
       customSwatch: '独自のアクセントカラー',
       modeTitle: 'モード',
-      modeHint: 'ライト、ダーク、またはシステムに合わせる。',
+      glassTitle: 'Liquid Glass',
+      glassOff: 'オフ',
+      glassOpaque: '不透明',
+      glassRegular: 'Liquid Glass',
+      glassClear: 'より透明',
+      glassTransparency: '透明度',
+      glassTransparencyOpaqueHint: '「不透明」では枠は透けません。',
+      glassBlur: 'ぼかし',
+      glassBlurHint: 'ぼかしをオフにする設定は、MagicLens の次回起動時に適用されます。',
       modeLight: 'ライト',
       modeDark: 'ダーク',
       modeSystem: 'システム',
@@ -255,9 +263,10 @@ export const ja: TranslationOverrides = {
       appTitle: 'マジックレンズ',
       appHint: 'デスクトップ Kubernetes クライアント — このインストールのバージョンとランタイムの詳細。'
     },
-    subtitle: 'MagicLens の設定',
     navGroups: {
-      preferences: '設定',
+      app: 'アプリ',
+      clusters: 'クラスター',
+      tools: 'ツール',
       system: 'システム'
     },
     sectionHints: {

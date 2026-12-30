@@ -4,6 +4,11 @@ import { Exec } from '@kubernetes/client-node'
 import type { V1Status } from '@kubernetes/client-node'
 import { IPC } from '@shared/ipc-contract'
 import type { ClusterClients } from './clusterManager'
+import { sendSessionData, shellSessions } from '../sessions/shellSessions'
+
+/** An exec nobody typed into or read from for this long is closed; its record and output stay. */
+export const EXEC_IDLE_TIMEOUT_MS = 30 * 60 * 1000
+const IDLE_CHECK_MS = 60 * 1000
 
 class ExecStdin extends Readable {
   _read(): void {
@@ -39,8 +44,10 @@ class ExecStdout extends Writable {
 interface ExecSession {
   stdin: ExecStdin
   stdout: ExecStdout
-  senderId: number
+  /** The view drawing this session now; it changes when another view joins. */
+  sender: WebContents
   clusterId: string
+  lastActivity: number
   ws?: { close: () => void }
   /** Bumps when a shell candidate is abandoned so late close/status events are ignored. */
   attempt: number
@@ -78,6 +85,20 @@ function isMissingExecBinary(reason: string): boolean {
 
 class PodExecManager {
   private sessions = new Map<string, ExecSession>()
+  private idleTimer: ReturnType<typeof setInterval> | null = null
+
+  /**
+   * Join a running session from another view (the Exec tab was left and opened again, or another
+   * cluster was shown in between). False when no session runs under this id.
+   */
+  attach(sessionId: string, sender: WebContents, cols: number, rows: number): boolean {
+    const session = this.sessions.get(sessionId)
+    if (!session) return false
+    session.sender = sender
+    session.lastActivity = Date.now()
+    session.stdout.setSize(cols, rows)
+    return true
+  }
 
   async start(
     sessionId: string,
@@ -94,18 +115,17 @@ class PodExecManager {
   ): Promise<void> {
     this.stop(sessionId)
 
-    const send = (channel: string, payload: unknown): void => {
-      if (!sender.isDestroyed()) sender.send(channel, payload)
+    const output = (stream: 'stdout' | 'stderr', chunk: Buffer): void => {
+      session.lastActivity = Date.now()
+      sendSessionData(session.sender, IPC.POD_EXEC_DATA, { sessionId, stream, chunk: chunk.toString('utf-8') })
     }
 
     const stdin = new ExecStdin()
-    const stdout = new ExecStdout((chunk) =>
-      send(IPC.POD_EXEC_DATA, { sessionId, stream: 'stdout', chunk: chunk.toString('utf-8') })
-    )
+    const stdout = new ExecStdout((chunk) => output('stdout', chunk))
     stdout.setSize(cols, rows)
     const stderr = new Writable({
       write: (chunk: Buffer, _enc, callback) => {
-        send(IPC.POD_EXEC_DATA, { sessionId, stream: 'stderr', chunk: chunk.toString('utf-8') })
+        output('stderr', chunk)
         callback()
       }
     })
@@ -115,17 +135,24 @@ class PodExecManager {
     stderr.on('error', () => {})
     stdin.on('error', () => {})
 
-    const session: ExecSession = { stdin, stdout, senderId: sender.id, clusterId, attempt: 0, onEnd }
+    const session: ExecSession = {
+      stdin,
+      stdout,
+      sender,
+      clusterId,
+      lastActivity: Date.now(),
+      attempt: 0,
+      onEnd
+    }
     this.sessions.set(sessionId, session)
+    this.watchIdle()
 
     const candidates = command ? [command] : DEFAULT_SHELL_CANDIDATES
     const exec = new Exec(clients.kc)
 
     const finish = (reason: string): void => {
       if (this.sessions.get(sessionId) !== session) return
-      this.sessions.delete(sessionId)
-      this.runOnEnd(session)
-      send(IPC.POD_EXEC_EXIT, { sessionId, reason })
+      this.close(sessionId, session, reason, true)
     }
 
     const runCandidate = async (index: number): Promise<void> => {
@@ -205,42 +232,67 @@ class PodExecManager {
     }
   }
 
+  /** End one session: close its socket, run its cleanup, record why, and tell its view if asked. */
+  private close(sessionId: string, session: ExecSession, reason: string, notify: boolean): void {
+    session.attempt += 1
+    try {
+      session.ws?.close()
+    } catch {
+      /* already closed */
+    }
+    this.sessions.delete(sessionId)
+    this.runOnEnd(session)
+    shellSessions.end(sessionId, { reason })
+    if (notify && !session.sender.isDestroyed()) session.sender.send(IPC.POD_EXEC_EXIT, { sessionId, reason })
+    if (this.sessions.size === 0 && this.idleTimer) {
+      clearInterval(this.idleTimer)
+      this.idleTimer = null
+    }
+  }
+
+  private watchIdle(): void {
+    if (this.idleTimer) return
+    this.idleTimer = setInterval(() => this.closeIdle(Date.now()), IDLE_CHECK_MS)
+    this.idleTimer.unref?.()
+  }
+
+  /** Sessions now outlive their view, so one that is left alone has to end on its own. */
+  closeIdle(now: number): void {
+    for (const [sessionId, session] of this.sessions) {
+      if (now - session.lastActivity >= EXEC_IDLE_TIMEOUT_MS) {
+        this.close(sessionId, session, 'Idle for 30 minutes', true)
+      }
+    }
+  }
+
   input(sessionId: string, data: string): void {
-    this.sessions.get(sessionId)?.stdin.write(data)
+    const session = this.sessions.get(sessionId)
+    if (!session) return
+    session.lastActivity = Date.now()
+    session.stdin.write(data)
   }
 
   resize(sessionId: string, cols: number, rows: number): void {
     this.sessions.get(sessionId)?.stdout.setSize(cols, rows)
   }
 
-  stop(sessionId: string): void {
+  /** `notify` tells the view, for a stop that did not come from it (the sessions list). */
+  stop(sessionId: string, reason = 'Closed', notify = false): void {
     const session = this.sessions.get(sessionId)
     if (!session) return
-    session.attempt += 1
-    session.ws?.close()
-    this.sessions.delete(sessionId)
-    this.runOnEnd(session)
+    this.close(sessionId, session, reason, notify)
   }
 
   stopAllForSender(senderId: number): void {
     for (const [sessionId, session] of this.sessions) {
-      if (session.senderId === senderId) {
-        session.attempt += 1
-        session.ws?.close()
-        this.sessions.delete(sessionId)
-        this.runOnEnd(session)
-      }
+      if (session.sender.id === senderId) this.close(sessionId, session, 'Window closed', false)
     }
   }
 
+  /** The connection these run over is gone; their views are told, since they may still be open. */
   stopAllForCluster(clusterId: string): void {
     for (const [sessionId, session] of this.sessions) {
-      if (session.clusterId === clusterId) {
-        session.attempt += 1
-        session.ws?.close()
-        this.sessions.delete(sessionId)
-        this.runOnEnd(session)
-      }
+      if (session.clusterId === clusterId) this.close(sessionId, session, 'Cluster disconnected', true)
     }
   }
 }

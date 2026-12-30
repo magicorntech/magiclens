@@ -26,7 +26,7 @@ infrastructure product: precise, calm, data-dense, trustworthy. Not playful, not
 | Forms | antd Form | React Hook Form + Zod unless a form needs schema validation shared with main |
 | State | zustand 5, @tanstack/react-query 5 | — |
 | i18n | i18next, 7 locales (en, tr, de, fr, ja, ko, zh) | Hardcoded strings |
-| Fonts | Inter Variable (UI), JetBrains Mono (code, identifiers, IPs, quantities) | New font families |
+| Fonts | Inter Variable (UI), JetBrains Mono (code, identifiers, IPs, quantities), Outfit 300 for the name only (`components/ui/BrandName.tsx`) | New font families |
 
 ## Rules
 - **Tokens only.** Colors come from the presets in `src/renderer/src/theme/themePresets.json`

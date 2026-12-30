@@ -192,6 +192,13 @@ export const IPC = {
   TERMINAL_DATA: 'terminal:data',
   TERMINAL_EXIT: 'terminal:exit',
 
+  SHELL_SESSION_LIST: 'shellSession:list',
+  SHELL_SESSION_LOG: 'shellSession:log',
+  SHELL_SESSION_END: 'shellSession:end',
+  SHELL_SESSION_REMOVE: 'shellSession:remove',
+  SHELL_SESSION_CLEAR_ENDED: 'shellSession:clearEnded',
+  SHELL_SESSION_CHANGED: 'shellSession:changed',
+
   DISCOVERY_LIST: 'discovery:list',
   DISCOVERY_LIST_CUSTOM_RESOURCE_KINDS: 'discovery:listCustomResourceKinds',
   DISCOVERY_LIST_DYNAMIC_RESOURCES: 'discovery:listDynamicResources',

@@ -13,9 +13,23 @@ import type { PersistedClusterEntry } from '@shared/types/cluster'
 import { exportScopedKubeconfigYaml } from '../k8s/kubeconfigExport'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { parse, stringify } from 'yaml'
 import { onSenderDestroyed } from './senderCleanup'
+import { clusterShellContext, openShellSession, parseExtraEnv } from '../sessions/shellSessions'
+
+/** The kubeconfig handed to a shell carries the cluster's credentials: owner-only. */
+function writeKubeconfig(filePath: string, yaml: string): void {
+  writeFileSync(filePath, yaml, { encoding: 'utf-8', mode: 0o600 })
+}
+
+function isDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory()
+  } catch {
+    return false
+  }
+}
 
 /**
  * Points the shell at a kubeconfig whose `current-context` is the cluster the terminal
@@ -36,12 +50,12 @@ function kubeconfigEnvForCluster(
     }
     // Same credentials, but re-pointed at this cluster's context.
     const filePath = tempPath()
-    writeFileSync(filePath, stringify({ ...parsed, 'current-context': entry.contextName }), 'utf-8')
+    writeKubeconfig(filePath, stringify({ ...parsed, 'current-context': entry.contextName }))
     return { kubeconfigPath: filePath, tempPaths: [filePath] }
   }
 
   const filePath = tempPath()
-  writeFileSync(filePath, exportScopedKubeconfigYaml(entry.source, entry.contextName), 'utf-8')
+  writeKubeconfig(filePath, exportScopedKubeconfigYaml(entry.source, entry.contextName))
   return { kubeconfigPath: filePath, tempPaths: [filePath] }
 }
 
@@ -50,11 +64,17 @@ export function registerTerminalHandlers(): void {
     const sender = event.sender
     onSenderDestroyed(sender, 'localTerminalManager', () => localTerminalManager.stopAllForSender(sender.id))
     let env = req.env
+    let cwd = req.cwd
     let tempPaths: string[] | undefined
 
     if (req.clusterId) {
       const entry = listClusters().find((c) => c.id === req.clusterId)
       if (entry) {
+        const { terminal } = clusterShellContext(req.clusterId)
+        env = { ...parseExtraEnv(terminal.extraEnv), ...(env ?? {}) }
+        if (!cwd && terminal.workingDirectory === 'custom' && isDirectory(terminal.customWorkingDirectory)) {
+          cwd = terminal.customWorkingDirectory
+        }
         try {
           const resolved = kubeconfigEnvForCluster(entry, req.clusterId, req.sessionId)
           env = {
@@ -73,7 +93,22 @@ export function registerTerminalHandlers(): void {
       }
     }
 
-    return localTerminalManager.start(req.sessionId, req.cols, req.rows, sender, req.cwd, env, tempPaths)
+    return localTerminalManager.start({
+      sessionId: req.sessionId,
+      cols: req.cols,
+      rows: req.rows,
+      sender,
+      cwd,
+      env,
+      tempPaths,
+      onSpawn: () =>
+        openShellSession({
+          id: req.sessionId,
+          kind: 'terminal',
+          clusterId: req.clusterId ?? '',
+          title: req.title?.trim() || 'Terminal'
+        })
+    })
   })
 
   ipcMain.handle(IPC.TERMINAL_INPUT, (_e, req: TerminalInputRequest) => {

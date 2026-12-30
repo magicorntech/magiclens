@@ -107,6 +107,8 @@ interface WatchSession {
   stableTimer: NodeJS.Timeout | null
   retryCount: number
   stopped: boolean
+  /** The first list has been sent in full and announced (`synced`). */
+  synced: boolean
   lastStatus: ResourceWatchStatus
 }
 
@@ -133,7 +135,14 @@ class ResourceWatchManager {
       return { error: errorMessage(err) }
     }
 
-    const informer = makeInformer(clients.kc, resolved.path, resolved.listPromiseFn)
+    // start() also resolves when its list failed (the failure goes to 'error'), and not every list
+    // carries a resource version (Events): only the list call itself says that it was read.
+    let listed = false
+    const informer = makeInformer(clients.kc, resolved.path, async () => {
+      const list = await resolved.listPromiseFn()
+      listed = true
+      return list
+    })
 
     const session: WatchSession = {
       informer,
@@ -147,6 +156,7 @@ class ResourceWatchManager {
       stableTimer: null,
       retryCount: 0,
       stopped: false,
+      synced: false,
       lastStatus: 'connecting'
     }
     this.sessions.set(req.sessionId, session)
@@ -216,13 +226,20 @@ class ResourceWatchManager {
         session.retryTimer = null
         if (session.stopped) return
         // A failed start (e.g. the exec credential plugin erroring) is just another failed attempt.
-        informer.start().catch(retry)
+        informer.start().then(announceSynced).catch(retry)
       }, backoffDelay(session.retryCount))
     }
     informer.on('error', retry)
 
+    // By the time start() resolves the list's objects have been queued as adds: they go out first.
+    const announceSynced = (): void => {
+      if (session.stopped || session.synced || !listed) return
+      session.synced = true
+      this.flush(req.sessionId, true)
+    }
+
     this.setStatus(req.sessionId, 'connecting')
-    informer.start().catch(retry)
+    informer.start().then(announceSynced).catch(retry)
 
     return { ok: true }
   }
@@ -264,30 +281,43 @@ class ResourceWatchManager {
     session.flushTimer = setTimeout(() => this.flush(sessionId), FLUSH_INTERVAL_MS)
   }
 
-  private flush(sessionId: string): void {
+  /**
+   * Sends the queued changes. `synced` sends all of them at once, in batches, and marks the last:
+   * the receiver must have the whole first list before it drops what the list did not hold.
+   */
+  private flush(sessionId: string, synced = false): void {
     const session = this.sessions.get(sessionId)
     if (!session) return
     if (session.flushTimer) {
       clearTimeout(session.flushTimer)
       session.flushTimer = null
     }
-    if (session.pending.size === 0) return
+    if (session.pending.size === 0 && !synced) return
 
     // Cap IPC payload size so a busy cluster can't structured-clone thousands of
     // items onto the main + renderer threads in one tick (M1/M2 freeze pattern).
     const all = [...session.pending.values()]
     session.pending.clear()
-    const changes = all.length > MAX_FLUSH_BATCH ? all.slice(0, MAX_FLUSH_BATCH) : all
-    if (all.length > MAX_FLUSH_BATCH) {
+    if (!synced && all.length > MAX_FLUSH_BATCH) {
       for (const op of all.slice(MAX_FLUSH_BATCH)) {
         const id = op.op === 'upsert' ? op.item.id : op.id
         session.pending.set(id, op)
       }
       this.scheduleFlush(sessionId)
     }
+    if (session.sender.isDestroyed()) return
 
-    if (!session.sender.isDestroyed()) {
-      session.sender.send(IPC.RESOURCE_WATCH_EVENT, { sessionId, changes })
+    if (!synced) {
+      session.sender.send(IPC.RESOURCE_WATCH_EVENT, { sessionId, changes: all.slice(0, MAX_FLUSH_BATCH) })
+      return
+    }
+    for (let from = 0; from === 0 || from < all.length; from += MAX_FLUSH_BATCH) {
+      const last = from + MAX_FLUSH_BATCH >= all.length
+      session.sender.send(IPC.RESOURCE_WATCH_EVENT, {
+        sessionId,
+        changes: all.slice(from, from + MAX_FLUSH_BATCH),
+        ...(last ? { synced: true } : {})
+      })
     }
   }
 

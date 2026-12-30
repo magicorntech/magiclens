@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Splitter, message } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { Columns2, PanelLeft, PanelRight } from 'lucide-react'
@@ -92,7 +92,9 @@ export function ResourceKindTabs({
   const reorderResourceKinds = useClusterStore((s) => s.reorderResourceKinds)
   const getResourceTabPrefs = useClusterStore((s) => s.getResourceTabPrefs)
   const updateResourceTabPrefs = useClusterStore((s) => s.updateResourceTabPrefs)
-  const isClusterActive = useClusterStore((s) => s.activeClusterId === clusterId)
+  // Deferred like the view itself (ClusterTabBar): on a tab click this view stays on screen until
+  // the next one is ready, and telling its lists they went idle would rebuild them for nothing.
+  const isClusterActive = useDeferredValue(useClusterStore((s) => s.activeClusterId === clusterId))
   const layoutMode = useLayoutMode()
   const allowResourceSplit = canUseSplitLayouts(layoutMode)
 

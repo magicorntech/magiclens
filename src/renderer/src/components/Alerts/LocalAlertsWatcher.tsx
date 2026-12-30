@@ -5,6 +5,7 @@ import type { ResourceListItem } from '@shared/types/resource'
 import type { TlsCertInfo } from '@shared/types/tlsCerts'
 import { useClusterStore } from '../../stores/clusterStore'
 import { useLocalAlertsStore } from '../../stores/localAlertsStore'
+import { certsForAlertPoll, dropDisconnectedCerts, type CertPollCache } from './certPollCache'
 
 const POLL_MS = 30_000
 
@@ -13,9 +14,9 @@ async function listItems(clusterId: string, kind: ResourceKind): Promise<Resourc
   return 'items' in res ? res.items : []
 }
 
-async function listCerts(clusterId: string): Promise<TlsCertInfo[]> {
+async function readCerts(clusterId: string): Promise<TlsCertInfo[] | null> {
   const res = await window.api.certs.list({ clusterId })
-  return 'items' in res ? res.items : []
+  return 'items' in res ? res.items : null
 }
 
 export function LocalAlertsWatcher(): null {
@@ -31,6 +32,7 @@ export function LocalAlertsWatcher(): null {
       .join(',')
   )
   const inFlight = useRef(false)
+  const certCache = useRef<CertPollCache>(new Map())
 
   useEffect(() => {
     if (!enabled) {
@@ -45,6 +47,10 @@ export function LocalAlertsWatcher(): null {
       inFlight.current = true
       try {
         const connected = useClusterStore.getState().clusters.filter((c) => c.status === 'connected')
+        dropDisconnectedCerts(
+          certCache.current,
+          connected.map((c) => c.id)
+        )
         const batches = await Promise.all(
           connected.map(async (cluster) => {
             const [pods, nodes, jobs, deployments, certs] = await Promise.all([
@@ -52,7 +58,7 @@ export function LocalAlertsWatcher(): null {
               listItems(cluster.id, 'Nodes'),
               listItems(cluster.id, 'Jobs'),
               listItems(cluster.id, 'Deployments'),
-              listCerts(cluster.id)
+              certsForAlertPoll(certCache.current, cluster.id, Date.now(), readCerts)
             ])
             return evaluateLocalAlerts(
               {

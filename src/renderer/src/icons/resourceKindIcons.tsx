@@ -47,7 +47,7 @@ import type { ResourceKind } from '@shared/resourceKinds'
 import type { VirtualPageKey } from '@shared/types/navigation'
 import { Icon } from '../components/ui/Icon'
 import { HelmLogo } from './HelmLogo'
-import { ArgoAppLogo, GrafanaLogo, KubernetesLogo, PrometheusLogo, BRAND_NAV_ICONS } from './AppsLogos'
+import { ArgoAppLogo, GrafanaLogo, PrometheusLogo, BRAND_NAV_ICONS } from './AppsLogos'
 
 function kindIcon(icon: LucideIcon): React.ComponentType {
   return function ResourceKindIcon(): React.JSX.Element {
@@ -61,7 +61,7 @@ function kindIcon(icon: LucideIcon): React.ComponentType {
 }
 
 export const kindIcons: Record<ResourceKind, React.ComponentType> = {
-  Nodes: kindIcon(KubernetesLogo as LucideIcon),
+  Nodes: kindIcon(Server),
   Namespaces: kindIcon(Layers),
   Pods: kindIcon(Box),
   Deployments: kindIcon(Rocket),
@@ -149,7 +149,7 @@ function virtualIcon(key: VirtualPageKey): React.ComponentType {
 
 /** Raw Lucide icons for tabs and inline use. */
 export const kindIconLucide: Record<ResourceKind, LucideIcon> = {
-  Nodes: KubernetesLogo as LucideIcon,
+  Nodes: Server,
   Namespaces: Layers,
   Pods: Box,
   Deployments: Rocket,

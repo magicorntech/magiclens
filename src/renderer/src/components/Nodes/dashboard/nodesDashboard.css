@@ -1,6 +1,10 @@
 /*
  * Nodes dashboard widgets. Metric identity follows the chart adapter:
  * CPU = --ml-chart-1, Memory = --ml-chart-2, Disk (storage) = --ml-chart-4, pod slots = --ml-chart-8.
+ * In "Usage over time" the color means the node instead, so those charts carry no metric swatch.
+ *
+ * Same rhythm as dashboard.css: 4 px grid, type on 11 / 12 / 13 / 20, weights 400 / 500 / 600,
+ * 8 px corners on controls. Bars and rings update in place: no transition on live values.
  */
 
 /* ── Capacity rings ─────────────────────────────────────────────────────────── */
@@ -23,14 +27,14 @@
 .ml-capacity__label {
   margin-top: 4px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ml-text);
 }
 
 .ml-capacity__amount {
   max-width: 100%;
   font-family: var(--ml-font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 16px;
   color: var(--ml-text-secondary);
   text-align: center;
@@ -45,7 +49,7 @@
 .ml-ring {
   --ring: var(--ml-chart-1);
   position: relative;
-  width: min(116px, 100%);
+  width: min(112px, 100%);
   aspect-ratio: 1;
 }
 
@@ -76,7 +80,6 @@
 .ml-ring__fill {
   stroke: var(--ring);
   stroke-linecap: round;
-  transition: stroke-dasharray 400ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-ring__mark {
@@ -89,20 +92,22 @@
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: center;
-  gap: 1px;
+  align-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
   font-variant-numeric: tabular-nums;
 }
 
 .ml-ring__center strong {
-  font-size: 24px;
-  font-weight: 650;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
   color: var(--ml-text);
 }
 
 .ml-ring__center small {
-  margin-top: 6px;
   font-size: 12px;
   color: var(--ml-text-muted);
 }
@@ -111,14 +116,62 @@
   color: var(--ml-status-warning-fg);
 }
 
+/* ── Reserved capacity ──────────────────────────────────────────────────────── */
+
+.ml-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.ml-facts__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ml-facts__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ml-text-muted);
+}
+
+.ml-facts__value,
+.ml-facts__note {
+  margin: 0;
+  font-family: var(--ml-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-facts__value {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ml-text);
+}
+
+.ml-facts__note {
+  font-size: 12px;
+  color: var(--ml-text-secondary);
+}
+
 /* ── Node map ───────────────────────────────────────────────────────────────── */
 
 .ml-node-map {
   --heat: var(--ml-chart-1);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 6px;
+  gap: 8px;
   align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-node-map > li {
+  display: flex;
+  min-width: 0;
 }
 
 .ml-node-map--memory {
@@ -135,21 +188,22 @@
 
 .ml-node-map__tile {
   position: relative;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
-  min-height: 58px;
-  padding: 8px 10px;
+  min-height: 56px;
+  padding: 8px 12px;
   border: 1px solid color-mix(in srgb, var(--heat) calc(var(--p) * 0.5%), var(--ml-border-secondary));
-  border-radius: 4px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--heat) calc(var(--p) * 0.45%), var(--ml-bg-container));
   color: var(--ml-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 120ms ease-out, background 200ms ease-out, border-color 200ms ease-out;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-node-map__tile:hover {
@@ -158,8 +212,8 @@
 }
 
 .ml-node-map__tile:focus-visible {
-  outline: 2px solid var(--ml-accent-indicator);
-  outline-offset: 1px;
+  outline: 2px solid var(--ml-focus-ring, var(--ml-accent-indicator));
+  outline-offset: 2px;
 }
 
 .ml-node-map__tile.is-nodata {
@@ -179,7 +233,8 @@
 .ml-node-map__name {
   max-width: 100%;
   font-family: var(--ml-font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--ml-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -187,8 +242,9 @@
 }
 
 .ml-node-map__value {
-  font-size: 17px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -196,17 +252,23 @@
   color: var(--ml-status-warning-fg);
 }
 
-.ml-node-map__flag {
-  position: absolute;
-  right: 7px;
-  bottom: 8px;
-  padding: 0 5px;
-  border-radius: 3px;
+.ml-node-map__flag,
+.ml-util__flag {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 4px;
   background: var(--ml-status-danger-bg);
   color: var(--ml-status-danger-fg);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   line-height: 16px;
+  white-space: nowrap;
+}
+
+.ml-node-map__flag {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
 }
 
 .ml-node-map__tip {
@@ -214,10 +276,12 @@
   flex-direction: column;
   gap: 2px;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .ml-node-map__tip strong {
   font-family: var(--ml-font-mono);
+  font-weight: 500;
 }
 
 .ml-node-map__scale {
@@ -227,13 +291,14 @@
   margin-top: auto;
   font-size: 11px;
   color: var(--ml-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .ml-node-map__gradient {
   flex: 1;
   max-width: 180px;
-  height: 6px;
-  border-radius: 3px;
+  height: 4px;
+  border-radius: 2px;
   background: linear-gradient(90deg, var(--ml-bg-container), var(--ml-chart-1));
   box-shadow: inset 0 0 0 1px var(--ml-border-secondary);
 }
@@ -253,41 +318,136 @@
 /* ── Usage over time ────────────────────────────────────────────────────────── */
 
 .ml-usage-history {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* One legend for both charts: each key is a button that opens its node. */
+.ml-usage-history__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-usage-history__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ml-text-secondary);
+  font-family: var(--ml-font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ml-usage-history__key:hover,
+.ml-usage-history__key.is-active {
+  background: var(--ml-bg-hover, var(--ml-bg-spotlight));
+  color: var(--ml-text);
+}
+
+.ml-usage-history__key:focus-visible {
+  outline: 2px solid var(--ml-focus-ring, var(--ml-accent-indicator));
+  outline-offset: -2px;
+}
+
+.ml-usage-history__key-mark {
+  flex: none;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.ml-usage-history__key-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-usage-history__charts {
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
+  min-height: 0;
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* The lines still belong to the previous range while the chosen one loads. */
+.ml-usage-history.is-updating .ml-usage-history__charts {
+  opacity: 0.5;
 }
 
 .ml-usage-history__chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
+  min-height: 0;
 }
 
 .ml-usage-history__head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 12px;
-  font-weight: 600;
+  line-height: 16px;
+}
+
+.ml-usage-history__title {
+  font-weight: 500;
   color: var(--ml-text-secondary);
 }
 
-.ml-usage-history__head strong {
+.ml-usage-history__peak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-left: auto;
-  font-size: 11.5px;
-  font-weight: 600;
   color: var(--ml-text-muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.ml-usage-history__swatch {
-  width: 10px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--ml-chart-1);
+.ml-usage-history__peak.is-hot {
+  color: var(--ml-status-warning-fg);
+  font-weight: 500;
 }
 
-.ml-usage-history__swatch--memory {
-  background: var(--ml-chart-2);
+/*
+ * The plot grows with its card (a taller neighbour stretches the row) and never shrinks below
+ * 220 px. The canvas is laid over it, so the chart's own size cannot hold the card open.
+ */
+.ml-usage-history__plot,
+.ml-usage-history__nodata {
+  position: relative;
+  flex: 1 1 220px;
+  min-height: 220px;
+}
+
+.ml-usage-history__nodata {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--ml-border-secondary);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ml-text-muted);
+  text-align: center;
 }
 
 /* ── Utilization by node ────────────────────────────────────────────────────── */
@@ -306,11 +466,12 @@
 
 .ml-util__row {
   display: grid;
-  grid-template-columns: minmax(120px, 1.3fr) repeat(3, minmax(70px, 1fr));
+  grid-template-columns: minmax(120px, 1.3fr) repeat(3, minmax(72px, 1fr));
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
-  padding: 7px 14px;
+  min-height: 32px;
+  padding: 4px 16px;
   border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--ml-border-secondary) 60%, transparent);
   background: transparent;
@@ -325,17 +486,14 @@
 }
 
 .ml-util__row:focus-visible {
-  outline: 2px solid var(--ml-accent-indicator);
+  outline: 2px solid var(--ml-focus-ring, var(--ml-accent-indicator));
   outline-offset: -2px;
 }
 
 .ml-util__row--head {
-  padding-top: 6px;
-  padding-bottom: 6px;
+  min-height: 28px;
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 500;
   color: var(--ml-text-muted);
   cursor: default;
 }
@@ -361,8 +519,8 @@
 
 .ml-util__dot {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--ml-status-success-solid);
 }
@@ -390,17 +548,16 @@
 .ml-util__track {
   position: relative;
   flex: 1;
-  height: 6px;
-  border-radius: 3px;
+  height: 4px;
+  border-radius: 2px;
   background: color-mix(in srgb, var(--bar) 14%, var(--ml-border-secondary));
 }
 
 .ml-util__fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--bar);
-  transition: width 400ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-util__mark {
@@ -409,13 +566,13 @@
   bottom: -2px;
   width: 1px;
   background: var(--ml-status-warning-solid);
-  opacity: 0.8;
 }
 
 .ml-util__value {
   flex: none;
-  width: 34px;
-  font-size: 11.5px;
+  width: 36px;
+  font-family: var(--ml-font-mono);
+  font-size: 12px;
   text-align: right;
   color: var(--ml-text-secondary);
   font-variant-numeric: tabular-nums;
@@ -423,17 +580,19 @@
 
 .ml-util__metric.is-hot .ml-util__value {
   color: var(--ml-status-warning-fg);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ── Table and events inside widgets ────────────────────────────────────────── */
 
-.ml-widget--table .ml-widget__body {
-  padding-top: 8px;
-}
-
 .ml-widget--table .ml-nodes-page__table-panel {
   border-top: 1px solid var(--ml-border-secondary);
+}
+
+/* The height edge takes focus: arrow keys do what the drag does. */
+.ml-nodes-page__panel-resize:focus-visible {
+  outline: 2px solid var(--ml-focus-ring, var(--ml-accent-indicator));
+  outline-offset: -2px;
 }
 
 /*
@@ -445,33 +604,17 @@
   max-height: 460px;
   overflow-y: auto;
   padding-top: 0;
-  margin-top: 8px;
+  margin-top: 12px;
   border-top: 1px solid var(--ml-border-secondary);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ml-widget,
-  .ml-widget__grip,
   .ml-node-map__tile,
-  .ml-ring__fill,
-  .ml-util__fill {
+  .ml-usage-history__charts {
     transition: none;
   }
 
   .ml-node-map__tile:hover {
     transform: none;
   }
-}
-
-/* Settings → Display → Nodes page layout: the width button shows the widget's fraction. */
-.ml-dashboard-settings-width {
-  width: auto !important;
-  min-width: 26px;
-  padding: 0 5px !important;
-}
-
-.ml-dashboard-settings-frac {
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }

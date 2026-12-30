@@ -8,6 +8,7 @@ import type {
   MetricsRangeResponse,
   MetricsSeries,
   NodeMetricsRangeRequest,
+  NodeUsageScope,
   NodePressureRequest,
   PodMetricsRangeRequest,
   PvcMetricsRangeRequest,
@@ -103,6 +104,24 @@ async function queryRangeMatrix(
   return { available: true, series: res.data ? matrixToSeries(res.data, labelFn) : [] }
 }
 
+function hasPoints(part: RangePart): boolean {
+  return part.available && !part.error && part.series.some((series) => series.points.length > 0)
+}
+
+/**
+ * A node's own usage when node-exporter has it; otherwise the sum of the pods on the node, which
+ * leaves out the kubelet, the container runtime and the system and so reads lower. `scope` says
+ * which one the series is, so the chart can say so.
+ */
+async function nodeUsageSeries(
+  nodeLevel: RangePart,
+  queryPods: () => Promise<RangePart>
+): Promise<{ part: RangePart; scope?: NodeUsageScope }> {
+  if (hasPoints(nodeLevel)) return { part: nodeLevel, scope: 'node' }
+  const pods = await queryPods()
+  return { part: pods, scope: hasPoints(pods) ? 'pods' : undefined }
+}
+
 export async function getNodeMetricsRange(req: NodeMetricsRangeRequest): Promise<MetricsRangeResponse> {
   const { durationSeconds } = resolveMetricsWindow(req.range)
   const rate = rateIntervalForDuration(durationSeconds)
@@ -111,10 +130,15 @@ export async function getNodeMetricsRange(req: NodeMetricsRangeRequest): Promise
   const fsFilter = 'fstype!~"tmpfs|overlay|squashfs|nsfs|aufs|iso9660"'
   const nodeInstance = `max by (instance) (node_uname_info{nodename="${node}"})`
   const mountLabel = (metric: Record<string, string>) => metric.mountpoint || metric.device || 'disk'
+  // The node's own usage, as `kubectl top node` and the Nodes table count it. Busy CPU is every
+  // mode but idle, iowait (waiting, not working) and steal (another guest's time). Memory is the
+  // kubelet's working set: anonymous pages plus the active file cache.
+  const nodeCpuQuery = `sum(rate(node_cpu_seconds_total{mode!~"idle|iowait|steal"}[${rate}]) * on(instance) group_left() ${nodeInstance})`
+  const nodeMemoryQuery = `sum((node_memory_Active_anon_bytes + node_memory_Inactive_anon_bytes + node_memory_Active_file_bytes) * on(instance) group_left() ${nodeInstance})`
 
   const [
-    cpu,
-    memory,
+    nodeCpu,
+    nodeMemory,
     networkReceive,
     networkTransmit,
     diskUsage,
@@ -123,8 +147,8 @@ export async function getNodeMetricsRange(req: NodeMetricsRangeRequest): Promise
     filesystemSizeBytes,
     filesystemPercent
   ] = await Promise.all([
-    queryRangeMatrix(req.clusterId, req.range, `sum(rate(container_cpu_usage_seconds_total${base}[${rate}]))`),
-    queryRangeMatrix(req.clusterId, req.range, `sum(container_memory_working_set_bytes${base})`),
+    queryRangeMatrix(req.clusterId, req.range, nodeCpuQuery),
+    queryRangeMatrix(req.clusterId, req.range, nodeMemoryQuery),
     queryRangeMatrix(req.clusterId, req.range, `sum(rate(container_network_receive_bytes_total${base}[${rate}]))`),
     queryRangeMatrix(req.clusterId, req.range, `sum(rate(container_network_transmit_bytes_total${base}[${rate}]))`),
     queryRangeMatrix(req.clusterId, req.range, `sum(container_fs_usage_bytes${base})`),
@@ -153,9 +177,18 @@ export async function getNodeMetricsRange(req: NodeMetricsRangeRequest): Promise
     )
   ])
 
-  return assembleHistorical({
-    cpu,
-    memory,
+  const [cpu, memory] = await Promise.all([
+    nodeUsageSeries(nodeCpu, () =>
+      queryRangeMatrix(req.clusterId, req.range, `sum(rate(container_cpu_usage_seconds_total${base}[${rate}]))`)
+    ),
+    nodeUsageSeries(nodeMemory, () =>
+      queryRangeMatrix(req.clusterId, req.range, `sum(container_memory_working_set_bytes${base})`)
+    )
+  ])
+
+  const response = assembleHistorical({
+    cpu: cpu.part,
+    memory: memory.part,
     networkReceive,
     networkTransmit,
     diskUsage,
@@ -164,6 +197,10 @@ export async function getNodeMetricsRange(req: NodeMetricsRangeRequest): Promise
     filesystemSizeBytes,
     filesystemPercent
   })
+  if (response.historicalAvailable && (cpu.scope || memory.scope)) {
+    response.nodeUsageScope = { cpu: cpu.scope, memory: memory.scope }
+  }
+  return response
 }
 
 export async function getPodMetricsRange(req: PodMetricsRangeRequest): Promise<MetricsRangeResponse> {

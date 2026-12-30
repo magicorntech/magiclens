@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Empty, Tooltip } from 'antd'
-import { Box, ChevronDown, ChevronRight, PanelLeft, Settings, Sparkles, Star, Bot } from 'lucide-react'
+import { Box, ChevronDown, ChevronRight, PanelLeft, Settings, Sparkles, Bot } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { useClusterStore, type ClusterEntry } from '../../stores/clusterStore'
@@ -14,11 +14,13 @@ import { FavoriteClusterBox } from '../ClusterTabs/FavoriteClusterBox'
 import { EditClusterModal } from '../ClusterTabs/EditClusterModal'
 import { OPEN_CLUSTER_SETTINGS_EVENT } from '../../clusterSettingsEvents'
 import type { ClusterSettingsSectionId } from '@shared/types/clusterSettings'
+import { MollyRing } from './MollyRing'
 import { SidebarWorkspaces } from './SidebarWorkspaces'
 import { Icon } from '../ui/Icon'
 import { useResizableDrawerWidth } from '../../hooks/useResizableDrawerWidth'
 import { UpdateAvailableBadge } from '../Update/UpdateAvailableBadge'
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo.svg'
+import { BrandName } from '../ui/BrandName'
 
 const COLLAPSED_WIDTH = 80
 const EXPANDED_WIDTH = 236
@@ -237,10 +239,11 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
           role="tablist"
           aria-label="Navigation"
         >
+          {sidebarHubGlow ? <MollyRing /> : null}
           {/* App mark as the box's header: the brand and Molly's ring read as one block. */}
           <div className="ml-sidebar-hub__brand" title="MagicLens">
             <img src={logo} alt="" className="ml-sidebar-hub__logo" draggable={false} />
-            {!collapsed ? <span className="ml-sidebar-hub__name">MagicLens</span> : null}
+            {!collapsed ? <BrandName className="ml-sidebar-hub__name" /> : null}
             {!collapsed && appVersion ? (
               <Tooltip title={t('sidebar.versionHint')} placement="bottom" arrow={false}>
                 <button
@@ -367,16 +370,11 @@ export function LeftSidebar({ variant = 'inline', onNavigate }: LeftSidebarProps
                   setFavoritesExpanded((open) => !open)
                 }}
               >
+                <span className="ml-sidebar-section-chrome__label">{t('common.favorites')}</span>
+                <span className="ml-sidebar-section-chrome__rule" aria-hidden />
+                <span className="ml-sidebar-section-chrome__count">{favorites.length}</span>
                 <Icon icon={favoritesBodyOpen ? ChevronDown : ChevronRight} variant="micro" />
-                <span className="ml-sidebar-section-chrome__glyph" aria-hidden>
-                  <Icon icon={Star} variant="micro" />
-                </span>
-                <span className="ml-sidebar-section-chrome__copy">
-                  <span className="ml-sidebar-section-chrome__label">{t('common.favorites')}</span>
-                </span>
               </button>
-              <span className="ml-sidebar-section-chrome__action-slot" aria-hidden />
-              <span className="ml-sidebar-section-chrome__count">{favorites.length}</span>
             </div>
           )}
           {favoritesBodyOpen && (

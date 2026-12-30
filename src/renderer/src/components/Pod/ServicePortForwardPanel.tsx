@@ -54,6 +54,7 @@ export function ServicePortForwardPanel({
         service port-forward API, so a running pod matching the service's selector is resolved automatically.
       </Typography.Paragraph>
       <ResizableTable
+        sortScope={clusterId}
         tableKey="service-port-forward"
         rowKey={(row) => `${row.name ?? ''}-${row.port}`}
         columns={columns}

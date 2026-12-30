@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ResourceKind } from '@shared/resourceKinds'
-import type { TableSortState } from '../utils/tableSort'
+import { sameSortSpecs, toSortSpecs, type SortSpec } from '../utils/tableSort'
 
 export interface SavedResourceView {
   id: string
@@ -9,7 +9,7 @@ export interface SavedResourceView {
   kind: ResourceKind
   namespace: string
   search: string
-  sort: TableSortState
+  sort: SortSpec[]
   clusterId: string
   createdAt: string
   lastUsedAt: string
@@ -19,7 +19,7 @@ export interface PendingViewApply {
   clusterId: string
   kind: ResourceKind
   search: string
-  sort: TableSortState
+  sort: SortSpec[]
 }
 
 interface SavedViewsState {
@@ -49,7 +49,9 @@ export function migrateSavedViews(persisted: unknown): PersistedSavedViews {
     const view = (entry !== null && typeof entry === 'object' ? entry : {}) as Partial<SavedResourceView>
     return {
       ...view,
-      clusterId: typeof view.clusterId === 'string' ? view.clusterId : ''
+      clusterId: typeof view.clusterId === 'string' ? view.clusterId : '',
+      // Views saved before sort levels held one `{ columnKey, order }`.
+      sort: toSortSpecs(view.sort)
     } as SavedResourceView
   })
   return { ...state, views }
@@ -106,7 +108,7 @@ export const useSavedViewsStore = create<SavedViewsState>()(
     }),
     {
       name: 'magiclens-saved-views',
-      version: 1,
+      version: 2,
       migrate: migrateSavedViews,
       partialize: (state) => ({ views: state.views })
     }
@@ -118,13 +120,12 @@ export function viewsMatchCurrent(
   kind: ResourceKind,
   namespace: string,
   search: string,
-  sort: TableSortState
+  sort: readonly SortSpec[]
 ): boolean {
   return (
     view.kind === kind &&
     view.namespace === namespace &&
     view.search === search &&
-    (view.sort.columnKey ?? '') === (sort.columnKey ?? '') &&
-    (view.sort.order ?? null) === (sort.order ?? null)
+    sameSortSpecs(toSortSpecs(view.sort), sort)
   )
 }

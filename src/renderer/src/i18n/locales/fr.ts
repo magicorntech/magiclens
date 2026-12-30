@@ -239,7 +239,15 @@ export const fr: TranslationOverrides = {
       customAccentHint: 'S’applique aux barres latérales, boutons, surbrillances et accents de graphiques.',
       customSwatch: 'Votre propre couleur d’accent',
       modeTitle: 'Mode',
-      modeHint: 'Clair, sombre, ou suivre le système.',
+      glassTitle: 'Liquid Glass',
+      glassOff: 'Désactivé',
+      glassOpaque: 'Opaque',
+      glassRegular: 'Liquid Glass',
+      glassClear: 'Plus transparent',
+      glassTransparency: 'Transparence',
+      glassTransparencyOpaqueHint: 'Avec Opaque, le cadre reste plein.',
+      glassBlur: 'Flou',
+      glassBlurHint: 'La désactivation du flou s’applique au prochain démarrage de MagicLens.',
       modeLight: 'Clair',
       modeDark: 'Sombre',
       modeSystem: 'Système',
@@ -273,9 +281,10 @@ export const fr: TranslationOverrides = {
       appTitle: 'Objectif magique',
       appHint: 'Client Desktop Kubernetes : détails de version et d\'exécution pour cette installation.'
     },
-    subtitle: 'Préférences pour MagicLens',
     navGroups: {
-      preferences: 'Préférences',
+      app: 'Application',
+      clusters: 'Clusters',
+      tools: 'Outils',
       system: 'Système'
     },
     sectionHints: {

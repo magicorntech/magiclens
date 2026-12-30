@@ -74,6 +74,7 @@ export function PodNetworkPanel({ clusterId, namespace, podName, isActive }: Pod
         <Empty description="No services route traffic to this pod" image={Empty.PRESENTED_IMAGE_SIMPLE} />
       ) : (
         <ResizableTable
+          sortScope={clusterId}
           tableKey="pod-network-services"
           rowKey="name"
           columns={serviceColumns}
@@ -89,6 +90,7 @@ export function PodNetworkPanel({ clusterId, namespace, podName, isActive }: Pod
         <Empty description="No container ports declared" image={Empty.PRESENTED_IMAGE_SIMPLE} />
       ) : (
         <ResizableTable
+          sortScope={clusterId}
           tableKey="pod-network-ports"
           rowKey={(row) => `${row.container}-${row.containerPort}-${row.protocol}`}
           columns={[

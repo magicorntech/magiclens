@@ -1,25 +1,30 @@
 import { useRef } from 'react'
-import { Button, Slider, Space, Typography } from 'antd'
-import { ImagePlus, X } from 'lucide-react'
+import { Button, Slider } from 'antd'
+import { ImagePlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   DEFAULT_CLUSTER_BACKGROUNDS,
   compressBackgroundToDataUrl,
   cssBackgroundImage,
-  normalizeBackgroundPanelOpacity,
-  resolveClusterBackgroundUrl
+  normalizeBackgroundPanelOpacity
 } from '../../clusterBackgrounds'
+import { SettingsRow, SettingsSection } from '../Layout/SettingsPrimitives'
 import { Icon } from '../ui/Icon'
 
-interface ClusterBackgroundPickerProps {
+interface ClusterBackgroundValue {
   backgroundId?: string
   backgroundCustomUrl?: string
   backgroundPanelOpacity?: number
-  onChange: (next: {
-    backgroundId?: string
-    backgroundCustomUrl?: string
-    backgroundPanelOpacity?: number
-  }) => void
+}
+
+interface ClusterBackgroundPickerProps extends ClusterBackgroundValue {
+  onChange: (next: ClusterBackgroundValue) => void
+}
+
+interface Tile {
+  id: string | undefined
+  name: string
+  image?: string
 }
 
 export function ClusterBackgroundPicker({
@@ -30,119 +35,104 @@ export function ClusterBackgroundPicker({
 }: ClusterBackgroundPickerProps): React.JSX.Element {
   const { t } = useTranslation()
   const fileRef = useRef<HTMLInputElement>(null)
-  const preview = resolveClusterBackgroundUrl({ backgroundId, backgroundCustomUrl })
   const opacity = normalizeBackgroundPanelOpacity(backgroundPanelOpacity)
-  const hasBg = !!preview
+  const selectedId = backgroundId || undefined
+
+  // "None" is a tile like the others, so removing a background is the same gesture as picking one.
+  const tiles: Tile[] = [
+    { id: undefined, name: t('clusterBg.none') },
+    ...DEFAULT_CLUSTER_BACKGROUNDS.map((bg) => ({ id: bg.id as string, name: bg.name as string, image: bg.src })),
+    ...(backgroundCustomUrl ? [{ id: 'custom', name: t('clusterBg.customTile'), image: backgroundCustomUrl }] : [])
+  ]
 
   async function handleFile(file: File): Promise<void> {
     const dataUrl = await compressBackgroundToDataUrl(file)
-    onChange({
-      backgroundId: 'custom',
-      backgroundCustomUrl: dataUrl,
-      backgroundPanelOpacity: opacity
-    })
+    onChange({ backgroundId: 'custom', backgroundCustomUrl: dataUrl, backgroundPanelOpacity: opacity })
   }
 
   return (
-    <div className="ml-cluster-bg-picker">
-      <Typography.Text strong>{t('clusterBg.title')}</Typography.Text>
-      <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 4, marginBottom: 10 }}>
-        {t('clusterBg.hint')}
-      </Typography.Text>
-
-      {preview ? (
-        <div
-          className="ml-cluster-bg-picker__preview"
-          style={{ backgroundImage: cssBackgroundImage(preview) }}
-        >
-          <Button
-            size="small"
-            danger
-            icon={<Icon icon={X} variant="detail" />}
-            onClick={() =>
-              onChange({
-                backgroundId: undefined,
-                backgroundCustomUrl: undefined,
-                backgroundPanelOpacity: undefined
-              })
-            }
-          >
-            {t('clusterBg.remove')}
-          </Button>
-        </div>
-      ) : null}
-
-      <div className="ml-cluster-bg-picker__grid">
-        {DEFAULT_CLUSTER_BACKGROUNDS.map((bg) => {
-          const selected = backgroundId === bg.id
-          return (
-            <button
-              key={bg.id}
-              type="button"
-              className={`ml-cluster-bg-picker__thumb${selected ? ' ml-cluster-bg-picker__thumb--selected' : ''}`}
-              style={{ backgroundImage: cssBackgroundImage(bg.src) }}
-              title={bg.name}
-              onClick={() =>
-                onChange({
-                  backgroundId: bg.id,
-                  backgroundCustomUrl: undefined,
-                  backgroundPanelOpacity: opacity
-                })
-              }
-            >
-              <span>{bg.name}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      <Space style={{ marginTop: 10 }}>
-        <Button icon={<Icon icon={ImagePlus} variant="detail" />} onClick={() => fileRef.current?.click()}>
-          {t('clusterBg.upload')}
-        </Button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/png,image/jpeg,.png,.jpg,.jpeg"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (file) void handleFile(file)
-          }}
-        />
-      </Space>
-
-      {hasBg ? (
-        <div style={{ marginTop: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 6 }}>
-            <Typography.Text strong>{t('clusterBg.panelTransparency')}</Typography.Text>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {t('clusterBg.solidPct', { opacity })}
-            </Typography.Text>
+    <SettingsSection title={t('clusterBg.title')} description={t('clusterBg.hint')}>
+      <SettingsRow
+        stacked
+        title={t('clusterBg.image')}
+        control={
+          <div className="ml-cluster-bg-tiles">
+            {tiles.map((tile) => {
+              const selected = selectedId === tile.id
+              return (
+                <button
+                  key={tile.id ?? 'none'}
+                  type="button"
+                  className={`ml-cluster-bg-tile${selected ? ' is-selected' : ''}`}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    onChange({
+                      backgroundId: tile.id,
+                      // The uploaded image stays in the draft while another tile is tried.
+                      backgroundCustomUrl,
+                      backgroundPanelOpacity: tile.id ? opacity : undefined
+                    })
+                  }
+                >
+                  <span
+                    className="ml-cluster-bg-tile__preview"
+                    style={tile.image ? { backgroundImage: cssBackgroundImage(tile.image) } : undefined}
+                    aria-hidden
+                  />
+                  <span className="ml-cluster-bg-tile__name">{tile.name}</span>
+                </button>
+              )
+            })}
           </div>
-          <Slider
-            min={15}
-            max={100}
-            value={opacity}
-            onChange={(value) =>
-              onChange({
-                backgroundId,
-                backgroundCustomUrl,
-                backgroundPanelOpacity: normalizeBackgroundPanelOpacity(value)
-              })
-            }
-            marks={{
-              15: t('clusterBg.clear'),
-              70: t('clusterBg.default'),
-              100: t('clusterBg.solid')
-            }}
-          />
-          <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 4 }}>
-            {t('clusterBg.panelHint')}
-          </Typography.Text>
-        </div>
+        }
+      />
+      <SettingsRow
+        title={t('clusterBg.ownImage')}
+        control={
+          <>
+            <Button icon={<Icon icon={ImagePlus} variant="detail" />} onClick={() => fileRef.current?.click()}>
+              {t('clusterBg.upload')}
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file) void handleFile(file)
+              }}
+            />
+          </>
+        }
+      />
+      {selectedId ? (
+        <SettingsRow
+          stacked
+          title={t('clusterBg.panelTransparency')}
+          description={t('clusterBg.panelHint')}
+          control={
+            <div className="ml-cluster-bg-opacity">
+              <Slider
+                min={15}
+                max={100}
+                value={opacity}
+                aria-label={t('clusterBg.panelTransparency')}
+                onChange={(value) =>
+                  onChange({
+                    backgroundId,
+                    backgroundCustomUrl,
+                    backgroundPanelOpacity: normalizeBackgroundPanelOpacity(value)
+                  })
+                }
+                marks={{ 15: t('clusterBg.clear'), 70: t('clusterBg.default'), 100: t('clusterBg.solid') }}
+              />
+              <span className="ml-cluster-bg-opacity__value">{t('clusterBg.solidPct', { opacity })}</span>
+            </div>
+          }
+        />
       ) : null}
-    </div>
+    </SettingsSection>
   )
 }

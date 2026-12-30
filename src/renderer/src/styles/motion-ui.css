@@ -22,12 +22,33 @@
   transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* 02 Tab indicator — one element per bar, moved between tabs by framer-motion layout. */
+/* 02 Tab indicator — drawn inside the active tab, where it fades in. Opacity only, so the
+   compositor carries it while the page behind the tab is being built. */
 .ml-tab-indicator {
   position: absolute;
   pointer-events: none;
   background: var(--ml-accent-indicator);
   z-index: 3;
+  animation: ml-tab-indicator-in 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes ml-tab-indicator-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A change made from the keyboard lands at once, and so does one in a background window, where
+   animations are paused (motion-budget.css) and a paused fade would leave no indicator at all. */
+html[data-ml-input='keyboard'] .ml-tab-indicator,
+html.ml-app-inactive .ml-tab-indicator {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-tab-indicator {
+    animation: none;
+  }
 }
 
 .ml-tab-indicator--underline {

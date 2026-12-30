@@ -3,13 +3,14 @@ import { join } from 'node:path'
 import { app, BrowserWindow, crashReporter, powerMonitor } from 'electron'
 import { applyChromiumPerformanceFlags } from './chromiumPerf'
 import { registerIpcHandlers } from './ipc/register'
+import { initShellSessions, shellSessions } from './sessions/shellSessions'
 import { applyDemoCaptureSwitches, scheduleDemoScreenshots } from './demoScreenshots'
 import { seedDemoNotes } from './notes/demoNotes'
 import { seedDemoWorkspace } from './k8s/demoMode'
 import { installSparksMediaProtocol, registerSparksMediaScheme } from './notes/mediaProtocol'
 import { startNotesReminderScheduler } from './notes/reminderScheduler'
 import { installApplicationMenu, installReloadConfirm } from './reloadConfirm'
-import { initAutoUpdater, onSystemResumeForUpdates } from './update/autoUpdateService'
+import { initAutoUpdater, onSystemResumeForUpdates, setAutoInstallGuard } from './update/autoUpdateService'
 import { installPowerResumeNotifier } from './powerResume'
 import { installAppProcessDiagnostics } from './diagnostics/installHangCrashDiagnostics'
 import { installCrashLogging } from './util/crashLog'
@@ -18,6 +19,7 @@ import { createMainWindow } from './window'
 import { syncMenuBarWidget } from './menuBarWidget'
 import { installMediaPermissions } from './mediaPermissions'
 import { installDevToolsLock, lockPackagedDevToolsSwitches } from './devtoolsLock'
+import { installNavigationGuard } from './security/navigationGuard'
 
 // As early as possible — before any other module has a chance to throw.
 installCrashLogging()
@@ -39,6 +41,8 @@ registerSparksMediaScheme()
 app.setName('MagicLens')
 
 app.whenReady().then(() => {
+  // Before the first window: every web contents created from here on is guarded.
+  installNavigationGuard()
   installDevToolsLock()
   fixShellPath()
   seedDemoWorkspace()
@@ -49,13 +53,16 @@ app.whenReady().then(() => {
     app.dock?.setIcon(join(__dirname, '../../resources/icon.png'))
   }
 
+  initShellSessions()
+  // A downloaded update waits while a terminal or shell is running: restarting would kill it.
+  setAutoInstallGuard(() => shellSessions.runningCount() > 0)
   registerIpcHandlers()
   installMediaPermissions()
   const window = createMainWindow()
   seedDemoNotes()
   scheduleDemoScreenshots(window)
   installReloadConfirm(window)
-  if (!isDemoMode()) initAutoUpdater(window)
+  if (!isDemoMode()) initAutoUpdater()
   installPowerResumeNotifier(() => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null)
   installAppProcessDiagnostics(
     () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null

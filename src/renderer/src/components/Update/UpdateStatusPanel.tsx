@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { whatsNewFor } from '@shared/whatsNew'
 import { useUpdateStore } from '../../stores/updateStore'
 import { Icon } from '../ui/Icon'
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo.svg'
 import { describeUpdate, progressSummary, releaseNoteLines, type UpdateTone } from './updateUi'
 import './updates.css'
 

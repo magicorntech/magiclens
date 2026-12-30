@@ -1,6 +1,10 @@
 import type { SettingsSection } from '../../stores/settingsUiStore'
 
-/** i18n keys whose translated text is searchable. A hit opens `section`. */
+/**
+ * Titles listed by hand: a hit opens `section`. Needed only for a title that has no help text
+ * next to it in the translations, or that lives outside its section's own translation group;
+ * the rest is found on its own (settingsSearch.ts).
+ */
 export const SETTINGS_SEARCH: Array<{ section: SettingsSection; keys: string[] }> = [
   {
     section: 'general',
@@ -30,6 +34,11 @@ export const SETTINGS_SEARCH: Array<{ section: SettingsSection; keys: string[] }
     keys: [
       'settings.sections.appearance',
       'settings.appearance.modeTitle',
+      'settings.appearance.lightThemes',
+      'settings.appearance.darkThemes',
+      'settings.appearance.glassTitle',
+      'settings.appearance.glassTransparency',
+      'settings.appearance.glassBlur',
       'settings.appearance.colorTitle',
       'settings.appearance.typographyTitle',
       'settings.appearance.font',

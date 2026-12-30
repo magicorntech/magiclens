@@ -95,7 +95,7 @@
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.12s cubic-bezier(0.23, 1, 0.32, 1), color 0.12s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-timeline__chip strong {

@@ -106,12 +106,9 @@ export const en = {
     title: 'Settings',
     searchPlaceholder: 'Search settings',
     searchEmpty: 'No matching setting',
-    subtitle: 'Preferences for MagicLens',
     panes: {
       app: 'App',
       clusters: 'Clusters',
-      theme: 'Theme',
-      type: 'Type',
       layout: 'Layout',
       sidebar: 'Sidebar',
       order: 'Order',
@@ -127,7 +124,9 @@ export const en = {
       options: 'Options'
     },
     navGroups: {
-      preferences: 'Preferences',
+      app: 'App',
+      clusters: 'Clusters',
+      tools: 'Tools',
       system: 'System'
     },
     sections: {
@@ -259,7 +258,7 @@ export const en = {
       refreshHint:
         'How often resource lists and metrics refresh automatically. Applies to every open cluster tab; pausing live refresh is still available per resource view.',
       pageSizeTitle: 'Table page size',
-      pageSizeHint: 'How many rows a table shows the first time it opens. Applies to every list.',
+      pageSizeHint: 'How many rows a table shows the first time it opens. Applies to every list except the Nodes table, which has its own under Display.',
       pageSize: 'Rows per page',
       kubeconfigPathTitle: 'Local kubeconfig path',
       kubeconfigPathHint:
@@ -427,6 +426,8 @@ export const en = {
         'Choose which sections appear on the Nodes page, drag to reorder them, and set each to full or half width.',
       nodesWidthFull: 'Full width — click for half',
       nodesWidthCycle: 'Width: {{size}}. Click for the next size.',
+      nodesTableRows: 'Nodes table rows per page',
+      nodesTableRowsHint: 'The card grows to fit one page of rows. Drag its lower edge to set another height.',
       nodesWidthHalf: 'Half width — click for full',
       sidebarTitle: 'Sidebar',
       showFavorites: 'Show Favorites section',
@@ -579,7 +580,15 @@ export const en = {
       intro:
         'Light and dark each have their own palette. White and Black are the clean bases; Classic and Worlds tint the rest of the chrome.',
       modeTitle: 'Mode',
-      modeHint: 'Light, dark, or match the system.',
+      glassTitle: 'Liquid Glass',
+      glassOff: 'Off',
+      glassOpaque: 'Opaque',
+      glassRegular: 'Liquid Glass',
+      glassClear: 'More transparent',
+      glassTransparency: 'Transparency',
+      glassTransparencyOpaqueHint: 'Opaque keeps the frame solid.',
+      glassBlur: 'Blur',
+      glassBlurHint: 'Turning blur off applies the next time MagicLens starts.',
       modeLight: 'Light',
       modeDark: 'Dark',
       modeSystem: 'System',
@@ -626,7 +635,6 @@ export const en = {
       customAccentHint: 'Accent, background, surface, and sidebar for this mode. Name the palette to keep it.',
       customSwatch: 'Your own accent color',
       typographyTitle: 'Text',
-      typographyHint: 'Typeface and readability. Color stays the same.',
       font: 'Font',
       font_default: 'Default (Inter)',
       font_system: 'System UI',
@@ -1001,6 +1009,59 @@ export const en = {
     }
   },
 
+  sessions: {
+    title: 'Shell sessions',
+    titleRunning: 'Shell sessions, {{count}} running',
+    open: 'Open',
+    viewOutput: 'View output',
+    end: 'End session',
+    restart: 'Restart session',
+    delete: 'Delete record',
+    clearEnded: 'Clear ended',
+    clearEndedConfirm: 'Delete the record and saved output of every ended session?',
+    search: 'Search sessions',
+    filterAll: 'All',
+    filterRunning: 'Running',
+    filterEnded: 'Ended',
+    scopeAll: 'All clusters',
+    scopeCluster: 'This cluster',
+    empty: 'No shell sessions yet. Terminals and pod shells you open are listed here.',
+    emptyFiltered: 'No sessions match.',
+    back: 'Back to sessions',
+    refresh: 'Refresh',
+    truncated: 'Only the last part of the output was kept.',
+    noOutput: 'The output of this session was not kept.',
+    hidePanel: 'Hide panel. Terminals keep running.',
+    startFailed: 'Could not start: {{message}}',
+    execHint: 'Stays open when you leave this tab. Ends after 30 minutes without activity.',
+    nodeHint:
+      'Runs in a privileged debug pod on this node, like kubectl debug node, so it needs permission to create one. The shell ends when you leave this tab.',
+    kind: {
+      terminal: 'Terminal',
+      podExec: 'Pod shell',
+      nodeExec: 'Node shell'
+    },
+    status: {
+      connecting: 'Connecting',
+      connected: 'Connected',
+      running: 'Running',
+      ended: 'Ended'
+    },
+    reason: {
+      closed: 'Closed',
+      windowClosed: 'Window closed',
+      disconnected: 'Cluster disconnected',
+      idle: 'Idle for 30 minutes',
+      appQuit: 'MagicLens was closed',
+      exited: 'Exited with code {{code}}',
+      ended: 'Session ended'
+    }
+  },
+  tableSort: {
+    lock: 'Lock this sort',
+    unlock: 'Unlock this sort',
+    lockHint: 'Lock this sort. The next column you pick sorts inside it. If almost every value here is different, that column sorts the table instead.'
+  },
   workspaces: {
       accent: 'Colour',
       accentHint: 'Tints this workspace and its clusters in the sidebar.',
@@ -1024,6 +1085,8 @@ export const en = {
     selectClusters: 'Select clusters for this workspace',
     reorderHint: 'Drag a cluster to change its place, or remove it from this workspace.',
     removeCluster: 'Remove from workspace',
+    connectAll: 'Connect all',
+    disconnectAll: 'Disconnect all',
     moveUp: 'Move up',
     moveDown: 'Move down',
     shortcut: 'Keyboard shortcut',
@@ -1306,7 +1369,9 @@ export const en = {
     options: '{{title}} options',
     resize: 'Resize {{title}}',
     moved: '{{title}} moved to position {{position}} of {{total}}.',
-    resized: '{{title}} is now {{size}}.'
+    resized: '{{title}} is now {{size}}.',
+    loading: 'Loading',
+    retry: 'Retry'
   },
   nodesOverview: {
     title: 'Nodes overview',
@@ -1326,6 +1391,7 @@ export const en = {
     resizeTable: 'Resize nodes table',
     growTable: 'Enlarge nodes table',
     shrinkTable: 'Shrink nodes table',
+    resizeTableHint: 'Drag to change the table height, or focus this edge and press the arrow keys.',
     health: {
       cluster: 'Cluster health',
       healthy: 'Healthy',
@@ -1409,7 +1475,50 @@ export const en = {
       },
       noRole: 'no role',
       versionsSkew: '{{count}} versions',
-      versionsUniform: 'uniform'
+      versionsUniform: 'uniform',
+      capacityHintAt: 'Live usage of allocatable capacity. The tick marks {{percent}}%.',
+      threshold: '{{percent}}% threshold',
+      cpuHistoryTitle: 'CPU busy (%)',
+      memoryHistoryTitle: 'Memory in use (%)',
+      historyAria: '{{title}}, {{range}}: {{count}} nodes, busiest now {{value}}%. The nodes are listed in the legend.',
+      historyLegend: 'Nodes in the charts',
+      historyTop: 'Top {{count}} of {{total}}',
+      historyTopHint: 'The {{count}} busiest nodes are drawn. The other {{rest}} are in Utilization by node.',
+      openNode: 'Open node {{name}}',
+      mapMetric: 'Metric',
+      sortBy: 'Sort by',
+      rankBy: 'Rank by',
+      restartsCount_one: '{{count}} restart',
+      restartsCount_other: '{{count}} restarts'
+    },
+    states: {
+      summaryError: 'Cluster summary could not be loaded.',
+      summaryIdle: 'The cluster summary loads once the cluster is connected.',
+      historyError: 'Usage history could not be loaded.',
+      historyEmpty: 'No node-exporter data in the last {{range}}. Try a longer range.',
+      cpuHistoryEmpty: 'No CPU history for these nodes in this range.',
+      memoryHistoryEmpty: 'No memory history for these nodes in this range.',
+      podsUnavailable: 'The pod list could not be loaded, so there is nothing to rank.',
+      countUnavailable: 'Could not be loaded'
+    },
+    insights: {
+      highestCpu: 'Highest CPU',
+      highestMemory: 'Highest memory',
+      newest: 'Newest node',
+      oldest: 'Oldest node',
+      notReady: 'Not ready',
+      restarts: 'Most restarts',
+      none: 'None',
+      allReady: 'All nodes ready',
+      noRestarts: 'No pod has restarted'
+    },
+    reserved: {
+      cpuReserved: 'CPU reserved',
+      memoryReserved: 'Memory reserved',
+      allocatable: '{{value}} allocatable',
+      ofCapacity: '{{percent}}% of capacity',
+      used: '{{percent}}% used',
+      allReady: 'all ready'
     }
   },
   nodePods: {
@@ -1428,6 +1537,7 @@ export const en = {
     empty: 'No pods scheduled on this node'
   },
   metricsCharts: {
+    nodeUsagePodsOnly: 'Pods on this node only. The node’s own usage needs node-exporter in Prometheus.',
     networkReceive: 'Network receive',
     networkTransmit: 'Network transmit',
     containerDisk: 'Container disk usage',
@@ -2162,7 +2272,11 @@ export const en = {
       tags: 'Tags',
       tagsHint: 'Press Enter to add tags.',
       tagsPlaceholder: 'prod, eu-west…',
-      notes: 'Notes'
+      notes: 'Notes',
+      envDev: 'Dev',
+      envStaging: 'Staging',
+      envProd: 'Prod',
+      envOther: 'Other'
     },
     proxy: {
       title: 'HTTP / HTTPS proxy',
@@ -2171,7 +2285,10 @@ export const en = {
       username: 'Username',
       password: 'Password',
       failover: 'Failover support',
-      failoverHint: 'Try alternate endpoints when the primary proxy fails.'
+      failoverHint: 'Try alternate endpoints when the primary proxy fails.',
+      httpProxy: 'HTTP proxy',
+      httpsProxy: 'HTTPS proxy',
+      noProxy: 'No-proxy'
     },
     terminal: {
       title: 'Terminal defaults',
@@ -2213,6 +2330,8 @@ export const en = {
       authNone: 'None',
       pathPrefix: 'Path prefix',
       hideUnused: 'Hide unused metrics',
+      status: 'Prometheus status',
+      bearerToken: 'Bearer token',
       testQuery: 'Test / rediscover'
     },
     lensMetrics: {
@@ -2238,7 +2357,8 @@ export const en = {
       nodeSelectorHint: 'key=value pairs or JSON object.',
       tolerations: 'Tolerations (JSON)',
       tolerationsHint: 'JSON array of tolerations. Default Exists matches all taints.',
-      cleanupTtl: 'Cleanup TTL (seconds)'
+      cleanupTtl: 'Cleanup TTL (seconds)',
+      pullSecretPlaceholder: 'Optional'
     },
     security: {
       title: 'Security',
@@ -2266,7 +2386,9 @@ export const en = {
     integrations: {
       title: 'Integrations',
       hint: 'Auto-detect Grafana, Prometheus, and Argo CD Services in the cluster. Set a URL here only to open them from outside.',
-      urlHint: 'Leave blank to open via an in-cluster Service (port-forward). Fill this in to use your own URL instead.'
+      urlHint: 'Leave blank to open via an in-cluster Service (port-forward). Fill this in to use your own URL instead.',
+      url: 'URL',
+      otherTitle: 'Other endpoints'
     },
     performance: {
       title: 'Performance',
@@ -2397,7 +2519,34 @@ export const en = {
     noSectionMatch: 'No matching sections',
     save: 'Save',
     cancel: 'Cancel',
-    close: 'Close'
+    close: 'Close',
+    navGroups: {
+      cluster: 'Cluster',
+      tools: 'Tools',
+      observability: 'Observability',
+      advanced: 'Advanced'
+    },
+    searchMore: '+{{count}} more',
+    identityTitle: 'Name and logo',
+    nameRequired: 'Enter a display name.',
+    logo: 'Logo',
+    logoHint: 'PNG, JPG or ICO. Shown on the cluster tab and in cluster lists.',
+    uploadLogo: 'Upload logo',
+    cropLogo: 'Crop logo',
+    applyLogo: 'Use logo',
+    kubeconfigSource: 'Source',
+    kubeconfigStored: 'Stored in MagicLens',
+    kubeconfigYaml: 'YAML',
+    kubeconfigYamlHint: 'Only the context this cluster uses. Edits are saved from the editor, not with Save below.',
+    discardKubeconfigTitle: 'Discard kubeconfig edits?',
+    discardKubeconfigBody: 'The YAML you changed has not been saved.',
+    unsavedChanges: 'Unsaved changes',
+    saved: 'Cluster settings saved',
+    saveFailed: 'Could not save cluster settings: {{error}}',
+    discardTitle: 'Discard changes to {{name}}?',
+    discardBody: 'The settings you changed have not been saved.',
+    discard: 'Discard changes',
+    keepEditing: 'Keep editing'
   },
   clusterBg: {
     title: 'Workspace background',
@@ -2409,7 +2558,11 @@ export const en = {
     clear: 'Clear',
     default: 'Default',
     solid: 'Solid',
-    panelHint: 'Controls how see-through resource menus, tables (Pods, Deployments, …), and headers are over the wallpaper.'
+    panelHint: 'Controls how see-through resource menus, tables (Pods, Deployments, …), and headers are over the wallpaper.',
+    image: 'Image',
+    none: 'None',
+    customTile: 'Custom',
+    ownImage: 'Your own image'
   },
   clusterView: {
     disconnectedTitle: 'Cluster disconnected',

@@ -1346,6 +1346,7 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
         {tab === 'vulnerabilities' ? (
           <div className="ml-security-table-wrap">
             <ResizableTable
+              sortScope={clusterId}
               tableKey="security-vulnerabilities"
               size="small"
               rowKey="id"
@@ -1371,6 +1372,7 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
         {tab === 'entryPoints' ? (
           <div className="ml-security-table-wrap">
             <ResizableTable
+              sortScope={clusterId}
               tableKey="security-entry-points"
               size="small"
               rowKey={(row) => `${row.namespace}/${row.name}`}
@@ -1386,6 +1388,7 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
         {tab === 'vectors' ? (
           <div className="ml-security-table-wrap">
             <ResizableTable
+              sortScope={clusterId}
               tableKey="security-vectors"
               size="small"
               rowKey="id"
@@ -1401,6 +1404,7 @@ export function SecurityPage({ clusterId }: SecurityPageProps): React.JSX.Elemen
         {tab === 'book' ? (
           <div className="ml-security-table-wrap">
             <ResizableTable
+              sortScope={clusterId}
               tableKey="security-book"
               size="small"
               rowKey="id"

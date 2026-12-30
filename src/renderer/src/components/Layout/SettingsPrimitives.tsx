@@ -40,7 +40,7 @@ export function SettingsPaneTabs({
   )
 }
 
-/** Card block with a heading for a group of related settings. */
+/** A group of related settings: a heading, and under it a card holding the rows. */
 export function SettingsSection({
   title,
   description,
@@ -75,7 +75,7 @@ interface SettingsRowProps {
   stacked?: boolean
 }
 
-/** Single preference row: label + optional hint + control. */
+/** One setting: label and optional hint, with the control to the right (or under them when `stacked`). */
 export function SettingsRow({
   title,
   description,
@@ -132,21 +132,13 @@ export function SettingsSelectRow<T extends string | number>({
   value,
   options,
   onChange,
-  width = '100%'
+  width = 200
 }: SettingsSelectRowProps<T>): React.JSX.Element {
   return (
     <SettingsRow
       title={title}
       description={description}
-      stacked
-      control={
-        <Select
-          value={value}
-          options={options}
-          onChange={onChange}
-          style={{ width, maxWidth: 360 }}
-        />
-      }
+      control={<Select value={value} options={options} onChange={onChange} style={{ width, maxWidth: '100%' }} />}
     />
   )
 }

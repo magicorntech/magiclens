@@ -321,6 +321,7 @@ export function ArgoApplicationDrawer({
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No managed resources" />
             ) : (
               <ResizableTable
+                sortScope={clusterId}
                 tableKey="argo-managed-resources"
                 rowKey="id"
                 columns={resourceColumns}
@@ -351,6 +352,7 @@ export function ArgoApplicationDrawer({
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No deployment history" />
             ) : (
               <ResizableTable
+                sortScope={clusterId}
                 tableKey="argo-history"
                 rowKey="id"
                 columns={historyColumns}

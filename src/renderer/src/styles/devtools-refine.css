@@ -36,18 +36,6 @@
   justify-content: center !important;
 }
 
-.ml-sidebar-logo,
-.ml-sidebar:not(.ml-sidebar--collapsed) .ml-sidebar-logo {
-  width: 22px !important;
-  height: 22px !important;
-  border-radius: 0 !important;
-}
-
-.ml-sidebar-brand-text {
-  font-size: 13.5px !important;
-  font-weight: 550 !important;
-}
-
 .ml-sidebar-actions {
   gap: 2px !important;
   padding: 4px 10px 12px !important;
@@ -122,11 +110,6 @@
   color: var(--ml-sidebar-muted) !important;
 }
 
-.ml-sidebar-section-chrome__glyph {
-  display: none !important;
-}
-
-.favorite-cluster-row,
 .ml-nav-item {
   min-height: 32px !important;
   border-radius: 6px !important;
@@ -148,8 +131,7 @@
   box-shadow: none !important;
 }
 
-.ml-nav-item:not(.is-active):has(.ml-nav-item__open:hover),
-.favorite-cluster-row:not(.active):hover {
+.ml-nav-item:not(.is-active):has(.ml-nav-item__open:hover) {
   background: color-mix(in srgb, var(--ml-sidebar-text) 6%, transparent) !important;
 }
 
@@ -173,14 +155,6 @@
   flex: 0 0 auto !important;
   min-height: 0 !important;
   overflow: visible !important;
-}
-
-.ml-sidebar-section--workspaces .ml-sidebar-section-chrome__action-slot {
-  display: inline-flex !important;
-}
-
-.ml-sidebar-section--workspaces .ml-sidebar-section-chrome__glyph {
-  display: none !important;
 }
 
 .ml-sidebar-section--workspaces .ml-sidebar-search {
@@ -438,8 +412,7 @@
 
 .ml-action-btn.ml-icon-btn,
 .ml-chrome-actions .ml-icon-btn,
-.ml-chrome-actions--strip .ml-icon-btn,
-.app-top-bar-actions .ml-icon-btn {
+.ml-chrome-actions--strip .ml-icon-btn {
   width: var(--ml-action-size) !important;
   height: var(--ml-action-size) !important;
   min-width: var(--ml-action-size) !important;
@@ -517,17 +490,6 @@
   max-width: 268px;
 }
 
-.app-top-bar-actions .ml-expandable-search-host,
-.app-top-bar-actions .app-top-bar-search,
-.app-top-bar-actions .app-top-bar-search.is-expanded {
-  width: 300px;
-  min-width: 300px;
-  max-width: 300px;
-  height: var(--ml-action-size) !important;
-  min-height: var(--ml-action-size) !important;
-  box-sizing: border-box;
-}
-
 /* Keep Popover/Tooltip wrappers in the fixed chrome row from collapsing */
 .ml-chrome-actions__hit,
 .ml-chrome-actions__fixed > span,
@@ -537,32 +499,6 @@
   justify-content: center;
   flex: none;
   line-height: 0;
-}
-
-.ml-chrome-actions--strip .ml-theme-toggle-compact.ant-segmented {
-  height: var(--ml-action-size) !important;
-  padding: 2px !important;
-  border-radius: 0 !important;
-}
-
-/* —— Top bar (when shown) —— */
-.app-top-bar {
-  height: 40px !important;
-  max-height: 40px !important;
-  padding: 0 12px !important;
-}
-
-.app-top-bar-actions {
-  gap: var(--ml-action-group-gap) !important;
-  padding: 0 !important;
-  background: transparent !important;
-  border: none !important;
-  min-height: var(--ml-action-size) !important;
-}
-
-.app-top-bar-actions .ml-icon-btn {
-  width: var(--ml-action-size) !important;
-  height: var(--ml-action-size) !important;
 }
 
 /* —— Resource toolbar: single row —— */
@@ -698,10 +634,6 @@
   padding-right: 0 !important;
 }
 
-.ml-resource-tab-extra .ml-action-group--start {
-  justify-content: flex-start;
-}
-
 .ml-resource-tab-extra .ml-action-group--end {
   margin-left: auto;
   justify-content: flex-end;
@@ -724,51 +656,6 @@
   width: auto !important;
   min-height: 0 !important;
   padding-right: 0 !important;
-}
-
-/* —— Metrics: secondary, flat —— */
-.ml-metric-stat-chip,
-.ml-nodes-dashboard-resource,
-.ml-nodes-insight {
-  padding: 8px 10px !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: var(--ml-bg-container) !important;
-  gap: 4px !important;
-}
-
-.ml-metric-stat-chip {
-  min-width: 100px !important;
-  max-width: 160px !important;
-  flex: 1 1 120px !important;
-}
-
-.ml-metric-stat-chip-value {
-  font-size: 16px !important;
-  font-weight: 600 !important;
-}
-
-.ml-metric-stat-chip-label {
-  font-size: 10px !important;
-  opacity: 0.8;
-}
-
-
-.ml-nodes-page {
-  gap: 8px !important;
-  padding: 8px 0 8px !important;
-}
-
-.ml-nodes-page__hero {
-  gap: 8px !important;
-}
-
-.ml-nodes-page__hotspots {
-  border-radius: 0 !important;
-}
-
-.ml-nodes-resource-grid {
-  gap: 8px !important;
 }
 
 /* —— Table: primary focus —— */
@@ -894,53 +781,6 @@
   padding-left: var(--ml-left-sidebar-width, 236px) !important;
 }
 
-
-/* —— Theme toggle: same footprint as other chrome icons —— */
-.ml-chrome-actions--strip .ml-theme-toggle-compact.ant-segmented,
-.ml-chrome-actions .ml-theme-toggle-compact.ant-segmented,
-.app-top-bar-actions .ml-theme-toggle-compact.ant-segmented {
-  height: 28px !important;
-  padding: 2px !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-}
-
-.ml-chrome-actions--strip .ml-theme-toggle-compact .ant-segmented-item,
-.ml-chrome-actions .ml-theme-toggle-compact .ant-segmented-item,
-.app-top-bar-actions .ml-theme-toggle-compact .ant-segmented-item {
-  min-width: 28px !important;
-  height: 24px !important;
-  border-radius: 0 !important;
-}
-
-.ml-chrome-actions--strip .ml-theme-toggle-compact .ant-segmented-item-label,
-.ml-chrome-actions .ml-theme-toggle-compact .ant-segmented-item-label,
-.app-top-bar-actions .ml-theme-toggle-compact .ant-segmented-item-label {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 24px !important;
-  height: 24px !important;
-  line-height: 1 !important;
-  padding: 0 5px !important;
-}
-
-.ml-chrome-actions--strip .ml-theme-toggle-compact .ant-segmented-item-icon,
-.ml-chrome-actions .ml-theme-toggle-compact .ant-segmented-item-icon,
-.app-top-bar-actions .ml-theme-toggle-compact .ant-segmented-item-icon {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  line-height: 0 !important;
-}
-
-.ml-chrome-actions--strip .ml-theme-toggle-compact .ant-segmented-item-icon > svg,
-.ml-chrome-actions .ml-theme-toggle-compact .ant-segmented-item-icon > svg,
-.app-top-bar-actions .ml-theme-toggle-compact .ant-segmented-item-icon > svg {
-  width: 16px !important;
-  height: 16px !important;
-}
-
 /* Same icon-only Segmented, full-width in Settings → Appearance — antd doesn't center a
    lone icon within the label box on its own, so it sits off-center/lopsided without this. */
 .ml-theme-toggle .ant-segmented-item-label {
@@ -964,8 +804,7 @@
 }
 
 .ml-chrome-actions--strip .ml-icon-btn svg,
-.ml-chrome-actions .ml-icon-btn svg,
-.app-top-bar-actions .ml-icon-btn svg {
+.ml-chrome-actions .ml-icon-btn svg {
   width: 16px !important;
   height: 16px !important;
 }
@@ -989,34 +828,9 @@
   justify-content: center !important;
 }
 
-.ml-sidebar-brand__mark {
-  gap: 9px !important;
-  justify-content: flex-start !important;
-}
-
 .ml-sidebar--collapsed .ml-sidebar-brand {
   justify-content: center !important;
   padding: 0 !important;
-}
-
-.ml-sidebar-logo,
-.ml-sidebar:not(.ml-sidebar--collapsed) .ml-sidebar-logo {
-  width: 22px !important;
-  height: 22px !important;
-  border-radius: 0 !important;
-  opacity: 0.92;
-}
-
-.ml-sidebar-brand-text {
-  font-size: 13px !important;
-  font-weight: 550 !important;
-  letter-spacing: -0.02em !important;
-  opacity: 0.92;
-}
-
-.ml-sidebar--collapsed .ml-sidebar-logo {
-  width: 22px !important;
-  height: 22px !important;
 }
 
 .ml-sidebar-actions {
@@ -1097,14 +911,14 @@
 }
 
 /* —— Resource kind menu (cluster resources) ——
-   Same row system as the left sidebar's workspace list: 30px rows, 8px corners, Inter 13px,
-   hover = a 6% ink wash. Sections (Workloads, Config…) are 500 weight in full ink; their items
-   are secondary ink until hovered. Selection = primary tint + primary text, with a 2px accent on
-   the tree rail for items and on the left edge for sections that contain the open page. */
+   Same row system as the left sidebar's workspace list: 28px rows, 6px corners, Inter 13px,
+   16px icons in one column, hover = a 6% ink wash. Every row rests in secondary ink at 400;
+   sections (Workloads, Config…) are 500. Selection = the selection surface, full ink and 500,
+   and nothing else: no accent bar and no tree rail, the indent shows what belongs to a section. */
 .ml-resource-nav {
-  --ml-nav-row-h: 30px;
+  --ml-nav-row-h: 28px;
   --ml-nav-child-h: 28px;
-  --ml-nav-radius: 8px;
+  --ml-nav-radius: 6px;
   --ml-nav-hover: var(--ml-hover-bg);
   --ml-nav-selected: var(--ml-selected-bg);
   padding: 8px 0 0 !important;
@@ -1224,12 +1038,11 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
   position: relative;
   min-height: var(--ml-nav-row-h) !important;
   padding: 0 8px !important;
-  gap: 10px !important;
+  gap: 8px !important;
   border-radius: var(--ml-nav-radius) !important;
   font-size: 13px !important;
   font-weight: 500 !important;
-  letter-spacing: -0.005em;
-  color: var(--ml-text) !important;
+  color: var(--ml-text-secondary) !important;
   transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -1241,49 +1054,35 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
 .ml-resource-nav-group-head:hover,
 .ml-resource-nav-item--parent:hover:not(.is-active) {
   background: var(--ml-nav-hover) !important;
+  color: var(--ml-text) !important;
 }
 
-/* A section holding the open page: bold title + accent on its left edge, no fill (the item
-   inside carries the fill, so the selection isn't drawn twice). */
+/* A section holding the open page: its title in full ink, no fill (the item inside carries the
+   fill, so the selection isn't drawn twice). */
 .ml-resource-nav-group-head.is-active {
   background: transparent !important;
-  font-weight: 600 !important;
+  color: var(--ml-text) !important;
 }
 
 .ml-resource-nav-group-head.is-active:hover {
   background: var(--ml-nav-hover) !important;
 }
 
-.ml-resource-nav-group-head.is-active::before {
-  left: -8px !important;
-  top: 8px !important;
-  bottom: 8px !important;
-  width: 3px !important;
-  border-radius: 0 3px 3px 0 !important;
-}
-
-.ml-resource-nav-item--parent.is-active {
-  background: var(--ml-nav-selected) !important;
-  color: var(--ml-selected-fg) !important;
-  font-weight: 600 !important;
-}
-
-/* Items under a section: indented on a tree rail. */
+/* Items under a section: indented so their icons line up under the section's title. */
 .ml-resource-nav-group-children-inner {
   gap: 1px !important;
-  margin-left: 16px !important;
-  padding: 2px 0 4px 8px !important;
-  border-left: 1px solid var(--ml-border);
+  margin-left: 0 !important;
+  padding: 1px 0 4px 24px !important;
 }
 
 .ml-resource-nav-item {
   position: relative;
   min-height: var(--ml-nav-child-h) !important;
   padding: 0 8px !important;
-  gap: 9px !important;
-  border-radius: 6px !important;
+  gap: 8px !important;
+  border-radius: var(--ml-nav-radius) !important;
   font-size: 13px !important;
-  font-weight: 450 !important;
+  font-weight: 400 !important;
   color: var(--ml-text-secondary) !important;
   transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -1293,25 +1092,15 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
   color: var(--ml-text) !important;
 }
 
-.ml-resource-nav-item.is-active.ml-resource-nav-item--child {
+/* The open page, whether it sits at the top level or under a section. */
+.ml-resource-nav-item.is-active.ml-resource-nav-item--child,
+.ml-resource-nav-item--parent.is-active {
   background: var(--ml-nav-selected) !important;
   color: var(--ml-selected-fg) !important;
-  font-weight: 550 !important;
+  font-weight: 500 !important;
 }
 
-/* The selected item lights its stretch of the tree rail. */
-.ml-resource-nav-item.is-active.ml-resource-nav-item--child::before {
-  content: '';
-  position: absolute;
-  left: -9px;
-  top: 6px;
-  bottom: 6px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--ml-accent-indicator);
-}
-
-/* Icons: secondary ink at rest, full ink on hover, primary when selected. */
+/* Icons take the ink of the name beside them: secondary at rest, full on hover and when selected. */
 .ml-resource-nav-item-icon {
   width: 16px !important;
   min-width: 16px !important;
@@ -1322,13 +1111,8 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
 }
 
 .ml-resource-nav-item-icon svg {
-  width: 15px !important;
-  height: 15px !important;
-}
-
-.ml-resource-nav-item--child .ml-resource-nav-item-icon svg {
-  width: 14px !important;
-  height: 14px !important;
+  width: 16px !important;
+  height: 16px !important;
 }
 
 .ml-resource-nav-item-icon--brand,
@@ -1359,7 +1143,7 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
 .ml-resource-nav-item.is-active .ml-resource-nav-item-icon,
 .ml-resource-nav-item--parent.is-active .ml-resource-nav-item-icon,
 .ml-resource-nav-group-head.is-active .ml-resource-nav-item-icon {
-  color: var(--ml-text-link) !important;
+  color: var(--ml-text) !important;
 }
 
 .ml-resource-nav-item:hover .ml-resource-nav-item-icon--brand,
@@ -1392,8 +1176,8 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
 }
 
 .ml-resource-nav-chevron {
-  width: 14px !important;
-  height: 14px !important;
+  width: 12px !important;
+  height: 12px !important;
   color: var(--ml-text-tertiary);
   opacity: 1;
   transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -1416,7 +1200,6 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
   padding: 6px !important;
   min-height: 32px !important;
 }
-
 
 /* ============================================================
    Sidebar: workspace list — matches the resource nav's section/item pattern
@@ -1459,16 +1242,6 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
 
 .ml-ws-group__toggle:hover {
   background: color-mix(in srgb, var(--ml-sidebar-text) 5%, transparent) !important;
-}
-
-.ml-ws-group__chevron {
-  opacity: 0.35;
-  width: 14px !important;
-  height: 14px !important;
-}
-
-.ml-ws-group.is-expanded .ml-ws-group__chevron {
-  opacity: 0.55;
 }
 
 .ml-ws-group__name {
@@ -1583,25 +1356,6 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
   justify-content: center !important;
 }
 
-.ml-sidebar-brand__mark {
-  gap: 8px !important;
-  justify-content: flex-start !important;
-}
-
-.ml-sidebar-logo,
-.ml-sidebar:not(.ml-sidebar--collapsed) .ml-sidebar-logo {
-  width: 20px !important;
-  height: 20px !important;
-  opacity: 0.95 !important;
-}
-
-.ml-sidebar-brand-text {
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  letter-spacing: -0.02em !important;
-  opacity: 0.88 !important;
-}
-
 /* —— Hub (Clusters / Sparks) —— */
 .ml-sidebar-actions {
   padding: 2px var(--ml-sb-pad-x) 2px !important;
@@ -1712,30 +1466,7 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
   gap: 4px !important;
 }
 
-.ml-sidebar-section-chrome__glyph {
-  display: none !important;
-}
-
-.ml-sidebar-section-chrome--rich .ml-sidebar-section-chrome__label,
-.ml-sidebar-section-chrome__label {
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.04em !important;
-  text-transform: uppercase !important;
-  color: var(--ml-sidebar-muted) !important;
-  opacity: 0.85 !important;
-}
-
-.ml-sidebar-section-chrome__count {
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  color: var(--ml-sidebar-muted) !important;
-  background: transparent !important;
-  border: none !important;
-  padding: 0 2px !important;
-  opacity: 0.55 !important;
-}
-
+/* Section headings (name, rule, count, fold arrow): sidebar-workspaces.css. */
 .ml-sidebar-section-chrome__action {
   width: 24px !important;
   height: 24px !important;
@@ -1753,12 +1484,6 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
   padding: 2px 4px !important;
   border-radius: var(--ml-sb-radius) !important;
   gap: 6px !important;
-}
-
-.ml-sidebar-section-chrome--rich .ml-sidebar-section-chrome__toggle > svg {
-  opacity: 0.45 !important;
-  width: 14px !important;
-  height: 14px !important;
 }
 
 /* —— Search —— */
@@ -1791,7 +1516,6 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
 }
 
 /* —— Favorites / generic nav rows —— */
-.ml-sidebar .favorite-cluster-row,
 .ml-sidebar .ml-nav-item {
   min-height: var(--ml-sb-row) !important;
   padding: 0 !important;
@@ -1819,13 +1543,11 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
 }
 
 .ml-sidebar .ml-nav-item:not(.is-active):hover,
-.ml-sidebar .favorite-cluster-row:not(.active):hover,
 .ml-sidebar .ml-nav-item:not(.is-active):has(.ml-nav-item__open:hover) {
   background: var(--ml-sb-hover) !important;
 }
 
-.ml-sidebar .ml-nav-item.is-active,
-.ml-sidebar .favorite-cluster-row.active {
+.ml-sidebar .ml-nav-item.is-active {
   background: var(--ml-sb-active) !important;
   box-shadow: none !important;
   border: none !important;
@@ -1925,35 +1647,6 @@ html.ml-app-inactive .ml-resource-nav-group-children.is-revealing > .ml-resource
 
 .ml-ws-group__toggle:hover {
   background: color-mix(in srgb, var(--ml-sidebar-text) 7%, transparent) !important;
-}
-
-.ml-ws-group__chevron {
-  width: 12px !important;
-  height: 12px !important;
-  opacity: 0.45 !important;
-  flex-shrink: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.ml-ws-group.is-expanded .ml-ws-group__chevron {
-  opacity: 0.65 !important;
-}
-
-.ml-ws-group__avatar {
-  width: 18px !important;
-  height: 18px !important;
-  flex-shrink: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.ml-ws-group__avatar .ml-cluster-avatar,
-.ml-ws-group__avatar > * {
-  width: 18px !important;
-  height: 18px !important;
 }
 
 .ml-ws-group__meta {

@@ -198,8 +198,79 @@ export function dedupeClusters(): {
   return { kept: keptEntries.length, removedIds, groupsMerged }
 }
 
-export function updateCluster(entry: PersistedClusterEntry): void {
-  saveCluster(entry)
+/** An update names the entry and carries only the keys to change. */
+export type ClusterEntryUpdate = Partial<PersistedClusterEntry> & Pick<PersistedClusterEntry, 'id'>
+
+type EntryField = Exclude<keyof PersistedClusterEntry, 'id' | 'source'>
+
+/**
+ * How an update treats each field. `required` cannot be emptied, `nullable` is required but takes
+ * null as a value, `optional` is removed by undefined or null. Typed by the entry's keys, so a
+ * field added to PersistedClusterEntry does not compile until it is listed here.
+ */
+const FIELD_RULES: Record<EntryField, 'required' | 'nullable' | 'optional'> = {
+  customName: 'required',
+  contextName: 'required',
+  isFavorite: 'required',
+  selectedNamespace: 'required',
+  selectedResourceKind: 'nullable',
+  endpoint: 'optional',
+  authFingerprint: 'optional',
+  logoUrl: 'optional',
+  backgroundId: 'optional',
+  backgroundCustomUrl: 'optional',
+  backgroundPanelOpacity: 'optional',
+  prometheusUrl: 'optional',
+  lastOpenedAt: 'optional',
+  origin: 'optional',
+  remoteId: 'optional',
+  orgKubeconfigId: 'optional',
+  environment: 'optional',
+  localKubeconfigPath: 'optional',
+  settings: 'optional'
+}
+
+/**
+ * Callers know only the fields they change (the cluster view its namespace, the star its flag),
+ * so an update is merged by key presence: a key that is absent keeps what is stored.
+ */
+function mergeFields(existing: StoredEntry, update: ClusterEntryUpdate): StoredEntry {
+  const merged: Record<string, unknown> = { ...existing }
+  for (const field of Object.keys(FIELD_RULES) as EntryField[]) {
+    if (!(field in update)) continue
+    const value = update[field]
+    const rule = FIELD_RULES[field]
+    if (value === undefined || (value === null && rule !== 'nullable')) {
+      if (rule === 'optional') delete merged[field]
+      continue
+    }
+    merged[field] = value
+  }
+  return merged as unknown as StoredEntry
+}
+
+/** Returns false when no entry has this id: an update never creates one. */
+export function updateCluster(update: ClusterEntryUpdate): boolean {
+  const entries = scopeEntries()
+  const index = entries.findIndex((c) => c.id === update.id)
+  if (index === -1) return false
+  const raw = entries[index]!
+  let base: StoredEntry
+  if (isLegacyEntry(raw)) {
+    // A legacy entry is rewritten in the current shape, which needs a kubeconfig to encrypt.
+    const source = update.source ?? raw.source
+    if (!source) return false
+    base = toStored({ ...toPersisted(raw), source })
+  } else {
+    base = raw
+  }
+  const merged = mergeFields(base, update)
+  // The stored ciphertext is rewritten only when a source comes in.
+  if (update.source) merged.encryptedSource = encryptSource(update.source)
+  const next = [...entries]
+  next[index] = merged
+  writeScopeEntries(next)
+  return true
 }
 
 export function removeCluster(id: string): void {

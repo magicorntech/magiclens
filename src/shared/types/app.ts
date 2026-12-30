@@ -147,6 +147,7 @@ import { defaultMenuBarWidgetPrefs } from './menuBarWidget'
 import type { KeyboardShortcuts } from './keyboardShortcuts'
 import { defaultKeyboardShortcuts } from './keyboardShortcuts'
 import type { AppLocale } from './locale'
+import { defaultWindowGlassPrefs, type WindowGlassPrefs } from './windowGlass'
 import { defaultAppLocale } from './locale'
 
 export type { KeyboardShortcuts, ShortcutActionId, ShortcutBinding } from './keyboardShortcuts'
@@ -236,6 +237,8 @@ export interface DisplaySettings {
    * Empty string = default `~/.kube`.
    */
   kubeconfigScanPath: string
+  /** Liquid Glass frame and how much of the desktop the window lets through (macOS). */
+  windowGlass: WindowGlassPrefs
 }
 
 export function normalizeNavIconBrightness(value: unknown): number {
@@ -268,5 +271,6 @@ export const defaultDisplaySettings: DisplaySettings = {
   resourceNavOrder: [...DEFAULT_RESOURCE_NAV_ORDER],
   keyboardShortcuts: defaultKeyboardShortcuts,
   locale: defaultAppLocale,
-  kubeconfigScanPath: ''
+  kubeconfigScanPath: '',
+  windowGlass: defaultWindowGlassPrefs
 }

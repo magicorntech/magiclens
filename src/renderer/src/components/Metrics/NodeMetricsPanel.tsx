@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Card, Col, Empty, Progress, Row, Typography } from 'antd'
 import dayjs from 'dayjs'
+import { useTranslation } from 'react-i18next'
 import { DEFAULT_METRICS_TIME_RANGE, HISTORICAL_METRICS_WARNING, type MetricsTimeRange } from '@shared/metricsTimeRange'
 import { useNodeMetrics } from '../../queries/useNodeMetrics'
 import { useNodeMetricsRange } from '../../queries/useMetricsRange'
@@ -19,6 +20,7 @@ interface NodeMetricsPanelProps {
 }
 
 export function NodeMetricsPanel({ clusterId, nodeName, isActive }: NodeMetricsPanelProps): React.JSX.Element {
+  const { t } = useTranslation()
   const [timeRange, setTimeRange] = useState<MetricsTimeRange>(DEFAULT_METRICS_TIME_RANGE)
   const { data, isLoading, dataUpdatedAt } = useNodeMetrics(clusterId, isActive)
   const { data: rangeData, isLoading: rangeLoading } = useNodeMetricsRange(clusterId, nodeName, timeRange, isActive)
@@ -56,6 +58,9 @@ export function NodeMetricsPanel({ clusterId, nodeName, isActive }: NodeMetricsP
   const useHistorical = rangeData?.historicalAvailable === true
   const cpuChart = useHistorical ? historicalCpu : { points: sessionCpuPoints, seriesNames: ['Usage'] as string[] }
   const memoryChart = useHistorical ? historicalMemory : { points: sessionMemoryPoints, seriesNames: ['Usage'] as string[] }
+  // Charts drawn from the node's pods alone read lower than the usage above them: say so.
+  const scope = useHistorical ? rangeData?.nodeUsageScope : undefined
+  const podsOnly = scope?.cpu === 'pods' || scope?.memory === 'pods'
 
   if (isLoading || !data || rangeLoading) return <LoadingState />
 
@@ -148,6 +153,11 @@ export function NodeMetricsPanel({ clusterId, nodeName, isActive }: NodeMetricsP
           seriesNames={memoryChart.seriesNames}
           formatValue={formatBytes}
         />
+        {podsOnly ? (
+          <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+            {t('metricsCharts.nodeUsagePodsOnly')}
+          </Typography.Text>
+        ) : null}
         {!useHistorical && firstSampleAt ? (
           <Typography.Text type="secondary" style={{ fontSize: 11 }}>
             Recording since {dayjs(firstSampleAt).format('HH:mm:ss')} — charts show samples collected while MagicLens is

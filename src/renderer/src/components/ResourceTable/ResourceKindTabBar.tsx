@@ -293,7 +293,7 @@ function TabBarItem({
           onToggleFavorite={onToggleFavorite}
           onClose={onClose}
         />
-        {active ? <TabIndicator layoutId="ml-resource-tab" variant="topline" /> : null}
+        {active ? <TabIndicator variant="topline" /> : null}
       </Reorder.Item>
     </Dropdown>
   )
@@ -640,7 +640,7 @@ function VirtualTabItem({
           </span>
         </span>
       </span>
-      {active ? <TabIndicator layoutId="ml-resource-tab" variant="topline" /> : null}
+      {active ? <TabIndicator variant="topline" /> : null}
     </Reorder.Item>
   )
   if (!menu) return item

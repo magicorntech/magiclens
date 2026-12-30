@@ -1,5 +1,6 @@
-import { Spin, Typography, theme } from 'antd'
-import logo from '../../assets/logo.png'
+import { Spin, theme } from 'antd'
+import logo from '../../assets/logo.svg'
+import { BrandName } from '../ui/BrandName'
 
 export function LoadingScreen(): React.JSX.Element {
   const { token } = theme.useToken()
@@ -18,7 +19,7 @@ export function LoadingScreen(): React.JSX.Element {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <img src={logo} alt="MagicLens" style={{ width: 36, height: 36, borderRadius: 0 }} />
-        <Typography.Text style={{ fontSize: 22, fontWeight: 600 }}>MagicLens</Typography.Text>
+        <BrandName style={{ fontSize: 22, color: token.colorText }} />
       </div>
       <Spin size="large" />
     </div>

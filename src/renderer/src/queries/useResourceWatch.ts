@@ -38,7 +38,21 @@ interface SharedWatch {
   listeners: Set<StatusListener>
   /** Every list cache this watch patches, with how many screens hold it. */
   queryKeys: Map<string, { queryKey: QueryKey; holders: number }>
+  /** What the watch has reported, by id: the whole list once `synced`. */
+  known: Map<string, WatchableItem>
+  /** The watch's first list has arrived in full. */
+  synced: boolean
   teardown: () => void
+}
+
+/**
+ * Makes a list cache exactly what the watch knows. A watch only reports what changes while it
+ * runs: a list cached earlier (a hidden panel, another cluster tab, a screen that only read the
+ * list) keeps the objects deleted in between until something lists again, which on a live watch
+ * is never. Once the watch has its own full list, that list replaces the cached one.
+ */
+function adoptKnown(queryClient: QueryClient, queryKey: QueryKey, shared: SharedWatch): void {
+  queryClient.setQueryData(queryKey, { items: [...shared.known.values()] })
 }
 
 /**
@@ -71,7 +85,14 @@ function startSharedWatch(
 ): SharedWatch {
   let stopped = false
   const sessionId = nextSessionId()
-  const shared: SharedWatch = { status: 'connecting', listeners: new Set(), queryKeys: new Map(), teardown: () => {} }
+  const shared: SharedWatch = {
+    status: 'connecting',
+    listeners: new Set(),
+    queryKeys: new Map(),
+    known: new Map(),
+    synced: false,
+    teardown: () => {}
+  }
   const setStatus = (status: ResourceWatchStatus): void => {
     shared.status = status
     for (const listener of shared.listeners) listener(status)
@@ -83,17 +104,33 @@ function startSharedWatch(
   let pending: ResourceWatchEventPayload['changes'] = []
   let rafId = 0
   let needsNamespaceRefresh = false
+  let syncArrived = false
+  /** Lists being fetched when the watch synced: that fetch was read before the watch's list. */
+  const olderFetches = new Set<string>()
 
   const flushPending = (): void => {
     rafId = 0
-    if (stopped || pending.length === 0) return
+    if (stopped || (pending.length === 0 && !syncArrived)) return
     const changes = pending
     pending = []
+    const sync = syncArrived
+    syncArrived = false
     const refreshNs = needsNamespaceRefresh
     needsNamespaceRefresh = false
+    for (const change of changes) {
+      if (change.op === 'upsert') shared.known.set(change.item.id, change.item)
+      else shared.known.delete(change.id)
+    }
+    if (sync) {
+      shared.synced = true
+      for (const [cacheKey, { queryKey }] of shared.queryKeys) {
+        if (queryClient.isFetching({ queryKey, exact: true }) > 0) olderFetches.add(cacheKey)
+      }
+    }
     startTransition(() => {
       for (const { queryKey } of shared.queryKeys.values()) {
-        queryClient.setQueryData(queryKey, (prev: unknown) => applyChanges(prev, changes))
+        if (sync) adoptKnown(queryClient, queryKey, shared)
+        else queryClient.setQueryData(queryKey, (prev: unknown) => applyChanges(prev, changes))
       }
     })
     if (refreshNs) void refreshNamespaces(queryClient, clusterId)
@@ -102,10 +139,27 @@ function startSharedWatch(
   const unsubEvent = window.api.resource.watch.onEvent((payload) => {
     if (payload.sessionId !== sessionId || stopped) return
     pending.push(...payload.changes)
+    if (payload.synced) syncArrived = true
     if (target.type === 'builtin' && target.kind === 'Namespaces' && payload.changes.length > 0) {
       needsNamespaceRefresh = true
     }
     if (!rafId) rafId = requestAnimationFrame(flushPending)
+  })
+
+  // A fetch that was under way when the watch synced lands after it and would put back what the
+  // watch had just removed (and drop what it had added); the watch's list is the newer of the two.
+  const unsubCache = queryClient.getQueryCache().subscribe((event) => {
+    if (olderFetches.size === 0 || event.type !== 'updated') return
+    const { action } = event
+    if (action.type !== 'error' && (action.type !== 'success' || action.manual)) return
+    const cacheKey = JSON.stringify(event.query.queryKey)
+    if (!olderFetches.delete(cacheKey) || action.type === 'error') return
+    const data: unknown = event.query.state.data
+    if (!data || typeof data !== 'object' || 'error' in data) return
+    queueMicrotask(() => {
+      const held = shared.queryKeys.get(cacheKey)
+      if (!stopped && held) adoptKnown(queryClient, held.queryKey, shared)
+    })
   })
 
   const unsubStatus = window.api.resource.watch.onStatus((payload) => {
@@ -129,6 +183,7 @@ function startSharedWatch(
     pending = []
     unsubEvent()
     unsubStatus()
+    unsubCache()
     void window.api.resource.watch.stop({ sessionId })
   }
   return shared
@@ -153,7 +208,11 @@ export function acquireResourceWatch(
   const cacheKey = JSON.stringify(queryKey)
   const held = entry.queryKeys.get(cacheKey)
   if (held) held.holders += 1
-  else entry.queryKeys.set(cacheKey, { queryKey, holders: 1 })
+  else {
+    entry.queryKeys.set(cacheKey, { queryKey, holders: 1 })
+    // A list joining a watch that already runs was cached while nothing kept it current.
+    if (entry.synced) adoptKnown(queryClient, queryKey, entry)
+  }
   entry.listeners.add(onStatus)
   onStatus(entry.status)
 

@@ -22,6 +22,11 @@ import type {
   PersistedUiState
 } from '@shared/types/cluster'
 import type { ResourceListRequest, ResourceListResponse } from '@shared/types/resource'
+import type {
+  ShellSessionListResponse,
+  ShellSessionLogResponse,
+  ShellSessionRequest
+} from '@shared/types/shellSession'
 import type { TlsCertListRequest, TlsCertListResponse } from '@shared/types/tlsCerts'
 import type { AlertsNotifyRequest, AlertsNotifyResponse, OsNotificationTarget } from '@shared/localAlerts'
 import type { ResourceEventsRequest, ResourceEventsResponse, ClusterEventsRequest } from '@shared/types/resourceEvents'
@@ -87,6 +92,7 @@ import type {
   PodExecResizeRequest,
   PodExecSessionRequest,
   PodExecStartRequest,
+  PodExecStartResponse,
   PodLogsDataPayload,
   PodLogsDownloadMergedRequest,
   PodLogsDownloadMergedResponse,
@@ -584,7 +590,7 @@ const api = {
       }
     },
     exec: {
-      start: (req: PodExecStartRequest): Promise<{ ok: true }> => ipcRenderer.invoke(IPC.POD_EXEC_START, req),
+      start: (req: PodExecStartRequest): Promise<PodExecStartResponse> => ipcRenderer.invoke(IPC.POD_EXEC_START, req),
       input: (req: PodExecInputRequest): Promise<{ ok: true }> => ipcRenderer.invoke(IPC.POD_EXEC_INPUT, req),
       resize: (req: PodExecResizeRequest): Promise<{ ok: true }> => ipcRenderer.invoke(IPC.POD_EXEC_RESIZE, req),
       stop: (req: PodExecSessionRequest): Promise<{ ok: true }> => ipcRenderer.invoke(IPC.POD_EXEC_STOP, req),
@@ -649,6 +655,18 @@ const api = {
       const listener = (_e: Electron.IpcRendererEvent, payload: TerminalExitPayload): void => cb(payload)
       ipcRenderer.on(IPC.TERMINAL_EXIT, listener)
       return () => ipcRenderer.removeListener(IPC.TERMINAL_EXIT, listener)
+    }
+  },
+  shellSessions: {
+    list: (): Promise<ShellSessionListResponse> => ipcRenderer.invoke(IPC.SHELL_SESSION_LIST),
+    log: (req: ShellSessionRequest): Promise<ShellSessionLogResponse> => ipcRenderer.invoke(IPC.SHELL_SESSION_LOG, req),
+    end: (req: ShellSessionRequest): Promise<{ ok: true }> => ipcRenderer.invoke(IPC.SHELL_SESSION_END, req),
+    remove: (req: ShellSessionRequest): Promise<{ ok: boolean }> => ipcRenderer.invoke(IPC.SHELL_SESSION_REMOVE, req),
+    clearEnded: (): Promise<{ ok: true; removed: number }> => ipcRenderer.invoke(IPC.SHELL_SESSION_CLEAR_ENDED),
+    onChanged: (cb: (payload: ShellSessionListResponse) => void): (() => void) => {
+      const listener = (_e: Electron.IpcRendererEvent, payload: ShellSessionListResponse): void => cb(payload)
+      ipcRenderer.on(IPC.SHELL_SESSION_CHANGED, listener)
+      return () => ipcRenderer.removeListener(IPC.SHELL_SESSION_CHANGED, listener)
     }
   },
   discovery: {

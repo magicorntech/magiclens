@@ -6,9 +6,6 @@ import type { ResourceListItem } from '@shared/types/resource'
 import { useLiveRefetchInterval } from '../../../stores/useLiveRefetchInterval'
 import { matchNodeName } from '../nodeNameMatch'
 
-/** Share of a node's CPU, memory or disk at which it is worth a look (warning tone). */
-export const HOT_PERCENT = 85
-
 const FILESYSTEM_FILTER = 'fstype!~"tmpfs|overlay|squashfs|nsfs|aufs|iso9660"'
 
 /** Same node-exporter series the node detail disk charts use, fullest mount per node. */
@@ -52,7 +49,8 @@ export interface NodeUsage {
   cpuCap: number
   memUsed?: number
   memCap: number
-  pods: number
+  /** Pods scheduled on the node; undefined while the pod list is loading or could not be read. */
+  pods?: number
 }
 
 function seriesName(metric: Record<string, string>): string | undefined {
@@ -129,7 +127,8 @@ export function useNodeUsage(
   isActive: boolean,
   nodes: ResourceListItem[],
   metrics: NodeMetricEntry[],
-  podCounts: Map<string, { podCount: number }>
+  /** Undefined while the pod list is loading or failed: pod counts are then unknown, not 0. */
+  podCounts: Map<string, { podCount: number }> | undefined
 ): { rows: NodeUsage[]; hasMetrics: boolean } {
   const refetchInterval = useLiveRefetchInterval(isActive)
   const enabled = Boolean(clusterId) && isActive
@@ -169,26 +168,73 @@ export function useNodeUsage(
         cpuCap,
         memUsed: m?.memoryUsageBytes,
         memCap,
-        pods: podCounts.get(node.name)?.podCount ?? 0
+        pods: podCounts ? (podCounts.get(node.name)?.podCount ?? 0) : undefined
       }
     })
     return { rows, hasMetrics: rows.some((r) => r.cpu != null || r.memory != null || r.disk != null) }
   }, [nodes, metrics, diskQuery.data, podCounts])
 }
 
+export interface UsageHistoryData {
+  /** Prometheus answered; false means there is no data source to ask. */
+  available: boolean
+  cpu: HistorySeries[]
+  memory: HistorySeries[]
+}
+
+/**
+ * `loading`: first load. `error`: the query failed and nothing is cached. `unavailable`: no
+ * Prometheus. `empty`: Prometheus answered, but with no node series for this range.
+ */
+export type UsageHistoryStatus = 'loading' | 'error' | 'unavailable' | 'empty' | 'ready'
+
+export interface UsageHistory {
+  status: UsageHistoryStatus
+  /** The lines on screen belong to the previous range; the chosen one is still loading. */
+  updating: boolean
+  cpu: HistorySeries[]
+  memory: HistorySeries[]
+  error?: string
+  retry: () => void
+}
+
+export function usageHistoryKey(clusterId: string, range: HistoryRange): readonly [string, string, HistoryRange] {
+  return ['nodes-usage-history', clusterId, range]
+}
+
+/**
+ * What to draw while a new history query loads. Only another range of the same cluster may stand
+ * in: after a cluster switch the previous result is a different fleet, and showing it under the
+ * new cluster's name, even for a moment, is wrong data.
+ */
+export function historyPlaceholder<T>(
+  previous: T | undefined,
+  previousKey: readonly unknown[] | undefined,
+  clusterId: string
+): T | undefined {
+  return previousKey?.[0] === 'nodes-usage-history' && previousKey[1] === clusterId ? previous : undefined
+}
+
+export function usageHistoryStatus(query: {
+  data?: UsageHistoryData
+  isError: boolean
+}): UsageHistoryStatus {
+  const { data } = query
+  if (!data) return query.isError ? 'error' : 'loading'
+  if (!data.available) return 'unavailable'
+  return data.cpu.length || data.memory.length ? 'ready' : 'empty'
+}
+
 /** CPU and memory busy share per node over the chosen range, from Prometheus node-exporter. */
-export function useUsageHistory(
-  clusterId: string,
-  isActive: boolean,
-  range: HistoryRange
-): { loading: boolean; available: boolean; cpu: HistorySeries[]; memory: HistorySeries[] } {
+export function useUsageHistory(clusterId: string, isActive: boolean, range: HistoryRange): UsageHistory {
   const enabled = Boolean(clusterId) && isActive
   const query = useQuery({
-    queryKey: ['nodes-usage-history', clusterId, range],
+    queryKey: usageHistoryKey(clusterId, range),
     enabled,
     refetchInterval: enabled ? 60_000 : false,
-    placeholderData: (previous) => previous,
-    queryFn: async () => {
+    placeholderData: (previous: UsageHistoryData | undefined, previousQuery) =>
+      historyPlaceholder(previous, previousQuery?.queryKey, clusterId),
+    queryFn: async (): Promise<UsageHistoryData> => {
       const end = Math.floor(Date.now() / 1000)
       const { seconds, step } = RANGE[range]
       const run = async (queries: readonly string[]): Promise<{ available: boolean; series: HistorySeries[] }> => {
@@ -206,11 +252,16 @@ export function useUsageHistory(
       return { available: cpu.available || memory.available, cpu: cpu.series, memory: memory.series }
     }
   })
-  const data = query.data
-  return {
-    loading: query.isLoading,
-    available: Boolean(data?.available && (data.cpu.length || data.memory.length)),
-    cpu: data?.cpu ?? [],
-    memory: data?.memory ?? []
-  }
+  const { data, isError, error, isPlaceholderData, refetch } = query
+  return useMemo(
+    () => ({
+      status: usageHistoryStatus({ data, isError }),
+      updating: isPlaceholderData,
+      cpu: data?.cpu ?? [],
+      memory: data?.memory ?? [],
+      error: error instanceof Error ? error.message : undefined,
+      retry: () => void refetch()
+    }),
+    [data, isError, error, isPlaceholderData, refetch]
+  )
 }

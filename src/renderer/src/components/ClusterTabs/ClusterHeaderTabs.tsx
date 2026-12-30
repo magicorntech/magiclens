@@ -44,7 +44,11 @@ const EDGE_SCROLL_PX = 48
 const IS_MAC = navigator.platform.includes('Mac')
 const TAB_EASE = [0.23, 1, 0.32, 1] as const
 /** Tabs shrink to this width before the strip starts to scroll (Chrome/Firefox behaviour). */
-const TAB_MIN_PX = 92
+const TAB_MIN_PX = 120
+/** Below this width a tab's name is usually cut; the search field gives its room up first. */
+const TAB_COMFORT_PX = 144
+/** The actions right of the tabs with the search field open. */
+const ACTIONS_WITH_SEARCH_PX = 580
 const TAB_GAP_PX = 2
 /** The new-tab button and its margin, which sit after the last tab while everything fits. */
 const NEW_TAB_PX = 34
@@ -106,6 +110,7 @@ export function ClusterHeaderTabs(): React.JSX.Element {
   const suppressClickRef = useRef(false)
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [edges, setEdges] = useState({ overflow: false, atStart: true, atEnd: true })
+  const [crowded, setCrowded] = useState(false)
 
   // Tabs only while working inside a cluster session — hide on Clusters / Sparks / Molly.
   const showTabs = activeView === 'tabs'
@@ -146,6 +151,12 @@ export function ClusterHeaderTabs(): React.JSX.Element {
     setEdges((prev) =>
       prev.overflow === next.overflow && prev.atStart === next.atStart && prev.atEnd === next.atEnd ? prev : next
     )
+    // Judged from the whole strip, whose width does not depend on the search field: judging from
+    // the rail would flip back and forth as the field opens and closes.
+    const strip = rail.parentElement
+    if (strip) {
+      setCrowded(strip.clientWidth - ACTIONS_WITH_SEARCH_PX < tabCount * TAB_COMFORT_PX + NEW_TAB_PX + LIST_INSET_PX * 2)
+    }
   }, [tabCount])
 
   useLayoutEffect(() => {
@@ -490,7 +501,7 @@ export function ClusterHeaderTabs(): React.JSX.Element {
   const tabTransition = reduceMotion ? { duration: 0 } : { duration: 0.2, ease: TAB_EASE }
 
   return (
-    <div className="ml-browser-tabs">
+    <div className={`ml-browser-tabs${crowded ? ' is-crowded' : ''}`}>
       <div
         ref={railRef}
         className={`ml-browser-tabs__rail${edges.overflow ? ' is-overflowing' : ''}`}
@@ -599,7 +610,7 @@ export function ClusterHeaderTabs(): React.JSX.Element {
                           >
                             <Icon icon={X} variant="micro" />
                           </span>
-                          {active ? <TabIndicator layoutId="ml-cluster-tab" variant="fill" /> : null}
+                          {active ? <TabIndicator variant="fill" /> : null}
                         </button>
                       </Tooltip>
                     </Dropdown>

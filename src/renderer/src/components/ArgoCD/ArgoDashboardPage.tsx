@@ -274,6 +274,7 @@ export function ArgoDashboardPage({
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No OutOfSync resources" />
         ) : (
           <ResizableTable
+            sortScope={clusterId}
             tableKey="argo-drift"
             rowKey={(r) => `${r.appNs}/${r.app}/${r.id}`}
             columns={[
@@ -313,6 +314,7 @@ export function ArgoDashboardPage({
           />
         ) : (
           <ResizableTable
+            sortScope={clusterId}
             tableKey="argo-attention"
             rowKey="id"
             columns={attentionColumns}
@@ -346,6 +348,7 @@ export function ArgoDashboardPage({
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No recent Argo CD events" />
         ) : (
           <ResizableTable
+            sortScope={clusterId}
             tableKey="argo-activity"
             rowKey="id"
             columns={activityColumns}

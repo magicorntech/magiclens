@@ -109,6 +109,7 @@ export function ArgoProjectsPage({ clusterId }: { clusterId: string }): React.JS
           <Empty description="No AppProjects found" />
         ) : (
           <ResizableTable
+            sortScope={clusterId}
             tableKey="argo-projects"
             rowKey="id"
             columns={columns}

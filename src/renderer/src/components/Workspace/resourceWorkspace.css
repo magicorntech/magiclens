@@ -86,29 +86,26 @@
   isolation: isolate;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   height: 100%;
   min-width: 0;
   max-width: var(--ml-tab-width, 184px);
-  padding: 0 8px 0 13px;
+  padding: 0 6px 0 12px;
   color: inherit;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
   user-select: none;
 }
 
-/* The card shape: a pill on hover, a raised card when active. */
+/* The pill: a wash on hover, the same shape filled in when the tab is open. 28px tall, centred. */
 .ml-workspace-tab::after {
   content: '';
   position: absolute;
-  inset: 5px 1px;
+  inset: calc(50% - 14px) 2px;
   z-index: -1;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  transition:
-    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
-    border-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  border-radius: 6px;
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-dockview-theme .dv-tab:hover .ml-workspace-tab {
@@ -123,32 +120,32 @@
   font-weight: 600;
 }
 
+/* No outline, shadow or accent line: the fill, the weight and the full-strength name mark the
+   open tab, as on the cluster tabs above. */
 .ml-dockview-theme .dv-tab.dv-active-tab .ml-workspace-tab::after {
-  border-color: var(--ml-border-secondary);
-  background: var(--ml-bg-container);
-  box-shadow: var(--ml-shadow-sm);
+  background: var(--ml-bg-active);
 }
 
-/* In the group you are not working in, the visible tab is a flat card. */
+/* In the group you are not working in, the open tab's fill steps back. */
 .ml-dockview-theme .dv-groupview:not(.dv-active-group) .dv-tab.dv-active-tab .ml-workspace-tab::after {
-  box-shadow: none;
-  background: color-mix(in srgb, var(--ml-bg-container) 60%, transparent);
+  background: color-mix(in srgb, var(--ml-bg-active) 55%, transparent);
 }
 
 .ml-workspace-tab__icon {
   display: inline-flex;
   flex: none;
   color: var(--ml-text-tertiary);
-  transition: color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-dockview-theme .dv-tab.dv-inactive-tab:hover .ml-workspace-tab__icon {
   color: var(--ml-text-secondary);
 }
 
-/* The open tab's icon takes the theme accent, matching the line on its top edge. */
+/* The open tab's icon follows its name: full strength in the group you are in, a step back in
+   the others. */
 .ml-dockview-theme .dv-tab.dv-active-tab .ml-workspace-tab__icon {
-  color: var(--ml-text-link);
+  color: var(--ml-text);
 }
 
 .ml-dockview-theme .dv-groupview:not(.dv-active-group) .dv-tab.dv-active-tab .ml-workspace-tab__icon {
@@ -171,7 +168,7 @@
   background: var(--ml-bg-secondary);
   color: var(--ml-text-tertiary);
   font-family: var(--ml-font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -180,12 +177,12 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin-left: auto;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 4px;
   background: transparent;
   color: var(--ml-text-tertiary);
 }
@@ -203,7 +200,7 @@
 }
 
 .ml-workspace-tab__close:hover {
-  background: var(--ml-bg-hover);
+  background: color-mix(in srgb, var(--ml-text) 12%, transparent);
   color: var(--ml-text);
 }
 
@@ -250,17 +247,8 @@
 
 /* The page grids' window breakpoints (global.css), repeated for the pane. */
 @container ml-pane (max-width: 1100px) {
-  .ml-overview-usage,
   .ml-overview-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-}
-
-@container ml-pane (max-width: 900px) {
-  .ml-nodes-health-banner,
-  .ml-nodes-resource-grid,
-  .ml-nodes-top-consumers-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 
@@ -550,11 +538,10 @@
   background: var(--ml-accent-indicator) !important;
 }
 
-/* The tab being dragged stays a card while it is in flight. */
+/* The tab being dragged is a raised card while it is in flight. */
 .ml-dockview-theme .dv-tab.dv-tab-dragging .ml-workspace-tab::after,
 .ml-dockview-theme .dv-tab.dv-tab--dragging .ml-workspace-tab::after {
-  border-color: var(--ml-border-secondary);
-  background: var(--ml-bg-container);
+  background: var(--ml-bg-elevated);
   box-shadow: var(--ml-shadow-md);
 }
 
@@ -564,34 +551,9 @@
   }
 }
 
-/* Accent line on the active resource tab's top edge, as on the cluster tabs above. In a group you
-   are not working in it is a muted line, so the focused pane's tab is the one that reads. */
-.ml-workspace-tab::before {
-  content: '';
-  position: absolute;
-  top: 5px;
-  left: 11px;
-  right: 11px;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
-  background: var(--ml-accent-indicator);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.ml-dockview-theme .dv-tab.dv-active-tab .ml-workspace-tab::before {
-  opacity: 1;
-}
-
-.ml-dockview-theme .dv-groupview:not(.dv-active-group) .dv-tab.dv-active-tab .ml-workspace-tab::before {
-  background: var(--ml-text-tertiary);
-  opacity: 0.6;
-}
-
 /* —— Tab overflow: the "› 2" button and the list of tabs that don't fit ——
-   The list reuses the real tab elements, so the card, the accent line and the row height of the
-   strip are switched off here and the rows are drawn as a menu. */
+   The list reuses the real tab elements, so the pill and the row height of the strip are
+   switched off here and the rows are drawn as a menu. */
 .ml-dockview-theme .dv-tabs-overflow-dropdown-root {
   display: flex;
   align-items: center;
@@ -672,8 +634,7 @@
   font-size: 13px;
 }
 
-.ml-dockview-theme .dv-tabs-overflow-container .ml-workspace-tab::after,
-.ml-dockview-theme .dv-tabs-overflow-container .ml-workspace-tab::before {
+.ml-dockview-theme .dv-tabs-overflow-container .ml-workspace-tab::after {
   display: none;
 }
 
@@ -682,5 +643,5 @@
 }
 
 .ml-dockview-theme .dv-tabs-overflow-container .dv-active-tab .ml-workspace-tab__icon {
-  color: var(--ml-text-link);
+  color: var(--ml-text);
 }

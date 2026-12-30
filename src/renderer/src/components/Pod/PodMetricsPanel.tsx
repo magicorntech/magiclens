@@ -236,6 +236,8 @@ export function PodMetricsPanel({
           </div>
 
           <ResizableTable
+
+            sortScope={clusterId}
             tableKey="pod-metrics-containers"
             rowKey="name"
             columns={columns}

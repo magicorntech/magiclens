@@ -1,9 +1,10 @@
 import { useRef } from 'react'
-import { Switch, Tooltip } from 'antd'
+import { Select, Switch, Tooltip } from 'antd'
 import { GripVertical } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NODES_DASHBOARD_SPAN_LIMITS, type NodesDashboardSectionId } from '@shared/types/nodesDashboard'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
+import { TABLE_PAGE_SIZE_OPTIONS, useTablePageSizeStore } from '../../stores/tablePageSizeStore'
 import { Icon } from '../ui/Icon'
 import { spanLabel } from '../Dashboard/WidgetGrid'
 
@@ -13,6 +14,8 @@ export function NodesDashboardSettings(): React.JSX.Element {
   const toggleSection = useDisplaySettingsStore((s) => s.toggleNodesDashboardSection)
   const reorderSections = useDisplaySettingsStore((s) => s.reorderNodesDashboardSections)
   const cycleWidth = useDisplaySettingsStore((s) => s.cycleNodesDashboardSectionWidth)
+  const nodesPageSize = useTablePageSizeStore((s) => s.nodesPageSize)
+  const setNodesPageSize = useTablePageSizeStore((s) => s.setNodesPageSize)
   const dragIdRef = useRef<NodesDashboardSectionId | null>(null)
 
   return (
@@ -59,6 +62,21 @@ export function NodesDashboardSettings(): React.JSX.Element {
           </li>
         ))}
       </ul>
+      <div className="ml-nodes-dashboard-settings-rows">
+        <div className="ml-nodes-dashboard-settings-rows__text">
+          <span id="ml-nodes-table-rows-label" className="ml-nodes-dashboard-settings-label">
+            {t('settings.display.nodesTableRows')}
+          </span>
+          <span className="ml-nodes-dashboard-settings-rows__hint">{t('settings.display.nodesTableRowsHint')}</span>
+        </div>
+        <Select
+          aria-labelledby="ml-nodes-table-rows-label"
+          value={nodesPageSize}
+          onChange={setNodesPageSize}
+          options={TABLE_PAGE_SIZE_OPTIONS.map((size) => ({ value: Number(size), label: size }))}
+          style={{ width: 96 }}
+        />
+      </div>
     </div>
   )
 }

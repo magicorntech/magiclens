@@ -245,6 +245,7 @@ export function NodePodsPanel({
         />
       </div>
       <ResizableTable
+        sortScope={clusterId}
         tableKey={`node-pods-${nodeName}`}
         rowKey="id"
         size="middle"

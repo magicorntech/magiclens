@@ -37,6 +37,7 @@ function normalizeUiStateForClusters(
     splitLeftClusterId: uiState.splitLeftClusterId,
     splitRightClusterId: uiState.splitRightClusterId,
     focusedSplitPane: uiState.focusedSplitPane,
+    splitRatio: uiState.splitRatio,
     leftSidebarCollapsed: uiState.leftSidebarCollapsed,
     resourceMenuCollapsed: uiState.resourceMenuCollapsed
   }

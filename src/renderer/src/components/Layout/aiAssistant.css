@@ -1,18 +1,22 @@
 /*
  * Molly entry point: an accent pill with a colour ring that turns around it, plus a soft glow
- * of the same colours behind it. The ring is drawn as the pill's border (a conic gradient on
- * the border box), and only the custom property --ml-molly-angle animates, so the rest of the
- * toolbar never repaints. "Pulse toolbar icon" off, or reduced motion, keeps the ring still.
+ * of the same colours behind it. Ring and glow are two layers (MollyRing.tsx). Each is a clip
+ * around one square conic gradient, and only that square's `transform` animates: the compositor
+ * turns it, so no frame needs style or paint on the main thread. Turning the gradient through a
+ * custom property instead restyled and repainted ring and blur on every frame: 275 ms of main
+ * thread a second in an idle window (see styles/motion-budget.test.ts and ROADMAP.md).
+ *
+ * What is left is the price of a frame, and a ring that never stops asks for one on every
+ * refresh, 120 a second on a current display. So the ring turns in steps, 30 a second, and the
+ * glow in 15: between two steps no pixel moves by more than a few 255ths, which reads as
+ * continuous, and the window is composited a quarter as often. Keep each step a whole number
+ * of 1/30 s, on the pill and in sidebar-workspaces.css alike: MollyRing.tsx starts every ring
+ * on the same clock, and rings that step in the same frames cost one frame, not one each.
+ * "Pulse toolbar icon" off, or reduced motion, keeps the ring still.
  */
-@property --ml-molly-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
 
 /* Ring colours: brand primary plus the violet / pink / teal used for Molly's moments. Shared with
-   the sidebar's Clusters / Sparks / Molly box (sidebar-workspaces.css). The ring itself must be
-   declared on each element that spins, since it reads the element's own --ml-molly-angle. */
+   the sidebar's Clusters / Sparks / Molly box (sidebar-workspaces.css). */
 :root {
   --ml-molly-c1: var(--ml-accent-indicator);
   --ml-molly-c2: #a78bfa;
@@ -20,15 +24,84 @@
   --ml-molly-c4: #2dd4bf;
 }
 
-.ml-ai-chrome-btn {
-  --ml-molly-ring: conic-gradient(
-    from var(--ml-molly-angle),
+/* A layer: a clip behind the host's content. The host is positioned and has a transparent
+   border --ml-molly-ring-w wide with its fill on the padding box. */
+.ml-molly-layer {
+  position: absolute;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+
+/* The gradient: a square as wide as the layer's diagonal, so it covers the layer at any angle. */
+.ml-molly-layer::before {
+  --ml-molly-ring-d: calc(hypot(100cqw, 100cqh) + 2px);
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--ml-molly-ring-d);
+  height: var(--ml-molly-ring-d);
+  margin: calc(var(--ml-molly-ring-d) / -2) 0 0 calc(var(--ml-molly-ring-d) / -2);
+  background: conic-gradient(
     var(--ml-molly-c1),
     var(--ml-molly-c2),
     var(--ml-molly-c3),
     var(--ml-molly-c4),
     var(--ml-molly-c1)
   );
+}
+
+/* Ring: the gradient over the host's border box. It shows where the fill above it does not
+   reach, which is the border. */
+.ml-molly-layer--ring {
+  inset: calc(var(--ml-molly-ring-w, 1.5px) * -1);
+}
+
+/* Glow: the same gradient, blurred, in a shape 2px larger than the host.
+   Blurring the layer as a whole is the short way to write that, but a blur on a layer whose
+   content moves is computed again on every frame; that was most of the GPU work. So the blur
+   sits on the gradient square, where it is rastered once, and the soft outline is a mask: the
+   product of four edge fades, which is what a blurred rectangle is. (The host's corner radius
+   is not in it; at these sizes the difference is below what a screen shows.) A mask is still a
+   pass of its own in every frame, which is one more reason for few frames. */
+.ml-molly-layer--glow {
+  --ml-molly-glow-blur: 7px;
+  /* The edge of a blurred shape, from 3 sigma outside it to 3 sigma inside: the Gaussian's
+     cumulative curve, sampled every half sigma. */
+  --ml-molly-glow-edge:
+    rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.006) calc(var(--ml-molly-glow-blur) * 0.5),
+    rgb(0 0 0 / 0.023) var(--ml-molly-glow-blur), rgb(0 0 0 / 0.067) calc(var(--ml-molly-glow-blur) * 1.5),
+    rgb(0 0 0 / 0.159) calc(var(--ml-molly-glow-blur) * 2), rgb(0 0 0 / 0.309) calc(var(--ml-molly-glow-blur) * 2.5),
+    rgb(0 0 0 / 0.5) calc(var(--ml-molly-glow-blur) * 3), rgb(0 0 0 / 0.691) calc(var(--ml-molly-glow-blur) * 3.5),
+    rgb(0 0 0 / 0.841) calc(var(--ml-molly-glow-blur) * 4), rgb(0 0 0 / 0.933) calc(var(--ml-molly-glow-blur) * 4.5),
+    rgb(0 0 0 / 0.977) calc(var(--ml-molly-glow-blur) * 5), rgb(0 0 0 / 0.994) calc(var(--ml-molly-glow-blur) * 5.5),
+    rgb(0 0 0 / 1) calc(var(--ml-molly-glow-blur) * 6);
+  inset: calc(-2px - var(--ml-molly-glow-blur) * 3);
+  border-radius: 0;
+  opacity: 0.45;
+  mask-image:
+    linear-gradient(to right, var(--ml-molly-glow-edge)), linear-gradient(to left, var(--ml-molly-glow-edge)),
+    linear-gradient(to bottom, var(--ml-molly-glow-edge)), linear-gradient(to top, var(--ml-molly-glow-edge));
+  mask-composite: intersect;
+  transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Wider than the layer by the blur's reach, so the square's own faded rim stays outside it. */
+.ml-molly-layer--glow::before {
+  --ml-molly-ring-d: calc(hypot(100cqw, 100cqh) + var(--ml-molly-glow-blur) * 6 + 2px);
+  filter: blur(var(--ml-molly-glow-blur));
+}
+
+@keyframes ml-molly-ring-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.ml-ai-chrome-btn {
   --ml-molly-fill: color-mix(in srgb, var(--ml-accent-indicator) 13%, var(--ml-bg-layout));
   position: relative;
   display: inline-flex;
@@ -40,9 +113,7 @@
   isolation: isolate;
   border: 1.5px solid transparent;
   border-radius: 999px;
-  background:
-    linear-gradient(var(--ml-molly-fill), var(--ml-molly-fill)) padding-box,
-    var(--ml-molly-ring) border-box;
+  background: var(--ml-molly-fill) padding-box;
   color: var(--ml-text);
   font: inherit;
   font-size: 12.5px;
@@ -57,29 +128,25 @@
     translate 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Glow: the same ring, blurred, behind the pill. */
-.ml-ai-chrome-btn::before {
+/* The pill is a stacking context of its own (it moves with the pointer), so its background
+   paints under the ring layer, not over it. The layer therefore draws the fill itself, on a
+   padding box of the pill's own shape; the glow, next in order, lies over both as before. */
+.ml-ai-chrome-btn > .ml-molly-layer--ring::after {
   content: '';
   position: absolute;
-  inset: -2px;
-  z-index: -1;
+  inset: 0;
+  border: var(--ml-molly-ring-w, 1.5px) solid transparent;
   border-radius: inherit;
-  background: var(--ml-molly-ring);
-  filter: blur(7px);
-  opacity: 0.45;
-  pointer-events: none;
-  transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  background: var(--ml-molly-fill) padding-box;
 }
 
-.ml-ai-chrome-btn--glow,
-.ml-ai-chrome-btn--glow::before {
-  animation: ml-molly-ring-spin 3.2s linear infinite;
+/* 3.2 s a turn: 30 steps a second for the ring, 15 for the glow. */
+.ml-ai-chrome-btn--glow > .ml-molly-layer::before {
+  animation: ml-molly-ring-spin 3.2s steps(96) infinite;
 }
 
-@keyframes ml-molly-ring-spin {
-  to {
-    --ml-molly-angle: 360deg;
-  }
+.ml-ai-chrome-btn--glow > .ml-molly-layer--glow::before {
+  animation-timing-function: steps(48);
 }
 
 .ml-ai-chrome-btn__icon {
@@ -101,7 +168,7 @@
   --ml-molly-fill: color-mix(in srgb, var(--ml-accent-indicator) 22%, var(--ml-bg-layout));
 }
 
-.ml-ai-chrome-btn:hover::before {
+.ml-ai-chrome-btn:hover > .ml-molly-layer--glow {
   opacity: 0.75;
 }
 
@@ -125,15 +192,11 @@
   color: var(--ml-bg-layout);
 }
 
-/* Assistant turned off in settings: present but quiet, no ring. */
+/* Assistant turned off in settings: present but quiet, no ring (its layers are not rendered). */
 .ml-ai-chrome-btn--off {
   border: 1px solid var(--ml-border-secondary);
   background: transparent;
   color: var(--ml-text-secondary);
-}
-
-.ml-ai-chrome-btn--off::before {
-  display: none;
 }
 
 .ml-ai-chrome-btn--off .ml-ai-chrome-btn__icon {
@@ -151,8 +214,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ml-ai-chrome-btn--glow,
-  .ml-ai-chrome-btn--glow::before {
+  .ml-ai-chrome-btn--glow > .ml-molly-layer::before {
     animation: none;
   }
 }
@@ -423,7 +485,7 @@
   font-size: 12px;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s cubic-bezier(0.23, 1, 0.32, 1), background 0.15s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-ai-assistant__prompt svg {
@@ -511,12 +573,6 @@
   border-radius: 14px 14px 14px 4px;
 }
 
-.ml-ai-chat__blocks {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .ml-ai-chat__text {
   margin: 0;
   font-size: 12.5px;
@@ -524,101 +580,6 @@
   color: var(--ml-text) !important;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.ml-ai-chat__checklist {
-  border: 1px solid var(--ml-border);
-  border-radius: 10px;
-  background: var(--ml-bg-elevated);
-  padding: 8px;
-}
-
-.ml-ai-chat__checklist-title {
-  font-size: 11px;
-  font-weight: 650;
-  margin-bottom: 6px;
-  color: var(--ml-text);
-}
-
-.ml-ai-chat__checklist ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.ml-ai-chat__checklist li {
-  display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: center;
-  font-size: 11px;
-}
-
-.ml-ai-chat__check-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ml-status-neutral-fg);
-}
-
-.ml-ai-chat__checklist li.is-active .ml-ai-chat__check-dot {
-  background: var(--ml-accent-indicator);
-}
-
-.ml-ai-chat__checklist li.is-rbac .ml-ai-chat__check-dot {
-  background: var(--ml-warning);
-}
-
-.ml-ai-chat__checklist li.is-review .ml-ai-chat__check-dot {
-  background: var(--ml-status-warning-solid);
-}
-
-.ml-ai-chat__checklist li.is-done .ml-ai-chat__check-dot {
-  background: var(--ml-success);
-}
-
-.ml-ai-chat__check-label {
-  color: var(--ml-text);
-}
-
-.ml-ai-chat__check-tag {
-  margin-inline-end: 0;
-  font-size: 10px;
-  line-height: 16px;
-  text-transform: capitalize;
-}
-
-.ml-ai-chat__yaml {
-  border: 1px solid var(--ml-border);
-  border-radius: 10px;
-  background: var(--ml-bg-spotlight);
-  overflow: hidden;
-}
-
-.ml-ai-chat__yaml-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--ml-border);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ml-text-secondary);
-  background: var(--ml-bg-container);
-}
-
-.ml-ai-chat__yaml pre {
-  margin: 0;
-  padding: 8px 10px;
-  overflow: auto;
-  font-family: var(--ml-font-mono);
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--ml-text);
 }
 
 .ml-ai-chat__actions {
@@ -694,7 +655,7 @@
   border: 1px solid color-mix(in srgb, var(--ml-border) 80%, transparent);
   background: var(--ml-bg-container);
   box-shadow: 0 8px 24px color-mix(in srgb, #000 5%, transparent);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.15s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-ai-assistant__composer-shell:focus-within {
@@ -749,8 +710,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ml-ai-chat__typing i,
-  .ml-ai-chat__bubble,
-  .ml-ai-assistant__feature {
+  .ml-ai-chat__bubble {
     animation: none;
     transition: none;
   }

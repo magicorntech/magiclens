@@ -1,4 +1,4 @@
-import { app, autoUpdater as nativeAutoUpdater, dialog, net, shell, type BrowserWindow } from 'electron'
+import { app, autoUpdater as nativeAutoUpdater, BrowserWindow, dialog, net, shell } from 'electron'
 import { autoUpdater, CancellationToken } from 'electron-updater'
 import { IPC } from '@shared/ipc-contract'
 import {
@@ -52,7 +52,6 @@ const isMac = process.platform === 'darwin'
  * did not quit after an install request.
  */
 
-let mainWindow: BrowserWindow | null = null
 let autoCheckTimer: ReturnType<typeof setInterval> | null = null
 let remindLaterTimer: ReturnType<typeof setTimeout> | null = null
 let resumeCheckTimer: ReturnType<typeof setTimeout> | null = null
@@ -69,6 +68,12 @@ let downloadCancellation: CancellationToken | null = null
 let downloadStallTimer: ReturnType<typeof setInterval> | null = null
 let lastDownloadActivityAt = 0
 let installWatchdogTimer: ReturnType<typeof setTimeout> | null = null
+/** The failure the updater `error` event already handled; `checkForUpdates()` rejects with the same object. */
+let reportedError: unknown = null
+/** Returns true while an unattended restart would destroy work in progress (open terminal sessions, …). */
+let autoInstallGuard: (() => boolean) | null = null
+/** The automatic restart was skipped for the downloaded update; it installs on request or on quit. */
+let autoInstallDeferred = false
 
 let state: UpdateState = {
   phase: 'idle',
@@ -110,13 +115,17 @@ function normalizeReleaseNotes(notes: string | { version: string; note?: string 
 }
 
 function broadcastState(): void {
-  if (!mainWindow || mainWindow.isDestroyed()) return
-  const wc = mainWindow.webContents
-  if (!wc || wc.isDestroyed()) return
-  try {
-    wc.send(IPC.UPDATE_STATE_CHANGED, state)
-  } catch {
-    // Window can die between the isDestroyed checks and send (quit / reload).
+  // Every live window, not one remembered at startup: on macOS the main window can be closed and
+  // re-created while the app keeps running, and the new one must keep receiving status.
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (window.isDestroyed()) continue
+    const wc = window.webContents
+    if (!wc || wc.isDestroyed()) continue
+    try {
+      wc.send(IPC.UPDATE_STATE_CHANGED, state)
+    } catch {
+      // Window can die between the isDestroyed checks and send (quit / reload).
+    }
   }
 }
 
@@ -184,10 +193,13 @@ function clearArtifactsPendingRetries(): void {
   }
 }
 
+const RELEASE_NOT_READY_MESSAGE =
+  'The newest release is still being published, so its update files are not available yet. Try again in a few minutes.'
+
 /**
  * Check failures (no update package involved) must never surface as "update install failed".
  * Auto-checks go silent; a manual check still records a soft `errorKind: 'check'` for Settings.
- * Missing release YAMLs (CI still uploading): show nothing and quiet-retry until ready.
+ * Missing release YAMLs (CI still uploading): quiet-retry until ready; only a manual check is told.
  */
 function handleUpdaterFailure(err: unknown, kind: UpdateErrorKind, options?: { manual?: boolean }): void {
   const pending = isReleaseArtifactsPending(err)
@@ -204,6 +216,16 @@ function handleUpdaterFailure(err: unknown, kind: UpdateErrorKind, options?: { m
     // otherwise clear checking/error so the UI stays quiet.
     if (state.phase === 'downloading' || state.phase === 'downloaded') {
       setState({ error: null, errorKind: null })
+      return
+    }
+    if (options?.manual) {
+      // The user asked and is waiting on "Checking…": say why there is no answer.
+      setState({
+        phase: 'error',
+        error: RELEASE_NOT_READY_MESSAGE,
+        errorKind: 'check',
+        progress: null
+      })
       return
     }
     setState({
@@ -368,6 +390,7 @@ function registerUpdaterEvents(): void {
   autoUpdater.on('error', (err) => {
     // A cancelled (stalled) download is reported by the stall watchdog itself.
     if (isCancellation(err)) return
+    reportedError = err
     // Once a package is on disk, any further failure comes from installing it (on macOS that is
     // Squirrel.Mac staging the zip). Treating those as check failures is what used to leave
     // "Update ready to install" on screen with a button that did nothing.
@@ -417,9 +440,14 @@ function registerUpdaterEvents(): void {
     if (state.phase !== 'installing') {
       setState({ phase: 'downloaded', progress: null, error: null, errorKind: null })
     }
+    autoInstallDeferred = false
     if (!getUpdateSettings().askBeforeInstall) {
-      // "Ask before install" is disabled - proceed straight to install/restart.
-      setTimeout(() => installUpdate(), 1000)
+      // "Ask before install" is disabled - proceed straight to install/restart, unless that
+      // would cut off work in progress. Asked when the restart is due, not when the download ended.
+      setTimeout(() => {
+        if (autoInstallBlocked()) deferAutoInstall()
+        else installUpdate()
+      }, 1000)
     }
   })
 
@@ -430,6 +458,43 @@ function registerUpdaterEvents(): void {
       nativeUpdateStaged = true
     })
   }
+}
+
+function autoInstallBlocked(): boolean {
+  if (!autoInstallGuard) return false
+  try {
+    return autoInstallGuard() === true
+  } catch (err) {
+    // A broken guard must not restart the app under the user's work.
+    console.warn('[update] auto-install guard threw; not restarting automatically:', err)
+    return true
+  }
+}
+
+/**
+ * Skip the unattended restart and keep the package. The shared UpdateState has no separate phase
+ * for this, so it stays `downloaded`: the renderer already offers "Restart & Install" there. Where
+ * `autoInstallOnAppQuit` is on (macOS) the staged update is also applied on the next normal quit.
+ */
+function deferAutoInstall(): void {
+  autoInstallDeferred = true
+  console.log('[update] Automatic restart skipped while work is in progress; the update stays ready to install.')
+  // Anything else by now (an install error, a manual install) already says more than this would.
+  if (state.phase !== 'downloaded') return
+  setState({ notificationDismissed: false })
+}
+
+/**
+ * Lets the app veto the automatic restart that follows a download when "ask before install" is
+ * off. Return true to keep the app running. Never consulted for an install the user asked for.
+ */
+export function setAutoInstallGuard(guard: (() => boolean) | null): void {
+  autoInstallGuard = guard
+}
+
+/** Whether the last downloaded update skipped its automatic restart (diagnostics / tests). */
+export function isAutoInstallDeferred(): boolean {
+  return autoInstallDeferred
 }
 
 function applySettingsToUpdater(settings: UpdateSettings): void {
@@ -467,11 +532,7 @@ export function onSystemResumeForUpdates(): void {
   schedulePostResumeUpdateCheck()
 }
 
-export function initAutoUpdater(window: BrowserWindow): void {
-  mainWindow = window
-  window.on('closed', () => {
-    if (mainWindow === window) mainWindow = null
-  })
+export function initAutoUpdater(): void {
   if (initialized) return
   initialized = true
 
@@ -534,9 +595,11 @@ export async function checkForUpdates(options?: { manual?: boolean }): Promise<v
     applySettingsToUpdater(getUpdateSettings())
     await autoUpdater.checkForUpdates()
   } catch (err) {
-    const wasManual = checkRequestedManual
+    // electron-updater emits `error` and then rejects with the same object. Handling it again
+    // re-ran it as a background failure and wiped the message a manual check had just shown.
+    if (err === reportedError) return
     checkRequestedManual = false
-    handleUpdaterFailure(err, 'check', { manual: wasManual })
+    handleUpdaterFailure(err, 'check', { manual })
   }
 }
 
@@ -586,6 +649,7 @@ export function installUpdate(): void {
     return
   }
   inFlightKind = 'install'
+  autoInstallDeferred = false
   setState({ phase: 'installing', error: null, errorKind: null, progress: null })
 
   clearInstallWatchdog()

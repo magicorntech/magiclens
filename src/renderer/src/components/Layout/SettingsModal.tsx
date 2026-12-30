@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
   Input,
@@ -13,6 +13,7 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Bell,
   Bot,
+  ChevronLeft,
   Code2,
   FolderOpen,
   Gauge,
@@ -27,9 +28,7 @@ import {
   Sparkles
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { normalizeUtilityFabSide, type UiFontId, type UiFontWeightId, type UiTextContrastId } from '@shared/types/app'
-import type { UiEmphasisId } from '@shared/types/uiTypography'
-import { UI_FONT_STACKS } from '@shared/types/uiTypography'
+import { normalizeUtilityFabSide } from '@shared/types/app'
 import { Icon } from '../ui/Icon'
 import { DirectionalSwap, TabIndicator } from '../ui/motion/primitives'
 import { refreshIntervalOptions, useLiveRefreshStore } from '../../stores/liveRefreshStore'
@@ -38,9 +37,6 @@ import { TABLE_PAGE_SIZE_OPTIONS } from '../../utils/tablePagination'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
 import { useWorkspaceStore } from '../../stores/workspaceStore'
 import { useUpdateStore } from '../../stores/updateStore'
-import { useResolvedDarkMode } from '../../stores/useResolvedDarkMode'
-import { ThemePresetGallery } from './ThemePresetGallery'
-import { CustomThemeEditor } from './CustomThemeEditor'
 import { SettingsAbout } from './SettingsAbout'
 import type { AppInfoResponse } from '@shared/types/app'
 import { APP_LOCALES, APP_LOCALE_LABELS, type AppLocale } from '@shared/types/locale'
@@ -58,132 +54,24 @@ import { SparksSettings } from './SparksSettings'
 import { AiAgentSettings } from './AiAgentSettings'
 import { SearchSettings } from './SearchSettings'
 import { DeveloperSettings } from './DeveloperSettings'
-import { ThemeToggle } from './ThemeToggle'
+import { AppearanceSettings } from './AppearanceSettings'
 import {
   SettingsRow,
   SettingsPaneTabs,
   SettingsSection,
-  SettingsToggleRow,
-  SettingsSelectRow
+  SettingsToggleRow
 } from './SettingsPrimitives'
 import { type SettingsSection as SettingsSectionId, useSettingsUiStore } from '../../stores/settingsUiStore'
 import { SETTINGS_SEARCH } from './settingsSearchCatalog'
+import { buildSettingsIndex, groupSettingsHits, searchSettings, type SettingsSearchHit } from './settingsSearch'
+import { en } from '../../i18n/locales/en'
 
 interface SettingsModalProps {
   open: boolean
   onClose: () => void
 }
 
-const FONT_OPTION_IDS: UiFontId[] = ['default', 'system', 'manrope', 'plusJakartaSans', 'outfit', 'sora']
-
-function AppearanceSettings({
-  pane,
-  onPaneChange
-}: {
-  pane: string
-  onPaneChange: (pane: string) => void
-}): React.JSX.Element {
-  const { t } = useTranslation()
-  const isDark = useResolvedDarkMode()
-  const uiTypography = useDisplaySettingsStore((s) => s.uiTypography)
-  const setUiTypography = useDisplaySettingsStore((s) => s.setUiTypography)
-  return (
-    <>
-      <SettingsPaneTabs
-        value={pane}
-        onChange={onPaneChange}
-        options={[
-          { value: 'theme', label: t('settings.panes.theme') },
-          { value: 'type', label: t('settings.panes.type') }
-        ]}
-      />
-      {pane === 'type' ? (
-      <SettingsSection
-        title={t('settings.appearance.typographyTitle')}
-        description={t('settings.appearance.typographyHint')}
-      >
-        <SettingsSelectRow
-          title={t('settings.appearance.font')}
-          value={uiTypography.font}
-          onChange={(value: UiFontId) => void setUiTypography({ font: value })}
-          options={FONT_OPTION_IDS.map((id) => ({
-            value: id,
-            label: (
-              <span style={{ fontFamily: UI_FONT_STACKS[id] }}>
-                {t(`settings.appearance.font_${id}`)}
-              </span>
-            )
-          }))}
-        />
-        <SettingsSelectRow
-          title={t('settings.appearance.weight')}
-          value={uiTypography.weight}
-          onChange={(value: UiFontWeightId) => void setUiTypography({ weight: value })}
-          options={[
-            { value: 'regular', label: t('settings.appearance.weightRegular') },
-            { value: 'medium', label: t('settings.appearance.weightMedium') },
-            { value: 'semibold', label: t('settings.appearance.weightSemibold') }
-          ]}
-        />
-        <SettingsSelectRow
-          title={t('settings.appearance.emphasis')}
-          description={t('settings.appearance.emphasisHint')}
-          value={uiTypography.emphasis}
-          onChange={(value: UiEmphasisId) => void setUiTypography({ emphasis: value })}
-          options={[
-            { value: 'soft', label: t('settings.appearance.emphasisSoft') },
-            { value: 'balanced', label: t('settings.appearance.emphasisBalanced') },
-            { value: 'strong', label: t('settings.appearance.emphasisStrong') }
-          ]}
-        />
-        <SettingsSelectRow
-          title={t('settings.appearance.contrast')}
-          value={uiTypography.contrast}
-          onChange={(value: UiTextContrastId) => void setUiTypography({ contrast: value })}
-          options={[
-            { value: 'soft', label: t('settings.appearance.contrastSoft') },
-            { value: 'normal', label: t('settings.appearance.contrastNormal') },
-            { value: 'bright', label: t('settings.appearance.contrastBright') }
-          ]}
-        />
-      </SettingsSection>
-      ) : (
-      <>
-      <SettingsSection
-        title={t('settings.appearance.modeTitle')}
-        description={t('settings.appearance.modeHint')}
-      >
-        <div className="ml-settings-theme-mode ml-settings-theme-mode--wide">
-          <ThemeToggle labeled />
-        </div>
-      </SettingsSection>
-
-      <SettingsSection
-        title={t('settings.appearance.themesTitle')}
-        description={t('settings.appearance.themesHint')}
-      >
-        <ThemePresetGallery />
-      </SettingsSection>
-
-      <SettingsSection
-        title={t('settings.appearance.customThemesTitle')}
-        description={t('settings.appearance.customThemesHint', {
-          mode: t(isDark ? 'settings.appearance.modeDark' : 'settings.appearance.modeLight')
-        })}
-      >
-        <CustomThemeEditor isDark={isDark} />
-      </SettingsSection>
-      </>
-      )}
-    </>
-  )
-}
-
 function paneForSettingsKey(key: string): string | null {
-  if (key.includes('typography') || key.includes('.font') || key.includes('weight') || key.includes('contrast')) {
-    return 'type'
-  }
-  if (key.startsWith('settings.appearance')) return 'theme'
   if (key.includes('kubeconfig') || key.includes('dedupe')) return 'clusters'
   if (key.startsWith('settings.language') || key.startsWith('settings.general') || key.includes('sectionHints.general')) {
     return 'app'
@@ -226,43 +114,42 @@ function paneForSettingsKey(key: string): string | null {
   return null
 }
 
+type NavGroup = 'app' | 'clusters' | 'tools' | 'system'
+
 interface NavItem {
   key: SettingsSectionId
   icon: LucideIcon
-  group: 'preferences' | 'system'
+  group: NavGroup
 }
 
+/** The groups of the navigation, in the order they are listed. */
+const NAV_GROUPS: NavGroup[] = ['app', 'clusters', 'tools', 'system']
+
+/** In the order they are listed: the app itself, working with clusters, the tools beside them, the system. */
 const NAV_ITEMS: NavItem[] = [
-  { key: 'general', icon: Settings2, group: 'preferences' },
-  { key: 'alerts', icon: Bell, group: 'preferences' },
-  { key: 'appearance', icon: Palette, group: 'preferences' },
-  { key: 'sparks', icon: Sparkles, group: 'preferences' },
-  { key: 'aiAgent', icon: Bot, group: 'preferences' },
-  { key: 'display', icon: LayoutDashboard, group: 'preferences' },
-  { key: 'widget', icon: Gauge, group: 'preferences' },
-  { key: 'keyboard', icon: Keyboard, group: 'preferences' },
-  { key: 'search', icon: Search, group: 'preferences' },
-  { key: 'portForwarding', icon: Link, group: 'system' },
+  { key: 'general', icon: Settings2, group: 'app' },
+  { key: 'appearance', icon: Palette, group: 'app' },
+  { key: 'display', icon: LayoutDashboard, group: 'app' },
+  { key: 'keyboard', icon: Keyboard, group: 'app' },
+  { key: 'search', icon: Search, group: 'app' },
+  { key: 'alerts', icon: Bell, group: 'clusters' },
+  { key: 'portForwarding', icon: Link, group: 'clusters' },
+  { key: 'widget', icon: Gauge, group: 'clusters' },
+  { key: 'aiAgent', icon: Bot, group: 'tools' },
+  { key: 'sparks', icon: Sparkles, group: 'tools' },
   { key: 'developer', icon: Code2, group: 'system' },
   { key: 'about', icon: Info, group: 'system' }
 ]
+
+const NAV_ICON = Object.fromEntries(NAV_ITEMS.map((item) => [item.key, item.icon])) as Record<string, LucideIcon>
+const NAV_ORDER = NAV_ITEMS.map((item) => item.key)
+/** English holds every key; the text searched is the current language's. */
+const SETTINGS_INDEX = buildSettingsIndex(en.settings, SETTINGS_SEARCH)
 
 export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.Element {
   const { t } = useTranslation()
   const layoutMode = useLayoutMode()
   const isMobileSettings = layoutMode === 'mobile'
-  const modalWidth =
-    layoutMode === 'mobile'
-      ? 'calc(100vw - 12px)'
-      : layoutMode === 'compact'
-        ? 'min(1040px, calc(100vw - 32px))'
-        : 'min(1320px, calc(100vw - 48px))'
-  const modalHeight =
-    layoutMode === 'mobile'
-      ? 'calc(100vh - 24px)'
-      : layoutMode === 'compact'
-        ? 'min(760px, calc(100vh - 48px))'
-        : 'min(860px, calc(100vh - 56px))'
   const section = useSettingsUiStore((s) => s.section)
   const setSection = useSettingsUiStore((s) => s.setSection)
   const interval = useLiveRefreshStore((s) => s.interval)
@@ -380,20 +267,15 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
     []
   )
 
-  const settingsHits = useMemo(() => {
-    const q = settingsQuery.trim().toLowerCase()
-    if (!q) return []
-    const hits: Array<{ section: SettingsSectionId; label: string; key: string }> = []
-    for (const group of SETTINGS_SEARCH) {
-      for (const key of group.keys) {
-        const label = t(key)
-        if (label.toLowerCase().includes(q) || key.toLowerCase().includes(q)) {
-          hits.push({ section: group.section, label, key })
-        }
-      }
-    }
-    return hits.slice(0, 24)
-  }, [settingsQuery, t])
+  const settingsHits = useMemo(() => searchSettings(SETTINGS_INDEX, settingsQuery, t), [settingsQuery, t])
+  const settingsHitGroups = useMemo(() => groupSettingsHits(settingsHits, NAV_ORDER), [settingsHits])
+
+  function openSettingsHit(hit: SettingsSearchHit): void {
+    const pane = paneForSettingsKey(hit.key)
+    if (pane) setPaneBySection((current) => ({ ...current, [hit.section]: pane }))
+    setSection(hit.section)
+    setSettingsJump(hit.title)
+  }
 
   useEffect(() => {
     if (!settingsJump) return
@@ -423,9 +305,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
     previousSectionRef.current = section
   }, [section])
 
-  const preferenceNav = NAV_ITEMS.filter((i) => i.group === 'preferences')
-  const systemNav = NAV_ITEMS.filter((i) => i.group === 'system')
-
   function renderNavGroup(items: NavItem[], label: string): React.JSX.Element {
     return (
       <div className="ml-settings-nav__group">
@@ -442,8 +321,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
                 className={`ml-settings-nav__item${active ? ' is-active' : ''}`}
                 onClick={() => setSection(item.key)}
               >
-                {active ? <TabIndicator layoutId="ml-settings-nav" variant="fill" /> : null}
-                <Icon icon={item.icon} variant="detail" />
+                {active ? <TabIndicator variant="fill" /> : null}
+                <Icon icon={item.icon} variant="action" />
                 <span>{t(`settings.sections.${item.key}`)}</span>
               </button>
             )
@@ -870,10 +749,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
 
       case 'appearance':
         return (
-          <AppearanceSettings
-            pane={paneBySection.appearance ?? 'theme'}
-            onPaneChange={(pane) => setPaneBySection((current) => ({ ...current, appearance: pane }))}
-          />
+          <AppearanceSettings />
         )
 
       case 'sparks':
@@ -903,15 +779,15 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
       open={open}
       onCancel={onClose}
       footer={null}
-      width={modalWidth}
+      closable={false}
+      width="100vw"
+      transitionName="ant-fade"
+      maskTransitionName="ant-fade"
       destroyOnHidden
       className="ml-settings-modal"
       rootClassName="ml-settings-modal-root"
-      centered={!isMobileSettings}
       styles={{
         container: {
-          height: modalHeight,
-          maxHeight: modalHeight,
           padding: 0,
           display: 'flex',
           flexDirection: 'column',
@@ -929,16 +805,13 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
       }}
     >
       <div className={`ml-settings${isMobileSettings ? ' ml-settings--mobile' : ''}`}>
+        <header className="ml-settings-bar">
+          <button type="button" className="ml-settings-bar__back" aria-label={t('common.close')} onClick={onClose}>
+            <Icon icon={ChevronLeft} variant="action" />
+          </button>
+          <span className="ml-settings-bar__title">{t('settings.title')}</span>
+        </header>
         <aside className="ml-settings-nav" aria-label={t('settings.title')}>
-          <div className="ml-settings-nav__brand">
-            <Icon icon={Settings2} variant="toolbar" />
-            <div>
-              <div className="ml-settings-nav__brand-title">{t('settings.title')}</div>
-              {!isMobileSettings ? (
-                <div className="ml-settings-nav__brand-hint">{t('settings.subtitle')}</div>
-              ) : null}
-            </div>
-          </div>
           <div className="ml-settings-nav__search">
             <Input
               allowClear
@@ -946,37 +819,53 @@ export function SettingsModal({ open, onClose }: SettingsModalProps): React.JSX.
               value={settingsQuery}
               placeholder={t('settings.searchPlaceholder')}
               onChange={(e) => setSettingsQuery(e.target.value)}
+              onPressEnter={() => {
+                const first = settingsHitGroups[0]?.hits[0]
+                if (first) openSettingsHit(first)
+              }}
             />
           </div>
+          <div className="ml-settings-nav__scroll">
           {settingsQuery.trim() ? (
-            <div className="ml-settings-nav__results" role="listbox" aria-label={t('settings.searchPlaceholder')}>
-              {settingsHits.length === 0 ? (
+            <div className="ml-settings-nav__results" aria-label={t('settings.searchPlaceholder')}>
+              {settingsHitGroups.length === 0 ? (
                 <p className="ml-settings-nav__empty">{t('settings.searchEmpty')}</p>
               ) : (
-                settingsHits.map((hit) => (
-                  <button
-                    key={`${hit.section}-${hit.label}`}
-                    type="button"
-                    className="ml-settings-nav__result"
-                    onClick={() => {
-                      const pane = paneForSettingsKey(hit.key)
-                      if (pane) setPaneBySection((current) => ({ ...current, [hit.section]: pane }))
-                      setSection(hit.section)
-                      setSettingsJump(hit.label)
-                    }}
-                  >
-                    <span className="ml-settings-nav__result-label">{hit.label}</span>
-                    <span className="ml-settings-nav__result-section">{t(`settings.sections.${hit.section}`)}</span>
-                  </button>
+                settingsHitGroups.map((group) => (
+                  <section key={group.section} className="ml-settings-nav__result-group">
+                    <h3 className="ml-settings-nav__result-heading">
+                      <Icon icon={NAV_ICON[group.section]} variant="micro" />
+                      <span>{t(`settings.sections.${group.section}`)}</span>
+                      <span className="ml-settings-nav__result-count">{group.hits.length}</span>
+                    </h3>
+                    {group.hits.map((hit) => (
+                      <button
+                        key={hit.key}
+                        type="button"
+                        className="ml-settings-nav__result"
+                        onClick={() => openSettingsHit(hit)}
+                      >
+                        <span className="ml-settings-nav__result-label">{hit.title}</span>
+                        {hit.hint ? <span className="ml-settings-nav__result-hint">{hit.hint}</span> : null}
+                      </button>
+                    ))}
+                  </section>
                 ))
               )}
             </div>
           ) : (
             <>
-              {renderNavGroup(preferenceNav, t('settings.navGroups.preferences'))}
-              {renderNavGroup(systemNav, t('settings.navGroups.system'))}
+              {NAV_GROUPS.map((group) => (
+                <Fragment key={group}>
+                  {renderNavGroup(
+                    NAV_ITEMS.filter((item) => item.group === group),
+                    t(`settings.navGroups.${group}`)
+                  )}
+                </Fragment>
+              ))}
             </>
           )}
+          </div>
         </aside>
 
         <div className="ml-settings-main">

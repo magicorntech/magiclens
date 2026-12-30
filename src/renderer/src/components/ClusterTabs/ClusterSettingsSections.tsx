@@ -1,9 +1,12 @@
-import { Button, Input, InputNumber, Select, Tag } from 'antd'
+import { Button, Input, InputNumber, Select, Space, Tag } from 'antd'
 import { useTranslation } from 'react-i18next'
+import type { ConnectionStatus } from '@shared/types/cluster'
 import type { ClusterSettings, ClusterSettingsSectionId } from '@shared/types/clusterSettings'
 import { DEFAULT_NODE_SHELL_IMAGE } from '@shared/types/clusterSettings'
+import type { PrometheusStatus } from '@shared/types/prometheus'
 import type { ClusterEntry } from '../../stores/clusterStore'
 import { SettingsRow, SettingsSection, SettingsToggleRow } from '../Layout/SettingsPrimitives'
+import { StatusBadge, type StatusBadgeVariant } from '../ui/StatusBadge'
 
 type PatchFn = <K extends keyof ClusterSettings>(
   section: K,
@@ -16,9 +19,25 @@ interface SectionProps {
   cluster: ClusterEntry
 }
 
+/** Prometheus discovery for the cluster, shown and re-run from the Metrics page. */
+export interface ClusterMetricsProbe {
+  status: PrometheusStatus | null
+  testing: boolean
+  onTest: () => void
+}
+
+const CONNECTION_BADGE: Record<ConnectionStatus, { labelKey: string; variant: StatusBadgeVariant }> = {
+  connected: { labelKey: 'common.connected', variant: 'running' },
+  connecting: { labelKey: 'common.connecting', variant: 'pending' },
+  error: { labelKey: 'common.error', variant: 'failed' },
+  disconnected: { labelKey: 'common.disconnected', variant: 'default' },
+  idle: { labelKey: 'common.idle', variant: 'default' }
+}
+
 function GeneralSection({ settings, patch, cluster }: SectionProps): React.JSX.Element {
   const { t } = useTranslation()
   const g = settings.general
+  const connection = CONNECTION_BADGE[cluster.status]
   return (
     <>
       <SettingsSection title={t('clusterSettings.general.infoTitle')} description={t('clusterSettings.general.infoHint')}>
@@ -34,7 +53,13 @@ function GeneralSection({ settings, patch, cluster }: SectionProps): React.JSX.E
         <SettingsRow title={t('clusterSettings.general.clusterId')} control={<Tag>{cluster.id.slice(0, 8)}…</Tag>} />
         <SettingsRow
           title={t('clusterSettings.general.status')}
-          control={<Tag>{cluster.status}</Tag>}
+          control={
+            <StatusBadge
+              label={t(connection.labelKey)}
+              variant={connection.variant}
+              detail={cluster.status === 'error' ? cluster.errorMessage : undefined}
+            />
+          }
         />
         <SettingsRow
           title={t('clusterSettings.general.lastOpened')}
@@ -52,10 +77,10 @@ function GeneralSection({ settings, patch, cluster }: SectionProps): React.JSX.E
               allowClear
               placeholder="—"
               options={[
-                { value: 'dev', label: 'Dev' },
-                { value: 'staging', label: 'Staging' },
-                { value: 'prod', label: 'Prod' },
-                { value: 'other', label: 'Other' }
+                { value: 'dev', label: t('clusterSettings.general.envDev') },
+                { value: 'staging', label: t('clusterSettings.general.envStaging') },
+                { value: 'prod', label: t('clusterSettings.general.envProd') },
+                { value: 'other', label: t('clusterSettings.general.envOther') }
               ]}
               onChange={(v) => patch('general', { environment: (v ?? '') as typeof g.environment })}
             />
@@ -99,17 +124,17 @@ function ProxySection({ settings, patch }: SectionProps): React.JSX.Element {
     <SettingsSection title={t('clusterSettings.proxy.title')} description={t('clusterSettings.proxy.hint')}>
       <SettingsRow
         stacked
-        title="HTTP proxy"
+        title={t('clusterSettings.proxy.httpProxy')}
         control={<Input value={p.httpProxy} onChange={(e) => patch('proxy', { httpProxy: e.target.value })} placeholder="http://proxy:8080" />}
       />
       <SettingsRow
         stacked
-        title="HTTPS proxy"
+        title={t('clusterSettings.proxy.httpsProxy')}
         control={<Input value={p.httpsProxy} onChange={(e) => patch('proxy', { httpsProxy: e.target.value })} placeholder="http://proxy:8080" />}
       />
       <SettingsRow
         stacked
-        title="No-proxy"
+        title={t('clusterSettings.proxy.noProxy')}
         description={t('clusterSettings.proxy.noProxyHint')}
         control={<Input value={p.noProxy} onChange={(e) => patch('proxy', { noProxy: e.target.value })} placeholder="localhost,127.0.0.1,.svc" />}
       />
@@ -284,25 +309,34 @@ function NamespacesSection({ settings, patch, cluster }: SectionProps): React.JS
   )
 }
 
-function MetricsSection({
-  settings,
-  patch,
-  prometheusUrl,
-  setPrometheusUrl,
-  onDiscover,
-  discovering,
-  connected
-}: SectionProps & {
-  prometheusUrl: string
-  setPrometheusUrl: (v: string) => void
-  onDiscover: () => void
-  discovering: boolean
-  connected: boolean
-}): React.JSX.Element {
+function MetricsSection({ settings, patch, cluster, probe }: SectionProps & { probe: ClusterMetricsProbe }): React.JSX.Element {
   const { t } = useTranslation()
   const m = settings.metrics
+  const connected = cluster.status === 'connected'
+  const status = probe.status
   return (
     <SettingsSection title={t('clusterSettings.metrics.title')} description={t('clusterSettings.metrics.hint')}>
+      <SettingsRow
+        title={t('clusterSettings.metrics.status')}
+        description={connected ? undefined : t('clusterEdit.prometheusConnectHint')}
+        control={
+          <div className="ml-cluster-settings-inline">
+            {!status ? (
+              <StatusBadge label={t('clusterEdit.prometheusUnknown')} variant="unknown" />
+            ) : status.available ? (
+              <StatusBadge
+                label={t('clusterEdit.prometheusConnected', { method: status.discoveryMethod })}
+                variant="running"
+              />
+            ) : (
+              <StatusBadge label={t('clusterEdit.prometheusNotFound')} variant="default" />
+            )}
+            <Button loading={probe.testing} disabled={!connected} onClick={probe.onTest}>
+              {t('clusterSettings.metrics.testQuery')}
+            </Button>
+          </div>
+        }
+      />
       <SettingsRow
         title={t('clusterSettings.metrics.source')}
         control={
@@ -324,11 +358,9 @@ function MetricsSection({
         description={t('clusterEdit.prometheusHint')}
         control={
           <Input
-            value={prometheusUrl || m.endpointUrl}
-            onChange={(e) => {
-              setPrometheusUrl(e.target.value)
-              patch('metrics', { endpointUrl: e.target.value })
-            }}
+            allowClear
+            value={m.endpointUrl}
+            onChange={(e) => patch('metrics', { endpointUrl: e.target.value })}
             placeholder={t('clusterEdit.prometheusPlaceholder')}
           />
         }
@@ -392,7 +424,7 @@ function MetricsSection({
       {m.authType === 'bearer' ? (
         <SettingsRow
           stacked
-          title="Bearer token"
+          title={t('clusterSettings.metrics.bearerToken')}
           control={<Input.TextArea rows={2} value={m.authBearer} onChange={(e) => patch('metrics', { authBearer: e.target.value })} />}
         />
       ) : null}
@@ -406,11 +438,6 @@ function MetricsSection({
         checked={m.hideUnused}
         onChange={(hideUnused) => patch('metrics', { hideUnused })}
       />
-      <div className="ml-settings-row">
-        <Button size="small" loading={discovering} disabled={!connected} onClick={onDiscover}>
-          {t('clusterSettings.metrics.testQuery')}
-        </Button>
-      </div>
     </SettingsSection>
   )
 }
@@ -463,20 +490,19 @@ function NodeShellSection({ settings, patch }: SectionProps): React.JSX.Element 
         title={t('clusterSettings.nodeShell.image')}
         description={t('clusterSettings.nodeShell.imageHint', { default: DEFAULT_NODE_SHELL_IMAGE })}
         control={
-          <Input
-            value={ns.image}
-            onChange={(e) => patch('nodeShell', { image: e.target.value })}
-            placeholder={DEFAULT_NODE_SHELL_IMAGE}
-            addonAfter={
-              <button
-                type="button"
-                className="ml-cluster-settings-reset"
-                onClick={() => patch('nodeShell', { image: DEFAULT_NODE_SHELL_IMAGE })}
-              >
-                {t('clusterSettings.nodeShell.resetDefault')}
-              </button>
-            }
-          />
+          <Space.Compact className="ml-cluster-settings-compact">
+            <Input
+              value={ns.image}
+              onChange={(e) => patch('nodeShell', { image: e.target.value })}
+              placeholder={DEFAULT_NODE_SHELL_IMAGE}
+            />
+            <Button
+              disabled={ns.image === DEFAULT_NODE_SHELL_IMAGE}
+              onClick={() => patch('nodeShell', { image: DEFAULT_NODE_SHELL_IMAGE })}
+            >
+              {t('clusterSettings.nodeShell.resetDefault')}
+            </Button>
+          </Space.Compact>
         }
       />
       <SettingsRow
@@ -501,7 +527,7 @@ function NodeShellSection({ settings, patch }: SectionProps): React.JSX.Element 
             value={ns.pullSecret}
             onChange={(e) => patch('nodeShell', { pullSecret: e.target.value })}
             style={{ width: 200 }}
-            placeholder="optional"
+            placeholder={t('clusterSettings.nodeShell.pullSecretPlaceholder')}
           />
         }
       />
@@ -663,23 +689,23 @@ function IntegrationsSection({ settings, patch }: SectionProps): React.JSX.Eleme
     { id: 'argocd', url: 'argoCdUrl', user: 'argoCdUsername', pass: 'argoCdPassword' }
   ] as const
   return (
-    <SettingsSection title={t('clusterSettings.integrations.title')} description={t('clusterSettings.integrations.hint')}>
+    <>
+      <p className="ml-cluster-settings-intro">{t('clusterSettings.integrations.hint')}</p>
       {apps.map((app) => (
-        <div key={app.id} className="ml-settings-app-block">
+        <SettingsSection key={app.id} title={t(`clusterApps.kinds.${app.id}`)}>
           <SettingsRow
             stacked
-            title={t(`clusterApps.kinds.${app.id}`)}
+            title={t('clusterSettings.integrations.url')}
             description={t('clusterSettings.integrations.urlHint')}
             control={
               <Input
                 value={i[app.url]}
                 onChange={(e) => patch('integrations', { [app.url]: e.target.value })}
-                placeholder="https://grafana.example.com"
+                placeholder={`https://${app.id}.example.com`}
               />
             }
           />
           <SettingsRow
-            stacked
             title={t('clusterApps.user')}
             control={
               <Input
@@ -687,38 +713,41 @@ function IntegrationsSection({ settings, patch }: SectionProps): React.JSX.Eleme
                 onChange={(e) => patch('integrations', { [app.user]: e.target.value })}
                 placeholder="admin"
                 autoComplete="off"
+                style={{ width: 220 }}
               />
             }
           />
           <SettingsRow
-            stacked
             title={t('clusterApps.password')}
             control={
               <Input.Password
                 value={i[app.pass]}
                 onChange={(e) => patch('integrations', { [app.pass]: e.target.value })}
                 autoComplete="new-password"
+                style={{ width: 220 }}
               />
             }
           />
-        </div>
+        </SettingsSection>
       ))}
-      {(
-        [
-          ['lokiUrl', 'Loki'],
-          ['jaegerUrl', 'Jaeger'],
-          ['alertmanagerUrl', 'Alertmanager'],
-          ['webhookUrl', 'Webhook']
-        ] as const
-      ).map(([key, label]) => (
-        <SettingsRow
-          key={key}
-          stacked
-          title={label}
-          control={<Input value={i[key]} onChange={(e) => patch('integrations', { [key]: e.target.value })} placeholder="https://" />}
-        />
-      ))}
-    </SettingsSection>
+      <SettingsSection title={t('clusterSettings.integrations.otherTitle')}>
+        {(
+          [
+            ['lokiUrl', 'Loki'],
+            ['jaegerUrl', 'Jaeger'],
+            ['alertmanagerUrl', 'Alertmanager'],
+            ['webhookUrl', 'Webhook']
+          ] as const
+        ).map(([key, label]) => (
+          <SettingsRow
+            key={key}
+            stacked
+            title={label}
+            control={<Input value={i[key]} onChange={(e) => patch('integrations', { [key]: e.target.value })} placeholder="https://" />}
+          />
+        ))}
+      </SettingsSection>
+    </>
   )
 }
 
@@ -844,10 +873,7 @@ export function ClusterSettingsSectionBody(props: {
   settings: ClusterSettings
   patch: PatchFn
   cluster: ClusterEntry
-  prometheusUrl: string
-  setPrometheusUrl: (v: string) => void
-  onDiscover: () => void
-  discovering: boolean
+  probe: ClusterMetricsProbe
 }): React.JSX.Element {
   const base = {
     settings: props.settings,
@@ -864,16 +890,7 @@ export function ClusterSettingsSectionBody(props: {
     case 'namespaces':
       return <NamespacesSection {...base} />
     case 'metrics':
-      return (
-        <MetricsSection
-          {...base}
-          prometheusUrl={props.prometheusUrl}
-          setPrometheusUrl={props.setPrometheusUrl}
-          onDiscover={props.onDiscover}
-          discovering={props.discovering}
-          connected={props.cluster.status === 'connected'}
-        />
-      )
+      return <MetricsSection {...base} probe={props.probe} />
     case 'lensMetrics':
       return <LensMetricsSection {...base} />
     case 'nodeShell':

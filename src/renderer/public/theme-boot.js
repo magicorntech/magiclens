@@ -42,5 +42,22 @@
   } catch (e) {
     /* Storage unreadable: React applies the default theme a moment later. */
   }
-  root.style.backgroundColor = 'var(--ml-bg-layout)'
+  // Liquid Glass (theme/windowGlass.ts keeps this copy of the setting): the look on every
+  // platform, a see-through frame on macOS only.
+  var seeThrough = false
+  try {
+    var glass = JSON.parse(localStorage.getItem('magiclens-window-glass') || 'null')
+    if (glass && (glass.strength === 'opaque' || glass.strength === 'regular' || glass.strength === 'clear')) {
+      root.setAttribute('data-glass', glass.strength)
+    }
+    if (glass && glass.transparency > 0 && glass.transparency <= 15 && /mac/i.test(navigator.platform)) {
+      seeThrough = true
+      root.setAttribute('data-window-glass', 'native')
+      root.setAttribute('data-window-blur', glass.blur === false ? 'off' : 'on')
+      root.style.setProperty('--ml-window-opacity', 100 - glass.transparency + '%')
+    }
+  } catch (e) {
+    /* No readable setting: the frame paints solid. */
+  }
+  root.style.backgroundColor = seeThrough ? 'transparent' : 'var(--ml-bg-layout)'
 })()

@@ -63,9 +63,12 @@ export function useRelativeTime(): (iso: string | undefined) => string | null {
   }
 }
 
-/** Node count, only fetched for a connected cluster (shares the cache with the Nodes page). */
+/**
+ * Node count of a connected cluster, kept current while the row is on screen (shares the watch and
+ * the cache with the Nodes page). Read once, it showed the count from when the page was opened.
+ */
 function useNodeCount(cluster: ClusterEntry): number | undefined {
-  const { data } = useResourceList(cluster.status === 'connected' ? cluster.id : null, 'ALL', 'Nodes', false)
+  const { data } = useResourceList(cluster.status === 'connected' ? cluster.id : null, 'ALL', 'Nodes', true)
   return data && 'items' in data ? data.items.length : undefined
 }
 

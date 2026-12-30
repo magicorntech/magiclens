@@ -18,9 +18,6 @@
 }
 
 /* The search hint scrolled forever; an ellipsis communicates the same thing without motion. */
-.app-top-bar-search-text.is-overflow .app-top-bar-search-text__track {
-  animation: none !important;
-}
 
 .app-top-bar-search-text.is-overflow {
   text-overflow: ellipsis;

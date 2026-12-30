@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MagicLens">
+<g fill="none" stroke="#000000" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+<path d="M96 180V132a36 36 0 0 1 36-36h48"/><path d="M332 96h48a36 36 0 0 1 36 36v48"/>
+<path d="M416 332v48a36 36 0 0 1-36 36h-48"/><path d="M180 416h-48a36 36 0 0 1-36-36v-48"/></g>
+<circle cx="256" cy="256" r="78" fill="#000000"/>
+</svg>

@@ -234,12 +234,9 @@ export const tr: TranslationOverrides = {
     title: 'Ayarlar',
     searchPlaceholder: 'Ayarlarda ara',
     searchEmpty: 'Eşleşen ayar yok',
-    subtitle: 'MagicLens tercihleri',
     panes: {
       app: 'Uygulama',
       clusters: 'Kümeler',
-      theme: 'Tema',
-      type: 'Yazı',
       layout: 'Yerleşim',
       sidebar: 'Kenar çubuğu',
       order: 'Sıra',
@@ -255,7 +252,9 @@ export const tr: TranslationOverrides = {
       options: 'Seçenekler'
     },
     navGroups: {
-      preferences: 'Tercihler',
+      app: 'Uygulama',
+      clusters: 'Kümeler',
+      tools: 'Araçlar',
       system: 'Sistem'
     },
     sections: {
@@ -385,7 +384,7 @@ export const tr: TranslationOverrides = {
     },
     general: {
       pageSizeTitle: 'Tablo sayfa boyutu',
-      pageSizeHint: 'Bir tablo ilk açıldığında kaç satır göstereceği. Tüm listeler için geçerlidir.',
+      pageSizeHint: 'Bir tablo ilk açıldığında kaç satır göstereceği. Nodes tablosu dışındaki tüm listeler için geçerlidir; onunki Görünüm altındadır.',
       pageSize: 'Sayfa başına satır',
       refreshTitle: 'Kaynak yenileme aralığı',
       refreshHint:
@@ -556,6 +555,8 @@ export const tr: TranslationOverrides = {
         'Nodes sayfasında hangi bölümlerin görüneceğini seçin, sürükleyerek sıralayın ve her birini tam ya da yarım genişlik yapın.',
       nodesWidthFull: 'Tam genişlik — yarıma geçmek için tıkla',
       nodesWidthCycle: 'Genişlik: {{size}}. Sonraki boyut için tıklayın.',
+      nodesTableRows: 'Nodes tablosunda sayfa başına satır',
+      nodesTableRowsHint: 'Kart bir sayfalık satıra göre büyür. Başka bir yükseklik için alt kenarından sürükleyin.',
       nodesWidthHalf: 'Yarım genişlik — tama geçmek için tıkla',
       sidebarTitle: 'Kenar çubuğu',
       showFavorites: 'Favoriler bölümünü göster',
@@ -709,7 +710,15 @@ export const tr: TranslationOverrides = {
       intro:
         'Açık ve koyu ayrı paletler. White ve Black sade tabanlar; Classic ve Worlds geri kalanı renklendirir.',
       modeTitle: 'Mod',
-      modeHint: 'Açık, koyu veya sistemi takip et.',
+      glassTitle: 'Liquid Glass',
+      glassOff: 'Kapalı',
+      glassOpaque: 'Opak',
+      glassRegular: 'Liquid Glass',
+      glassClear: 'Daha saydam',
+      glassTransparency: 'Saydamlık',
+      glassTransparencyOpaqueHint: 'Opak seçiliyken çerçeve saydamlaşmaz.',
+      glassBlur: 'Bulanıklık',
+      glassBlurHint: 'Bulanıklığı kapatmak, MagicLens yeniden açıldığında uygulanır.',
       modeLight: 'Açık',
       modeDark: 'Koyu',
       modeSystem: 'Sistem',
@@ -756,7 +765,6 @@ export const tr: TranslationOverrides = {
       customAccentHint: 'Bu mod için vurgu, arka plan, yüzey ve kenar çubuğu. Paleti saklamak için bir isim ver.',
       customSwatch: 'Kendi vurgu rengin',
       typographyTitle: 'Yazı',
-      typographyHint: 'Font ve okunabilirlik. Renk teması aynı kalır.',
       font: 'Font',
       font_default: 'Varsayılan (Inter)',
       font_system: 'Sistem UI',
@@ -1133,6 +1141,59 @@ export const tr: TranslationOverrides = {
       noteReminder: 'Yarın 10:00'
     }
   },
+  sessions: {
+    title: 'Kabuk oturumları',
+    titleRunning: 'Kabuk oturumları, {{count}} tanesi çalışıyor',
+    open: 'Aç',
+    viewOutput: 'Çıktıyı göster',
+    end: 'Oturumu bitir',
+    restart: 'Oturumu yeniden başlat',
+    delete: 'Kaydı sil',
+    clearEnded: 'Bitenleri temizle',
+    clearEndedConfirm: 'Biten tüm oturumların kaydı ve saklanan çıktısı silinsin mi?',
+    search: 'Oturum ara',
+    filterAll: 'Tümü',
+    filterRunning: 'Çalışan',
+    filterEnded: 'Biten',
+    scopeAll: 'Tüm kümeler',
+    scopeCluster: 'Bu küme',
+    empty: 'Henüz kabuk oturumu yok. Açtığın terminaller ve pod kabukları burada listelenir.',
+    emptyFiltered: 'Eşleşen oturum yok.',
+    back: 'Oturumlara dön',
+    refresh: 'Yenile',
+    truncated: 'Çıktının yalnızca son bölümü saklandı.',
+    noOutput: 'Bu oturumun çıktısı saklanmadı.',
+    hidePanel: 'Paneli gizle. Terminaller çalışmaya devam eder.',
+    startFailed: 'Başlatılamadı: {{message}}',
+    execHint: 'Bu sekmeden ayrılınca açık kalır. 30 dakika işlem olmazsa kapanır.',
+    nodeHint:
+      'Bu node üzerinde ayrıcalıklı bir debug pod içinde çalışır (kubectl debug node gibi), bu yüzden böyle bir pod oluşturma izni gerekir. Bu sekmeden ayrılınca kabuk kapanır.',
+    kind: {
+      terminal: 'Terminal',
+      podExec: 'Pod kabuğu',
+      nodeExec: 'Node kabuğu'
+    },
+    status: {
+      connecting: 'Bağlanıyor',
+      connected: 'Bağlı',
+      running: 'Çalışıyor',
+      ended: 'Bitti'
+    },
+    reason: {
+      closed: 'Kapatıldı',
+      windowClosed: 'Pencere kapatıldı',
+      disconnected: 'Küme bağlantısı kesildi',
+      idle: '30 dakika boşta kaldı',
+      appQuit: 'MagicLens kapatıldı',
+      exited: '{{code}} koduyla çıktı',
+      ended: 'Oturum bitti'
+    }
+  },
+  tableSort: {
+    lock: 'Bu sıralamayı kilitle',
+    unlock: 'Sıralama kilidini aç',
+    lockHint: 'Bu sıralamayı kilitle. Sonra seçtiğin sütun bunun içinde sıralar. Buradaki değerlerin neredeyse hepsi farklıysa tabloyu o sütun sıralar.'
+  },
   workspaces: {
       accent: 'Renk',
       accentHint: 'Bu workspace’i ve cluster’larını kenar çubuğunda renklendirir.',
@@ -1156,6 +1217,8 @@ export const tr: TranslationOverrides = {
     selectClusters: 'Bu workspace için küme seçin',
     reorderHint: 'Kümenin yerini değiştirmek için sürükleyin veya workspace’ten kaldırın.',
     removeCluster: 'Workspace’ten kaldır',
+    connectAll: 'Tümüne bağlan',
+    disconnectAll: 'Tümünün bağlantısını kes',
     moveUp: 'Yukarı al',
     moveDown: 'Aşağı al',
     shortcut: 'Klavye kısayolu',
@@ -1438,7 +1501,9 @@ export const tr: TranslationOverrides = {
     options: '{{title}} seçenekleri',
     resize: '{{title}} boyutunu değiştir',
     moved: '{{title}} {{total}} içinde {{position}}. sıraya taşındı.',
-    resized: '{{title}} artık {{size}}.'
+    resized: '{{title}} artık {{size}}.',
+    loading: 'Yükleniyor',
+    retry: 'Yeniden dene'
   },
   nodesOverview: {
     title: 'Nodes genel bakış',
@@ -1458,6 +1523,7 @@ export const tr: TranslationOverrides = {
     resizeTable: 'Node tablosunu yeniden boyutlandır',
     growTable: 'Node tablosunu büyüt',
     shrinkTable: 'Node tablosunu küçült',
+    resizeTableHint: 'Tablo yüksekliğini değiştirmek için sürükleyin veya bu kenara odaklanıp ok tuşlarına basın.',
     health: {
       cluster: 'Cluster sağlığı',
       healthy: 'Sağlıklı',
@@ -1541,7 +1607,50 @@ export const tr: TranslationOverrides = {
       },
       noRole: 'rol yok',
       versionsSkew: '{{count}} sürüm',
-      versionsUniform: 'tek tip'
+      versionsUniform: 'tek tip',
+      capacityHintAt: 'Ayrılabilir kapasitenin canlı kullanımı. İşaret %{{percent}}’i gösterir.',
+      threshold: '%{{percent}} eşiği',
+      cpuHistoryTitle: 'CPU doluluğu (%)',
+      memoryHistoryTitle: 'Bellek kullanımı (%)',
+      historyAria: '{{title}}, {{range}}: {{count}} node, şu an en yoğunu %{{value}}. Node’lar açıklamada listelenir.',
+      historyLegend: 'Grafiklerdeki node’lar',
+      historyTop: '{{total}} içinden ilk {{count}}',
+      historyTopHint: 'En yoğun {{count}} node çizilir. Diğer {{rest}} node, Node başına kullanım’da.',
+      openNode: '{{name}} node’unu aç',
+      mapMetric: 'Metrik',
+      sortBy: 'Sıralama ölçütü',
+      rankBy: 'Sıralama ölçütü',
+      restartsCount_one: '{{count}} yeniden başlatma',
+      restartsCount_other: '{{count}} yeniden başlatma'
+    },
+    states: {
+      summaryError: 'Cluster özeti yüklenemedi.',
+      summaryIdle: 'Cluster özeti, cluster bağlandığında yüklenir.',
+      historyError: 'Kullanım geçmişi yüklenemedi.',
+      historyEmpty: 'Son {{range}} için node-exporter verisi yok. Daha uzun bir aralık deneyin.',
+      cpuHistoryEmpty: 'Bu aralıkta bu node’lar için CPU geçmişi yok.',
+      memoryHistoryEmpty: 'Bu aralıkta bu node’lar için bellek geçmişi yok.',
+      podsUnavailable: 'Pod listesi yüklenemediği için sıralanacak veri yok.',
+      countUnavailable: 'Yüklenemedi'
+    },
+    insights: {
+      highestCpu: 'En yüksek CPU',
+      highestMemory: 'En yüksek bellek',
+      newest: 'En yeni node',
+      oldest: 'En eski node',
+      notReady: 'Hazır değil',
+      restarts: 'En çok yeniden başlatma',
+      none: 'Yok',
+      allReady: 'Tüm node’lar hazır',
+      noRestarts: 'Yeniden başlayan pod yok'
+    },
+    reserved: {
+      cpuReserved: 'Ayrılmış CPU',
+      memoryReserved: 'Ayrılmış bellek',
+      allocatable: '{{value}} ayrılabilir',
+      ofCapacity: 'kapasitenin %{{percent}}’i',
+      used: '%{{percent}} kullanımda',
+      allReady: 'tümü hazır'
     }
   },
   nodePods: {
@@ -1560,6 +1669,7 @@ export const tr: TranslationOverrides = {
     empty: 'Bu node üzerinde planlanmış pod yok'
   },
   metricsCharts: {
+    nodeUsagePodsOnly: 'Yalnız bu node’daki podlar. Node’un kendi kullanımı için Prometheus’ta node-exporter gerekir.',
     networkReceive: 'Ağ alımı',
     networkTransmit: 'Ağ gönderimi',
     containerDisk: 'Konteyner disk kullanımı',
@@ -2441,7 +2551,11 @@ export const tr: TranslationOverrides = {
       tags: 'Etiketler',
       tagsHint: 'Eklemek için Enter’a basın.',
       tagsPlaceholder: 'prod, eu-west…',
-      notes: 'Notlar'
+      notes: 'Notlar',
+      envDev: 'Dev',
+      envStaging: 'Staging',
+      envProd: 'Prod',
+      envOther: 'Diğer'
     },
     proxy: {
       title: 'HTTP / HTTPS proxy',
@@ -2450,7 +2564,10 @@ export const tr: TranslationOverrides = {
       username: 'Kullanıcı adı',
       password: 'Şifre',
       failover: 'Yedekleme (failover)',
-      failoverHint: 'Birincil proxy başarısız olunca alternatif dene.'
+      failoverHint: 'Birincil proxy başarısız olunca alternatif dene.',
+      httpProxy: 'HTTP proxy',
+      httpsProxy: 'HTTPS proxy',
+      noProxy: 'Proxy dışı host’lar'
     },
     terminal: {
       title: 'Terminal varsayılanları',
@@ -2492,6 +2609,8 @@ export const tr: TranslationOverrides = {
       authNone: 'Yok',
       pathPrefix: 'Path öneki',
       hideUnused: 'Kullanılmayan metrikleri gizle',
+      status: 'Prometheus durumu',
+      bearerToken: 'Bearer token',
       testQuery: 'Test / yeniden keşfet'
     },
     lensMetrics: {
@@ -2517,7 +2636,8 @@ export const tr: TranslationOverrides = {
       nodeSelectorHint: 'key=value veya JSON nesnesi.',
       tolerations: 'Toleration’lar (JSON)',
       tolerationsHint: 'Toleration JSON dizisi. Varsayılan Exists tüm taint’lere uyar.',
-      cleanupTtl: 'Temizlik TTL (saniye)'
+      cleanupTtl: 'Temizlik TTL (saniye)',
+      pullSecretPlaceholder: 'İsteğe bağlı'
     },
     security: {
       title: 'Güvenlik',
@@ -2545,7 +2665,9 @@ export const tr: TranslationOverrides = {
     integrations: {
       title: 'Entegrasyonlar',
       hint: 'Grafana, Prometheus ve Argo CD Service’leri cluster içinde aranır. URL’yi yalnızca dışarıdan açmak istersen yaz.',
-      urlHint: 'Boş bırakırsanız cluster içindeki Service port-forward ile açılır. Kendi URL’nizi yazarsanız o kullanılır.'
+      urlHint: 'Boş bırakırsanız cluster içindeki Service port-forward ile açılır. Kendi URL’nizi yazarsanız o kullanılır.',
+      url: 'URL',
+      otherTitle: 'Diğer uç noktalar'
     },
     performance: {
       title: 'Performans',
@@ -2676,7 +2798,35 @@ export const tr: TranslationOverrides = {
     noSectionMatch: 'Eşleşen bölüm yok',
     save: 'Kaydet',
     cancel: 'İptal',
-    close: 'Kapat'
+    close: 'Kapat',
+    navGroups: {
+      cluster: 'Küme',
+      tools: 'Araçlar',
+      observability: 'Gözlemlenebilirlik',
+      advanced: 'Gelişmiş'
+    },
+    searchMore: '+{{count}} tane daha',
+    identityTitle: 'Ad ve logo',
+    nameRequired: 'Bir görünen ad girin.',
+    logo: 'Logo',
+    logoHint: 'PNG, JPG veya ICO. Küme sekmesinde ve küme listelerinde gösterilir.',
+    uploadLogo: 'Logo yükle',
+    cropLogo: 'Logoyu kırp',
+    applyLogo: 'Logoyu kullan',
+    kubeconfigSource: 'Kaynak',
+    kubeconfigStored: 'MagicLens içinde saklanıyor',
+    kubeconfigYaml: 'YAML',
+    kubeconfigYamlHint:
+      'Yalnızca bu kümenin kullandığı context. Düzenlemeler aşağıdaki Kaydet ile değil, düzenleyiciden kaydedilir.',
+    discardKubeconfigTitle: 'Kubeconfig düzenlemeleri atılsın mı?',
+    discardKubeconfigBody: 'Değiştirdiğiniz YAML kaydedilmedi.',
+    unsavedChanges: 'Kaydedilmemiş değişiklikler',
+    saved: 'Küme ayarları kaydedildi',
+    saveFailed: 'Küme ayarları kaydedilemedi: {{error}}',
+    discardTitle: '{{name}} için yapılan değişiklikler atılsın mı?',
+    discardBody: 'Değiştirdiğiniz ayarlar kaydedilmedi.',
+    discard: 'Değişiklikleri at',
+    keepEditing: 'Düzenlemeye devam et'
   },
   clusterBg: {
     title: 'Workspace arka planı',
@@ -2689,7 +2839,11 @@ export const tr: TranslationOverrides = {
     default: 'Varsayılan',
     solid: 'Opak',
     panelHint:
-      'Kaynak menüleri, tablolar (Pod’lar, Deployment’lar, …) ve başlıkların duvar kağıdı üzerinde ne kadar şeffaf görüneceğini kontrol eder.'
+      'Kaynak menüleri, tablolar (Pod’lar, Deployment’lar, …) ve başlıkların duvar kağıdı üzerinde ne kadar şeffaf görüneceğini kontrol eder.',
+    image: 'Görsel',
+    none: 'Yok',
+    customTile: 'Özel',
+    ownImage: 'Kendi görseliniz'
   },
   clusterView: {
     disconnectedTitle: 'Küme bağlı değil',

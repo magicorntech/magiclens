@@ -8,6 +8,7 @@ import { normalizeMenuBarWidgetPrefs } from '@shared/types/menuBarWidget'
 import { normalizeNodesDashboardPrefs } from '@shared/types/nodesDashboard'
 import { normalizeKeyboardShortcuts } from '@shared/types/keyboardShortcuts'
 import { normalizeAppLocale } from '@shared/types/locale'
+import { normalizeWindowGlassPrefs } from '@shared/types/windowGlass'
 
 interface AppSettings {
   hasSeenWelcome: boolean
@@ -137,7 +138,8 @@ export function getDisplaySettings(): DisplaySettings {
     keyboardShortcuts: normalizeKeyboardShortcuts(stored?.keyboardShortcuts),
     locale: normalizeAppLocale(stored?.locale),
     kubeconfigScanPath: typeof stored?.kubeconfigScanPath === 'string' ? stored.kubeconfigScanPath : '',
-    navIconBrightness: normalizeNavIconBrightness(stored?.navIconBrightness)
+    navIconBrightness: normalizeNavIconBrightness(stored?.navIconBrightness),
+    windowGlass: normalizeWindowGlassPrefs(stored?.windowGlass)
   }
 }
 
@@ -166,7 +168,10 @@ export function setDisplaySettings(patch: Partial<DisplaySettings>): DisplaySett
       patch.kubeconfigScanPath !== undefined ? patch.kubeconfigScanPath : current.kubeconfigScanPath,
     navIconBrightness: normalizeNavIconBrightness(
       patch.navIconBrightness !== undefined ? patch.navIconBrightness : current.navIconBrightness
-    )
+    ),
+    windowGlass: patch.windowGlass
+      ? normalizeWindowGlassPrefs({ ...current.windowGlass, ...patch.windowGlass })
+      : current.windowGlass
   }
   store.set('displaySettings', next)
   return next

@@ -1,5 +1,5 @@
 import { Button, Tabs, Tooltip } from 'antd'
-import { PanelBottom, PanelLeft, PanelRight, X } from 'lucide-react'
+import { History, PanelBottom, PanelLeft, PanelRight, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { UtilityPanelPlacement } from '@shared/types/app'
 import { Icon } from '../ui/Icon'
@@ -7,6 +7,7 @@ import { TerminalView } from '../Terminal/TerminalView'
 import { YamlEditorPanelBody } from '../ResourceTable/YamlEditorPanelBody'
 import { ResourceDetailTabBody } from '../ResourceTable/ResourceDetailTabBody'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
+import { useShellSessionStore } from '../../stores/shellSessionStore'
 import { useBottomPanel } from './BottomPanelContext'
 
 interface BottomPanelProps {
@@ -21,13 +22,16 @@ export function BottomPanel({
   const { t } = useTranslation()
   const { tabs, activeTabId, addTerminalTab, closeTab, setActiveTab, closeAll } = useBottomPanel()
   const setUtilityPanelPlacement = useDisplaySettingsStore((s) => s.setUtilityPanelPlacement)
+  const openSessions = useShellSessionStore((s) => s.openDrawer)
+  // Putting the panel away leaves terminals running, and the button says so when there are any.
+  const closeLabel = tabs.some((tab) => tab.kind === 'terminal') ? t('sessions.hidePanel') : t('chromeExtra.closePanel')
 
   const items = tabs.map((tab) => ({
     key: tab.id,
     label: tab.title,
     children:
       tab.kind === 'terminal' ? (
-        <TerminalView sessionId={tab.id} clusterId={tab.clusterId} isActive={activeTabId === tab.id} />
+        <TerminalView sessionId={tab.id} clusterId={tab.clusterId} title={tab.title} isActive={activeTabId === tab.id} />
       ) : tab.kind === 'yaml' ? (
         <YamlEditorPanelBody key={tab.id} tab={tab} onDone={() => closeTab(tab.id)} />
       ) : (
@@ -79,13 +83,22 @@ export function BottomPanel({
                     </Tooltip>
                   ))
                 : null}
-              <Tooltip title={t('chromeExtra.closePanel')}>
+              <Tooltip title={t('sessions.title')}>
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<Icon icon={History} variant="detail" />}
+                  onClick={openSessions}
+                  aria-label={t('sessions.title')}
+                />
+              </Tooltip>
+              <Tooltip title={closeLabel}>
                 <Button
                   type="text"
                   size="small"
                   icon={<Icon icon={X} variant="detail" />}
                   onClick={closeAll}
-                  aria-label={t('chromeExtra.closePanel')}
+                  aria-label={closeLabel}
                 />
               </Tooltip>
             </div>

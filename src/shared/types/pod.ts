@@ -1,3 +1,4 @@
+import type { ShellSessionAttach } from './shellSession'
 export interface PodContainerPort {
   name?: string
   containerPort: number
@@ -296,7 +297,12 @@ export interface PodExecDataPayload {
   sessionId: string
   stream: PodExecStream
   chunk: string
+  /** Position in the session's output after this chunk. */
+  seq?: number
 }
+
+/** Starting under an id that is already running joins that session instead of starting another. */
+export type PodExecStartResponse = { ok: true } & ShellSessionAttach
 
 export interface PodExecExitPayload {
   sessionId: string

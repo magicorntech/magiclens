@@ -2,8 +2,10 @@
  * Cluster tabs in the window title bar (ClusterHeaderTabs). The only place tab styles live:
  * tokens only, no !important. Like Chrome and Firefox: tabs are --ml-tab-width wide, like the
  * resource tabs below them, share the strip by shrinking evenly to --ml-tab-min, and only then
- * does the strip scroll. Like Firefox and Arc, the active tab is a raised card that glides from
- * tab to tab (TabIndicator "fill"); hovering an idle tab shows the same shape, flat.
+ * does the strip scroll. The open cluster's tab is part of the page under it: a tab with the
+ * page's own surface, square at the bottom (TabIndicator "fill"). The other tabs are plain names;
+ * on hover they get a wash with that same outline, so a tab keeps one shape and one text weight
+ * whether it is idle, hovered or open, and picking it only fills it in.
  */
 
 .ml-browser-tabs {
@@ -63,40 +65,18 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
 
 /* —— Tab slot (motion wrapper: layout animation + drag transform) —— */
 .ml-browser-tab-slot {
+  --ml-tab-radius: 8px;
   position: relative;
   display: flex;
   align-self: stretch;
   flex: 0 1 var(--ml-tab-width, 184px);
   /* The width also sets the strip's own size; without it a short name makes every tab narrower. */
   width: var(--ml-tab-width, 184px);
-  min-width: var(--ml-tab-min, 92px);
+  min-width: var(--ml-tab-min, 120px);
   max-width: var(--ml-tab-width, 184px);
   /* Lets a squeezed tab drop its logo and idle close button (container queries below). */
   container-type: inline-size;
   container-name: ml-tab;
-}
-
-/* Hairline between neighbouring inactive tabs, hidden next to the active / hovered one. */
-.ml-browser-tab-slot + .ml-browser-tab-slot::before {
-  content: '';
-  position: absolute;
-  left: -2px;
-  top: 50%;
-  width: 1px;
-  height: 16px;
-  margin-top: -8px;
-  background: var(--ml-border);
-  opacity: 0.8;
-  pointer-events: none;
-}
-
-.ml-browser-tab-slot:has(.is-active)::before,
-.ml-browser-tab-slot:has(.is-active) + .ml-browser-tab-slot::before,
-.ml-browser-tab-slot:hover::before,
-.ml-browser-tab-slot:hover + .ml-browser-tab-slot::before,
-.ml-browser-tab-slot.is-dragging::before,
-.ml-browser-tab-slot.is-dragging + .ml-browser-tab-slot::before {
-  opacity: 0;
 }
 
 .ml-browser-tab-slot.is-dragging {
@@ -113,28 +93,26 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
   isolation: isolate;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   width: 100%;
   min-width: 0;
   height: 100%;
   margin: 0;
-  padding: 0 10px 0 13px;
+  padding: 0 10px 0 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--ml-tab-radius);
   background: transparent;
   color: var(--ml-text-secondary);
   font: inherit;
   font-size: 13px;
+  /* One weight in every state: a heavier open tab is wider, and its name jumped on the click. */
   font-weight: 500;
   line-height: 1;
   text-align: left;
   cursor: default;
   user-select: none;
   -webkit-user-select: none;
-  transition:
-    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
-    color 150ms cubic-bezier(0.23, 1, 0.32, 1),
-    border-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-browser-tab > *:not(.ml-browser-tab__close),
@@ -143,20 +121,31 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
   pointer-events: none;
 }
 
-/* The card shape, shared by the hover pill and the active tab's sliding card. */
-.ml-browser-tab::after,
-.ml-browser-tab .ml-tab-indicator--fill {
+/* An idle tab's hover wash, in the box the open tab's surface takes (below). */
+.ml-browser-tab::after {
   content: '';
   position: absolute;
-  inset: 6px 1px;
+  inset: 7px 1px 0;
   z-index: -1;
-  border-radius: 9px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--ml-tab-radius) var(--ml-tab-radius) 0 0;
+  background: transparent;
   pointer-events: none;
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.ml-browser-tab::after {
-  background: transparent;
-  transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+/* The open tab: it reaches the bottom of the strip and has no bottom edge, so it and the page
+   below are one surface. */
+.ml-browser-tab .ml-tab-indicator--fill {
+  position: absolute;
+  inset: 7px 1px 0;
+  z-index: -1;
+  border: 1px solid var(--ml-border);
+  border-bottom: 0;
+  border-radius: var(--ml-tab-radius) var(--ml-tab-radius) 0 0;
+  background: var(--ml-bg-container);
+  pointer-events: none;
 }
 
 .ml-browser-tab:not(.is-active):hover {
@@ -174,25 +163,19 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
 
 .ml-browser-tab.is-in-split:not(.is-active)::after {
   border: 1px dashed var(--ml-border);
+  border-bottom: 0;
 }
 
 .ml-browser-tab.is-active {
   z-index: 2;
-  color: var(--ml-tab-active-fg);
-  font-weight: 600;
-}
-
-.ml-browser-tab .ml-tab-indicator--fill {
-  /* Active tab: the accent-tinted selection surface with its accent edge; idle tabs stay flat. */
-  border: 1px solid var(--ml-selected-border);
-  background: var(--ml-selected-bg);
+  color: var(--ml-text);
 }
 
 /* The cluster you are in reads at a glance: its tile is full strength, the others a step back. */
 .ml-browser-tab__logo {
   transition:
-    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
-    filter 150ms cubic-bezier(0.23, 1, 0.32, 1);
+    opacity 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    filter 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .ml-browser-tab:not(.is-active) .ml-browser-tab__logo {
@@ -218,7 +201,10 @@ html.ml-resource-nav-raised .ml-browser-tabs__rail {
   color: var(--ml-text);
 }
 
+/* A tab being dragged is off the page: a whole card, closed at the bottom. */
 .ml-browser-tab-slot.is-dragging .ml-browser-tab::after {
+  bottom: 4px;
+  border-radius: var(--ml-tab-radius);
   border: 1px solid var(--ml-border);
   background: var(--ml-bg-container);
   box-shadow: var(--ml-shadow-md);
@@ -277,13 +263,14 @@ body.ml-browser-tab-dragging * {
   letter-spacing: 0;
 }
 
+/* A name too long for its tab fades out at the edge; an ellipsis would cost three letters. */
 .ml-browser-tab__label {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   padding-bottom: 1px;
+  mask-image: linear-gradient(to right, black calc(100% - 12px), transparent);
 }
 
 .ml-browser-tab__pane {
@@ -317,8 +304,8 @@ body.ml-browser-tab-dragging * {
   flex-shrink: 0;
   width: 20px;
   height: 20px;
-  border-radius: 6px;
-  color: var(--ml-text-secondary);
+  border-radius: 4px;
+  color: var(--ml-text-tertiary);
   opacity: 0;
   cursor: pointer;
   transition:
@@ -335,7 +322,7 @@ body.ml-browser-tab-dragging * {
 }
 
 .ml-browser-tab__close:hover {
-  background: var(--ml-bg-hover);
+  background: color-mix(in srgb, var(--ml-text) 12%, transparent);
   color: var(--ml-text);
 }
 
@@ -343,10 +330,10 @@ body.ml-browser-tab-dragging .ml-browser-tab__close {
   opacity: 0;
 }
 
-/* Squeezed tabs keep the status, name and (when active) close; the logo and idle close go. */
-@container ml-tab (max-width: 128px) {
+/* Squeezed tabs keep the status, name and (when active) close; the logo and idle close go.
+   148px is where a name of average length stops fitting beside the logo. */
+@container ml-tab (max-width: 148px) {
   .ml-browser-tab {
-    gap: 6px;
     padding-left: 10px;
   }
 
@@ -390,7 +377,7 @@ body.ml-browser-tab-dragging .ml-browser-tab__close {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ml-text-secondary);
+  color: var(--ml-text-tertiary);
   cursor: pointer;
   transition:
     background-color 120ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -455,20 +442,6 @@ body.ml-browser-tab-dragging .ml-browser-tab__close {
   pointer-events: none;
 }
 
-/* Accent line on the active cluster tab's top edge. It rides on the sliding fill, so it moves
-   with the card from tab to tab. */
-.ml-browser-tab .ml-tab-indicator--fill::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: 10px;
-  right: 10px;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
-  background: var(--ml-accent-indicator);
-  pointer-events: none;
-}
-
 /* A narrow window: the global search shrinks to its icon (it opens the same palette, Ctrl+K)
    so the cluster tabs keep room for at least two tabs instead of collapsing to nothing. */
 .ml-cluster-tab-strip-tabs {
@@ -495,4 +468,62 @@ body.ml-browser-tab-dragging .ml-browser-tab__close {
   .ml-chrome-actions__search .app-top-bar-search--strip .app-top-bar-kbd {
     display: none !important;
   }
+
+  /* Down to its icon it is a button like the ones beside it, so it drops the field's box. */
+  .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--ml-text-secondary);
+  }
+
+  .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip:hover {
+    background: var(--ml-bg-hover) !important;
+    color: var(--ml-text);
+  }
+
+  .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip:focus-visible {
+    outline: 2px solid var(--ml-focus-ring);
+    outline-offset: 1px;
+  }
+}
+
+/* The same, when the open tabs need the room: the tabs come before the search field, which is
+   one click (or its shortcut) away as an icon. */
+.ml-browser-tabs.is-crowded .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip,
+.ml-browser-tabs.is-crowded .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip.is-expanded,
+.ml-browser-tabs.is-crowded .ml-chrome-actions--strip .ml-chrome-actions__search .ml-expandable-search-host {
+  width: var(--ml-bar-control-h, 30px) !important;
+  min-width: var(--ml-bar-control-h, 30px) !important;
+  max-width: var(--ml-bar-control-h, 30px) !important;
+}
+
+.ml-browser-tabs.is-crowded .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip.is-expanded,
+.ml-browser-tabs.is-crowded .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip {
+  gap: 0 !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+.ml-browser-tabs.is-crowded .ml-chrome-actions__search .app-top-bar-search--strip .app-top-bar-search-text,
+.ml-browser-tabs.is-crowded .ml-chrome-actions__search .app-top-bar-search--strip .app-top-bar-kbd {
+  display: none !important;
+}
+
+/* Down to its icon it is a button like the ones beside it, so it drops the field's box. */
+.ml-browser-tabs.is-crowded .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ml-text-secondary);
+}
+
+.ml-browser-tabs.is-crowded .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip:hover {
+  background: var(--ml-bg-hover) !important;
+  color: var(--ml-text);
+}
+
+.ml-browser-tabs.is-crowded .ml-chrome-actions--strip .ml-chrome-actions__search .app-top-bar-search.app-top-bar-search--strip:focus-visible {
+  outline: 2px solid var(--ml-focus-ring);
+  outline-offset: 1px;
 }

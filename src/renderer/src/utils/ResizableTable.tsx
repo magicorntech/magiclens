@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Table } from 'antd'
 import type { ColumnType, TableProps } from 'antd/es/table'
+import { useTableSort } from './useTableSort'
 import {
   paginationFitsPageSize
 } from './tableLayout'
@@ -136,6 +137,8 @@ function ResizableHeaderCell({
         aria-orientation="vertical"
         aria-label="Resize column"
         className="ml-table-col-resize-handle"
+        // A drag ends in a click on the header, which would turn the column's sort around.
+        onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => {
           e.preventDefault()
           e.stopPropagation()
@@ -224,7 +227,9 @@ function useResizableColumns<T extends object>(
           col.ellipsis === false
             ? { className: 'ml-table-cell--rich' }
             : { className: 'ml-table-cell--text' },
-        onHeaderCell: () => ({
+        // Keeps what the column asked for on its header (a sort click, say) beside the resize props.
+        onHeaderCell: (...args: unknown[]) => ({
+          ...((col.onHeaderCell as ((...a: unknown[]) => object) | undefined)?.(...args) ?? {}),
           width,
           onResize: (nextWidth: number) => {
             setWidths((prev) => ({ ...prev, [key]: Math.max(minColumnWidth(key), nextWidth) }))
@@ -268,6 +273,11 @@ export type ResizableTableProps<T extends object> = TableProps<T> & {
   virtualScroll?: boolean
   /** Grow table body to show all rows on the current page (no inner scroll). */
   fitPageSize?: boolean
+  /**
+   * Remember this table's sort under a scope (a cluster id) and allow locked, stacked sort levels.
+   * Leave it out when the caller already runs `useTableSort` itself, or wants Ant Design's own sort.
+   */
+  sortScope?: string
 }
 
 const SELECTION_COLUMN_WIDTH = 48
@@ -277,22 +287,26 @@ const TABLE_PAGINATION_HEIGHT = 56
 export function ResizableTable<T extends object>({
   tableKey,
   layoutEpoch = 0,
-  columns,
+  columns: columnsProp,
   resizable = true,
   virtualScroll = false,
   fitPageSize: fitPageSizeProp,
+  sortScope,
   scroll: scrollProp,
   components: componentsProp,
   tableLayout,
   rowSelection,
   pagination,
-  dataSource,
+  dataSource: dataSourceProp,
   loading,
   size = 'middle',
   ...rest
 }: ResizableTableProps<T>): React.JSX.Element {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [bodyHeight, setBodyHeight] = useState<number | undefined>()
+  const sorted = useTableSort<T>(sortScope, tableKey, columnsProp as ColumnType<T>[] | undefined, dataSourceProp)
+  const columns = sorted.columns
+  const dataSource = sorted.rows
 
   const fitPageSize =
     fitPageSizeProp ??

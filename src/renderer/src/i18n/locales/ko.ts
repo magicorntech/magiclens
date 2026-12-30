@@ -221,7 +221,15 @@ export const ko: TranslationOverrides = {
       customAccentHint: '사이드바, 버튼, 하이라이트 및 차트 강조색에 적용됩니다.',
       customSwatch: '나만의 강조 색',
       modeTitle: '모드',
-      modeHint: '밝게, 어둡게, 또는 시스템 따르기.',
+      glassTitle: 'Liquid Glass',
+      glassOff: '끔',
+      glassOpaque: '불투명',
+      glassRegular: 'Liquid Glass',
+      glassClear: '더 투명하게',
+      glassTransparency: '투명도',
+      glassTransparencyOpaqueHint: '불투명에서는 테두리가 비치지 않습니다.',
+      glassBlur: '흐림',
+      glassBlurHint: '흐림 끄기는 MagicLens를 다시 시작하면 적용됩니다.',
       modeLight: '밝게',
       modeDark: '어둡게',
       modeSystem: '시스템',
@@ -255,9 +263,10 @@ export const ko: TranslationOverrides = {
       appTitle: '매직렌즈',
       appHint: '데스크톱 Kubernetes 클라이언트 - 이 설치에 대한 버전 및 런타임 세부 정보입니다.'
     },
-    subtitle: 'MagicLens 기본 설정',
     navGroups: {
-      preferences: '환경설정',
+      app: '앱',
+      clusters: '클러스터',
+      tools: '도구',
       system: '체계'
     },
     sectionHints: {

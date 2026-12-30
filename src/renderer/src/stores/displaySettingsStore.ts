@@ -40,6 +40,8 @@ import {
   normalizeMenuBarWidgetPrefs,
   type MenuBarWidgetPrefs
 } from '@shared/types/menuBarWidget'
+import { normalizeWindowGlassPrefs, type WindowGlassPrefs } from '@shared/types/windowGlass'
+import { applyWindowGlassToDocument } from '../theme/windowGlass'
 import i18n from '../i18n'
 import { applyDayjsLocale } from '../i18n/antdLocales'
 
@@ -78,6 +80,7 @@ interface DisplaySettingsState extends DisplaySettings {
   resetShortcuts: () => Promise<void>
   setLocale: (locale: AppLocale) => Promise<void>
   setKubeconfigScanPath: (path: string) => Promise<void>
+  setWindowGlass: (patch: Partial<WindowGlassPrefs>) => Promise<void>
 }
 
 function applyDisplay(next: DisplaySettings): DisplaySettings {
@@ -91,9 +94,11 @@ function applyDisplay(next: DisplaySettings): DisplaySettings {
     chromeToolbar: normalizeChromeToolbarPrefs(next.chromeToolbar),
     resourceNavOrder: normalizeResourceNavOrder(next.resourceNavOrder),
     keyboardShortcuts: normalizeKeyboardShortcuts(next.keyboardShortcuts),
-    locale: normalizeAppLocale(next.locale)
+    locale: normalizeAppLocale(next.locale),
+    windowGlass: normalizeWindowGlassPrefs(next.windowGlass)
   }
   applyUiTypography(applied.uiTypography)
+  applyWindowGlassToDocument(applied.windowGlass)
   const brightness = normalizeNavIconBrightness(applied.navIconBrightness)
   applied.navIconBrightness = brightness
   document.documentElement.style.setProperty('--ml-nav-icon-opacity', String(brightness / 100))
@@ -289,6 +294,14 @@ export const useDisplaySettingsStore = create<DisplaySettingsState>()((set, get)
   },
   setKubeconfigScanPath: async (path) => {
     const next = await window.api.app.setDisplaySettings({ kubeconfigScanPath: path })
+    set(applyDisplay(next))
+  },
+  setWindowGlass: async (patch) => {
+    const windowGlass = normalizeWindowGlassPrefs({ ...get().windowGlass, ...patch })
+    // Applied before the round trip, so a slider drag follows the pointer.
+    applyWindowGlassToDocument(windowGlass)
+    set({ windowGlass })
+    const next = await window.api.app.setDisplaySettings({ windowGlass })
     set(applyDisplay(next))
   }
 }))

@@ -15,17 +15,24 @@ import {
   type MenuProps
 } from 'antd'
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
   Check,
   ChevronDown,
   ChevronRight,
   Folder,
+  FolderMinus,
   FolderOpen,
   FolderPlus,
   GripVertical,
   MoreHorizontal,
   Pencil,
+  PlugZap,
+  RefreshCw,
   Search,
   Trash2,
+  Unplug,
   Upload
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -35,6 +42,7 @@ import {
   shortcutParts,
   type ShortcutBinding
 } from '@shared/types/keyboardShortcuts'
+import { connectCluster, disconnectCluster } from '../../clusterConnect'
 import { useClusterStore, type ClusterEntry } from '../../stores/clusterStore'
 import { useClusterGroupsStore } from '../../stores/clusterGroupsStore'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
@@ -81,6 +89,11 @@ function readFileAsDataUrl(file: File): Promise<string> {
 
 function matchesQuery(text: string, query: string): boolean {
   return text.toLowerCase().includes(query)
+}
+
+/** Connected, or on its way there: the states a "Disconnect" makes sense for. */
+function isLive(cluster: ClusterEntry): boolean {
+  return cluster.status === 'connected' || cluster.status === 'connecting'
 }
 
 export function SidebarWorkspaces({
@@ -684,17 +697,18 @@ export function SidebarWorkspaces({
       }`}
       style={sectionExpanded ? undefined : { flex: 'none', minHeight: 0 }}
     >
-      <div className="ml-sidebar-section-chrome ml-sidebar-section-chrome--rich">
+      <div
+        className={`ml-sidebar-section-chrome ml-sidebar-section-chrome--rich${groups.length === 0 ? ' is-empty' : ''}`}
+      >
         <button
           type="button"
           className="ml-sidebar-section-chrome__toggle"
           aria-expanded={sectionExpanded}
           onClick={onToggleSection}
         >
+          <span className="ml-sidebar-section-chrome__label">{t('workspaces.title')}</span>
+          <span className="ml-sidebar-section-chrome__rule" aria-hidden />
           <Icon icon={sectionExpanded ? ChevronDown : ChevronRight} variant="micro" />
-          <span className="ml-sidebar-section-chrome__copy">
-            <span className="ml-sidebar-section-chrome__label">{t('workspaces.title')}</span>
-          </span>
         </button>
         <div className="ml-sidebar-section-chrome__actions">
           <Tooltip title={t('workspaces.newTooltip')}>
@@ -737,8 +751,29 @@ export function SidebarWorkspaces({
             <div className="ml-sidebar-workspaces">
               {filteredGroups.map(({ group, members, forceOpen }) => {
                 const isCollapsed = forceOpen ? false : !!group.collapsed
+                // Every cluster of the workspace, not only the ones a search leaves on screen.
+                const groupClusters = group.clusterIds
+                  .map((id) => clusters.find((c) => c.id === id))
+                  .filter((c): c is ClusterEntry => !!c)
+                const liveClusters = groupClusters.filter(isLive)
+                const idleClusters = groupClusters.filter((c) => !isLive(c))
                 const menu: MenuProps = {
                   items: [
+                    {
+                      key: 'connect-all',
+                      icon: <Icon icon={PlugZap} variant="detail" />,
+                      label: t('workspaces.connectAll'),
+                      disabled: idleClusters.length === 0,
+                      onClick: () => idleClusters.forEach((c) => void connectCluster(c.id, c.source, c.contextName))
+                    },
+                    {
+                      key: 'disconnect-all',
+                      icon: <Icon icon={Unplug} variant="detail" />,
+                      label: t('workspaces.disconnectAll'),
+                      disabled: liveClusters.length === 0,
+                      onClick: () => liveClusters.forEach((c) => void disconnectCluster(c.id))
+                    },
+                    { type: 'divider' },
                     {
                       key: 'edit',
                       icon: <Icon icon={Pencil} variant="detail" />,
@@ -799,7 +834,7 @@ export function SidebarWorkspaces({
                         <button
                           type="button"
                           className="ml-ws-group__menu"
-                          aria-label={t('workspaces.edit')}
+                          aria-label={t('clustersHub.more')}
                         >
                           <Icon icon={MoreHorizontal} variant="detail" />
                         </button>
@@ -830,40 +865,43 @@ export function SidebarWorkspaces({
                                         ? 'is-error'
                                         : ''
                                 const memberIndex = group.clusterIds.indexOf(cluster.id)
+                                const live = isLive(cluster)
+                                const connect = (): void =>
+                                  void connectCluster(cluster.id, cluster.source, cluster.contextName)
                                 const rowMenu: MenuProps = {
                                   items: [
                                     {
                                       key: 'open',
+                                      icon: <Icon icon={ArrowUpRight} variant="detail" />,
                                       label: t('clusterActions.open'),
                                       onClick: () => {
                                         openClusterTab(cluster.id)
                                         onNavigate?.()
                                       }
                                     },
-                                    {
-                                      key: 'up',
-                                      label: t('workspaces.moveUp'),
-                                      disabled: memberIndex <= 0,
-                                      onClick: () => {
-                                        const prev = group.clusterIds[memberIndex - 1]
-                                        if (prev) void reorderClusters(group.id, cluster.id, prev)
-                                      }
-                                    },
-                                    {
-                                      key: 'down',
-                                      label: t('workspaces.moveDown'),
-                                      disabled: memberIndex < 0 || memberIndex >= group.clusterIds.length - 1,
-                                      onClick: () => {
-                                        const next = group.clusterIds[memberIndex + 1]
-                                        if (next) void reorderClusters(group.id, cluster.id, next)
-                                      }
-                                    },
-                                    {
-                                      key: 'remove',
-                                      danger: true,
-                                      label: t('workspaces.removeCluster'),
-                                      onClick: () => void removeClusterFromGroup(group.id, cluster.id)
-                                    },
+                                    live
+                                      ? {
+                                          key: 'reconnect',
+                                          icon: <Icon icon={RefreshCw} variant="detail" />,
+                                          label: t('clusterTabs.reconnect'),
+                                          onClick: () => void disconnectCluster(cluster.id).then(connect)
+                                        }
+                                      : {
+                                          key: 'connect',
+                                          icon: <Icon icon={PlugZap} variant="detail" />,
+                                          label: t('clusterTabs.connect'),
+                                          onClick: connect
+                                        },
+                                    ...(live
+                                      ? [
+                                          {
+                                            key: 'disconnect',
+                                            icon: <Icon icon={Unplug} variant="detail" />,
+                                            label: t('clusterTabs.disconnect'),
+                                            onClick: () => void disconnectCluster(cluster.id)
+                                          }
+                                        ]
+                                      : []),
                                     ...(onEditCluster
                                       ? [
                                           {
@@ -873,7 +911,36 @@ export function SidebarWorkspaces({
                                             onClick: () => onEditCluster(cluster)
                                           }
                                         ]
-                                      : [])
+                                      : []),
+                                    { type: 'divider' },
+                                    {
+                                      key: 'up',
+                                      icon: <Icon icon={ArrowUp} variant="detail" />,
+                                      label: t('workspaces.moveUp'),
+                                      disabled: memberIndex <= 0,
+                                      onClick: () => {
+                                        const prev = group.clusterIds[memberIndex - 1]
+                                        if (prev) void reorderClusters(group.id, cluster.id, prev)
+                                      }
+                                    },
+                                    {
+                                      key: 'down',
+                                      icon: <Icon icon={ArrowDown} variant="detail" />,
+                                      label: t('workspaces.moveDown'),
+                                      disabled: memberIndex < 0 || memberIndex >= group.clusterIds.length - 1,
+                                      onClick: () => {
+                                        const next = group.clusterIds[memberIndex + 1]
+                                        if (next) void reorderClusters(group.id, cluster.id, next)
+                                      }
+                                    },
+                                    { type: 'divider' },
+                                    {
+                                      key: 'remove',
+                                      danger: true,
+                                      icon: <Icon icon={FolderMinus} variant="detail" />,
+                                      label: t('workspaces.removeCluster'),
+                                      onClick: () => void removeClusterFromGroup(group.id, cluster.id)
+                                    }
                                   ]
                                 }
                                 return (
@@ -922,6 +989,20 @@ export function SidebarWorkspaces({
                                         <HighlightText text={cluster.customName} query={query} />
                                       </span>
                                     </button>
+                                    <Tooltip title={t(live ? 'clusterTabs.disconnect' : 'clusterTabs.connect')}>
+                                      <button
+                                        type="button"
+                                        className="ml-ws-row__menu ml-ws-row__plug"
+                                        aria-label={t(live ? 'clusterTabs.disconnect' : 'clusterTabs.connect')}
+                                        onClick={(e) => {
+                                          e.stopPropagation()
+                                          if (live) void disconnectCluster(cluster.id)
+                                          else connect()
+                                        }}
+                                      >
+                                        <Icon icon={live ? Unplug : PlugZap} variant="detail" />
+                                      </button>
+                                    </Tooltip>
                                     <Dropdown
                                       menu={rowMenu}
                                       trigger={['click', 'contextMenu']}
@@ -929,7 +1010,7 @@ export function SidebarWorkspaces({
                                       <button
                                         type="button"
                                         className="ml-ws-row__menu"
-                                        aria-label={t('clusterActions.edit')}
+                                        aria-label={t('clustersHub.more')}
                                         onClick={(e) => e.stopPropagation()}
                                       >
                                         <Icon icon={MoreHorizontal} variant="detail" />

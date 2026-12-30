@@ -147,6 +147,7 @@ export function HelmReleaseHistoryTab({
   return (
     <div className="ml-helm-history-tab">
       <ResizableTable
+        sortScope={clusterId}
         tableKey="helm-release-history"
         rowKey="id"
         columns={columns}

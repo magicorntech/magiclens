@@ -4,11 +4,25 @@ import { unlinkSync } from 'node:fs'
 import type * as pty from 'node-pty'
 import { IPC } from '@shared/ipc-contract'
 import type { TerminalStartResponse } from '@shared/types/terminal'
+import { attachInfo, endedSession, sendSessionData, shellSessions } from '../sessions/shellSessions'
 
 interface Session {
   proc: pty.IPty
-  senderId: number
+  /** The view drawing this terminal now; it changes when another view joins the session. */
+  sender: WebContents
   tempPaths?: string[]
+}
+
+export interface StartTerminal {
+  sessionId: string
+  cols: number
+  rows: number
+  sender: WebContents
+  cwd?: string
+  env?: Record<string, string>
+  tempPaths?: string[]
+  /** Runs once, when a new shell is about to be spawned (not when an existing one is joined). */
+  onSpawn?: () => void
 }
 
 function defaultShell(): string {
@@ -33,66 +47,89 @@ function loadPty(): Promise<typeof pty> {
   return ptyModulePromise
 }
 
+function cleanupTempPaths(tempPaths: string[] | undefined): void {
+  for (const p of tempPaths ?? []) {
+    try {
+      unlinkSync(p)
+    } catch {
+      // ignore
+    }
+  }
+}
+
 class LocalTerminalManager {
   private sessions = new Map<string, Session>()
+  /** Shells being spawned: a second start for the same id waits and joins instead of spawning twice. */
+  private starting = new Map<string, Promise<TerminalStartResponse>>()
+  /** Ids stopped while their shell was still being spawned. */
+  private cancelled = new Set<string>()
 
-  async start(
-    sessionId: string,
-    cols: number,
-    rows: number,
-    sender: WebContents,
-    cwd?: string,
-    env?: Record<string, string>,
-    tempPaths?: string[]
-  ): Promise<TerminalStartResponse> {
-    this.stop(sessionId)
+  /**
+   * Start a terminal, or join the one already running under this id. A view that mounts again
+   * (another cluster was shown in between, the panel moved, the window reloaded) gets the output
+   * so far and carries on; the shell and whatever runs in it are left alone.
+   */
+  async start(request: StartTerminal): Promise<TerminalStartResponse> {
+    const { sessionId, sender, cols, rows } = request
+    await this.starting.get(sessionId)?.catch(() => undefined)
 
+    const live = this.sessions.get(sessionId)
+    if (live) {
+      cleanupTempPaths(request.tempPaths?.filter((p) => !live.tempPaths?.includes(p)))
+      live.sender = sender
+      this.resize(sessionId, cols, rows)
+      return { ok: true, ...attachInfo(sessionId, true) }
+    }
+    const past = endedSession(sessionId)
+    if (past) {
+      cleanupTempPaths(request.tempPaths)
+      return { ok: true, ...past }
+    }
+
+    const spawning = this.spawn(request)
+    this.starting.set(sessionId, spawning)
+    try {
+      return await spawning
+    } finally {
+      this.starting.delete(sessionId)
+    }
+  }
+
+  private async spawn(request: StartTerminal): Promise<TerminalStartResponse> {
+    const { sessionId, cols, rows, sender, cwd, env, tempPaths } = request
     try {
       const pty = await loadPty()
-      const shell = defaultShell()
-      const proc = pty.spawn(shell, [], {
+      if (this.cancelled.delete(sessionId)) {
+        cleanupTempPaths(tempPaths)
+        return { ok: false, error: 'Closed before it started' }
+      }
+      const proc = pty.spawn(defaultShell(), [], {
         name: 'xterm-256color',
         cols,
         rows,
         cwd: cwd || os.homedir(),
         env: { ...(process.env as Record<string, string>), ...(env ?? {}) }
       })
+      request.onSpawn?.()
 
-      const send = (channel: string, payload: unknown): void => {
-        if (!sender.isDestroyed()) sender.send(channel, payload)
-      }
-
-      const session: Session = { proc, senderId: sender.id, tempPaths }
-
-      proc.onData((chunk) => send(IPC.TERMINAL_DATA, { sessionId, chunk }))
+      const session: Session = { proc, sender, tempPaths }
+      proc.onData((chunk) => sendSessionData(session.sender, IPC.TERMINAL_DATA, { sessionId, chunk }))
       proc.onExit(({ exitCode }) => {
-        // A previous pty for this same session id can exit *after* its replacement was
-        // registered (React re-runs effects, restarts, …). Only tear down when this pty
-        // is still the live one, otherwise we would drop the replacement's session and
-        // silently swallow all of its input.
-        // Temp paths are derived from the session id, so the replacement shares them —
-        // leave cleanup to whichever pty is actually live.
+        // Only the live shell of this id reports an exit: one that was stopped is already recorded.
         if (this.sessions.get(sessionId) !== session) return
         this.sessions.delete(sessionId)
-        this.cleanupTempPaths(tempPaths)
-        send(IPC.TERMINAL_EXIT, { sessionId, exitCode })
+        cleanupTempPaths(tempPaths)
+        shellSessions.end(sessionId, { reason: `Exited with code ${exitCode}`, exitCode })
+        if (!session.sender.isDestroyed()) session.sender.send(IPC.TERMINAL_EXIT, { sessionId, exitCode })
       })
 
       this.sessions.set(sessionId, session)
-      return { ok: true }
+      return { ok: true, ...attachInfo(sessionId, false) }
     } catch (err) {
-      this.cleanupTempPaths(tempPaths)
-      return { ok: false, error: err instanceof Error ? err.message : String(err) }
-    }
-  }
-
-  private cleanupTempPaths(tempPaths: string[] | undefined): void {
-    for (const p of tempPaths ?? []) {
-      try {
-        unlinkSync(p)
-      } catch {
-        // ignore
-      }
+      cleanupTempPaths(tempPaths)
+      const error = err instanceof Error ? err.message : String(err)
+      shellSessions.end(sessionId, { reason: error })
+      return { ok: false, error }
     }
   }
 
@@ -108,29 +145,34 @@ class LocalTerminalManager {
     }
   }
 
-  stop(sessionId: string): void {
+  /** `notify` tells the view, for a stop that did not come from it (the sessions list). */
+  stop(sessionId: string, reason = 'Closed', notify = false): void {
+    if (this.starting.has(sessionId)) this.cancelled.add(sessionId)
     const session = this.sessions.get(sessionId)
     if (!session) return
+    this.end(sessionId, session, reason)
+    if (notify && !session.sender.isDestroyed()) {
+      session.sender.send(IPC.TERMINAL_EXIT, { sessionId, exitCode: 0, reason })
+    }
+  }
+
+  /** The window went away: nothing is left to draw these, so they end. */
+  stopAllForSender(senderId: number, reason = 'Window closed'): void {
+    for (const [sessionId, session] of this.sessions) {
+      if (session.sender.id === senderId) this.end(sessionId, session, reason)
+    }
+  }
+
+  private end(sessionId: string, session: Session, reason: string): void {
     this.sessions.delete(sessionId)
     try {
       session.proc.kill()
     } catch {
       // Already dead.
     }
-    this.cleanupTempPaths(session.tempPaths)
-  }
-
-  stopAllForSender(senderId: number): void {
-    for (const [sessionId, session] of this.sessions) {
-      if (session.senderId === senderId) {
-        try {
-          session.proc.kill()
-        } catch {
-          // Already dead.
-        }
-        this.sessions.delete(sessionId)
-      }
-    }
+    // The kubeconfig written for this shell holds credentials: it goes with the shell.
+    cleanupTempPaths(session.tempPaths)
+    shellSessions.end(sessionId, { reason })
   }
 }
 

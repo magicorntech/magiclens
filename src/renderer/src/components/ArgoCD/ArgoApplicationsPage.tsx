@@ -254,6 +254,7 @@ export function ArgoApplicationsPage({ clusterId }: ArgoApplicationsPageProps): 
           <Empty description="No applications match your filters" />
         ) : (
           <ResizableTable
+            sortScope={clusterId}
             tableKey="argo-applications"
             rowKey="id"
             columns={columns}

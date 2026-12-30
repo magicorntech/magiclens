@@ -66,7 +66,7 @@ let trayIconMissing = false
 /**
  * The menu-bar icon.
  *
- * macOS gets `trayTemplate.png` — a monochrome template image (see scripts/build-tray-icon.mjs).
+ * macOS gets `trayTemplate.png` — a monochrome template image (see scripts/build-brand-icons.mjs).
  * AppKit tints template images itself, so the mark follows the menu bar: black under a light
  * appearance, white under a dark one, and it inverts correctly when the bar is highlighted. A
  * colour raster can do none of that, and at 18px the app icon's gradients and terminal badge

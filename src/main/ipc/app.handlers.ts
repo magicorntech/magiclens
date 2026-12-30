@@ -1,7 +1,7 @@
 import { BrowserWindow, app, ipcMain, screen, shell } from 'electron'
 import { cpus, freemem, hostname, release, totalmem, type as osType } from 'node:os'
 import { IPC } from '@shared/ipc-contract'
-import { TITLE_BAR_HEIGHT } from '../window'
+import { TITLE_BAR_HEIGHT, applyWindowGlassToMainWindows } from '../window'
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 import type {
@@ -33,6 +33,7 @@ import {
   setMenuBarWidgetTrayTitle,
   syncMenuBarWidget
 } from '../menuBarWidget'
+import { openExternalUrl } from '../security/externalLinks'
 import packageJson from '../../../package.json'
 
 function windowFromEvent(event: Electron.IpcMainInvokeEvent): BrowserWindow | null {
@@ -168,6 +169,7 @@ export function registerAppHandlers(): void {
       const next = setDisplaySettings(patch)
       // Create/tear down the tray as soon as the preference flips, without a restart.
       if (patch.menuBarWidget) syncMenuBarWidget()
+      if (patch.windowGlass) applyWindowGlassToMainWindows(next.windowGlass)
       return next
     }
   )
@@ -295,11 +297,7 @@ export function registerAppHandlers(): void {
 
   ipcMain.handle(IPC.APP_OPEN_EXTERNAL_URL, async (_e, req: { url: string }): Promise<{ ok: true } | { error: string }> => {
     try {
-      const parsed = new URL(req.url)
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        return { error: 'Only http(s) URLs can be opened' }
-      }
-      await shell.openExternal(parsed.toString())
+      if (!(await openExternalUrl(req?.url))) return { error: 'Only http(s) URLs can be opened' }
       return { ok: true }
     } catch (err) {
       return { error: err instanceof Error ? err.message : String(err) }

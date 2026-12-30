@@ -10,6 +10,7 @@ import { DEFAULT_CUSTOM_DARK, DEFAULT_CUSTOM_LIGHT, normalizeHex, type CustomThe
 import { analyzeCustomPalette, improveCustomPalette, type CustomPaletteIssue } from '../../theme/customTheme'
 import { deriveSemanticTokens } from '../../theme/semanticTokens'
 import { ThemePreview } from './ThemePreview'
+import './themePresetGallery.css'
 
 const SLOTS = [
   ['accent', 'settings.appearance.customAccent'],

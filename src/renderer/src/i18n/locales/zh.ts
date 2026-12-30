@@ -220,7 +220,15 @@ export const zh: TranslationOverrides = {
       customAccentHint: '应用于侧边栏、按钮、高亮与图表强调色。',
       customSwatch: '你自己的强调色',
       modeTitle: '模式',
-      modeHint: '浅色、深色，或跟随系统。',
+      glassTitle: 'Liquid Glass',
+      glassOff: '关闭',
+      glassOpaque: '不透明',
+      glassRegular: 'Liquid Glass',
+      glassClear: '更透明',
+      glassTransparency: '透明度',
+      glassTransparencyOpaqueHint: '选择“不透明”时边框不会透出桌面。',
+      glassBlur: '模糊',
+      glassBlurHint: '关闭模糊将在下次启动 MagicLens 时生效。',
       modeLight: '浅色',
       modeDark: '深色',
       modeSystem: '系统',
@@ -254,9 +262,10 @@ export const zh: TranslationOverrides = {
       appTitle: '魔镜',
       appHint: '桌面 Kubernetes 客户端 — 此安装的版本和运行时详细信息。'
     },
-    subtitle: 'MagicLens 的偏好设置',
     navGroups: {
-      preferences: '偏好设置',
+      app: '应用',
+      clusters: '集群',
+      tools: '工具',
       system: '系统'
     },
     sectionHints: {

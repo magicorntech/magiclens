@@ -34,7 +34,6 @@ interface WorkspaceStore {
   /** Take the newest closed tab that isn't open now; the caller reopens it. */
   takeRecentlyClosed: (clusterId: string, openIds: string[]) => string | null
   saveLayout: (clusterId: string, layout: unknown) => void
-  forgetCluster: (clusterId: string) => void
 }
 
 function patch(
@@ -79,13 +78,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
         set((state) => patch(state, clusterId, { recentlyClosed: stack }))
         return id
       },
-      saveLayout: (clusterId, layout) => set((state) => patch(state, clusterId, { layout })),
-      forgetCluster: (clusterId) =>
-        set((state) => {
-          const rest = { ...state.byCluster }
-          delete rest[clusterId]
-          return { byCluster: rest }
-        })
+      saveLayout: (clusterId, layout) => set((state) => patch(state, clusterId, { layout }))
     }),
     { name: 'ml.workspace.v1', version: 1 }
   )

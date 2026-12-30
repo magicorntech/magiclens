@@ -1,10 +1,13 @@
+import { Fragment } from 'react'
 import { Tooltip } from 'antd'
-import { Columns2, Terminal } from 'lucide-react'
+import { Columns2, History, Terminal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ChromeToolbarActionId } from '@shared/types/chromeToolbar'
 import { normalizeChromeToolbarPrefs } from '@shared/types/chromeToolbar'
 import { useClusterStore } from '../../stores/clusterStore'
 import { useDisplaySettingsStore } from '../../stores/displaySettingsStore'
+import { useShellSessionStore } from '../../stores/shellSessionStore'
+import { countRunning } from '../Sessions/sessionsModel'
 import { canUseSplitLayouts, useLayoutMode } from '../../hooks/useLayoutMode'
 import { Icon } from '../ui/Icon'
 import { ThemeToggle } from './ThemeToggle'
@@ -38,6 +41,13 @@ export function ChromeActions({
   const layoutMode = useLayoutMode()
   const allowClusterSplit = canUseSplitLayouts(layoutMode)
   const showTerminal = activeView === 'tabs'
+  const openSessions = useShellSessionStore((s) => s.openDrawer)
+  const sessionCount = useShellSessionStore((s) => s.sessions.length)
+  const runningSessions = useShellSessionStore((s) => countRunning(s.sessions))
+  // Sessions of every cluster are reachable from anywhere once there is one to show.
+  const showSessions = showTerminal || sessionCount > 0
+  const sessionsLabel =
+    runningSessions > 0 ? t('sessions.titleRunning', { count: runningSessions }) : t('sessions.title')
   const canSplit = openedTabs.length >= 2
 
   function renderAction(id: ChromeToolbarActionId): React.ReactNode {
@@ -51,18 +61,37 @@ export function ChromeActions({
           </span>
         )
       case 'terminal':
-        if (!showTerminal) return null
+        if (!showSessions) return null
         return (
-          <Tooltip key={id} title={t('chromeExtra.terminal')}>
-            <button
-              type="button"
-              className="ml-icon-btn ml-action-btn"
-              aria-label={t('chromeExtra.terminal')}
-              onClick={() => window.dispatchEvent(new CustomEvent('ml-open-terminal'))}
-            >
-              <Icon icon={Terminal} variant="toolbar" />
-            </button>
-          </Tooltip>
+          <Fragment key={id}>
+            {showTerminal ? (
+              <Tooltip title={t('chromeExtra.terminal')}>
+                <button
+                  type="button"
+                  className="ml-icon-btn ml-action-btn"
+                  aria-label={t('chromeExtra.terminal')}
+                  onClick={() => window.dispatchEvent(new CustomEvent('ml-open-terminal'))}
+                >
+                  <Icon icon={Terminal} variant="toolbar" />
+                </button>
+              </Tooltip>
+            ) : null}
+            <Tooltip title={sessionsLabel}>
+              <button
+                type="button"
+                className="ml-icon-btn ml-action-btn ml-sessions-btn"
+                aria-label={sessionsLabel}
+                onClick={openSessions}
+              >
+                <Icon icon={History} variant="toolbar" />
+                {runningSessions > 0 ? (
+                  <span className="ml-sessions-btn__count" aria-hidden>
+                    {runningSessions}
+                  </span>
+                ) : null}
+              </button>
+            </Tooltip>
+          </Fragment>
         )
       case 'theme':
         return (

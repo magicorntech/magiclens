@@ -12,6 +12,7 @@ import { selectActiveLines, useMollyStore, type MollyChatLine } from '../../stor
 import { MollyToolCharts } from '../Molly/MollyToolCharts'
 import { MollyWorkloadProposal } from '../Molly/MollyWorkloadProposal'
 import { MollyVoiceHud, orbStateToHudPhase } from '../Molly/MollyVoiceHud'
+import { MollyRing } from './MollyRing'
 import './aiAssistant.css'
 
 interface AiAssistantPanelProps {
@@ -522,6 +523,7 @@ export function AiAssistantToggleButton(): React.JSX.Element | null {
         aria-label={t('aiChat.title')}
         aria-pressed={panelOpen}
       >
+        <MollyRing />
         {content}
       </button>
     </Tooltip>

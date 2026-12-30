@@ -131,17 +131,14 @@ export function ClusterView({ clusterId, splitPane }: ClusterViewProps): React.J
 
   useEffect(() => {
     if (!cluster) return
+    // Only the selection is this view's to save. The store merges by key, so the optional fields
+    // stay out: sending this copy of them would overwrite what another screen saved. The other
+    // keys are here because the update type requires them.
     void window.api.clusterStore.update({
       id: cluster.id,
       customName: cluster.customName,
       contextName: cluster.contextName,
       source: cluster.source,
-      endpoint: cluster.endpoint,
-      logoUrl: cluster.logoUrl,
-      backgroundId: cluster.backgroundId,
-      backgroundCustomUrl: cluster.backgroundCustomUrl,
-      backgroundPanelOpacity: cluster.backgroundPanelOpacity,
-      prometheusUrl: cluster.prometheusUrl,
       isFavorite: cluster.isFavorite,
       selectedNamespace: cluster.selectedNamespace,
       selectedResourceKind: cluster.selectedResourceKind
@@ -464,6 +461,9 @@ export function ClusterView({ clusterId, splitPane }: ClusterViewProps): React.J
       >
         {workspaceEnabled ? (
           <ResourceWorkspace
+            // The tab strip is built once per mount and reads the cluster then, so another cluster
+            // gets its own instance: one that carried over saved its layout under the old cluster.
+            key={clusterId}
             clusterId={clusterId}
             namespace={cluster.selectedNamespace}
             openResourceKinds={cluster.openResourceKinds}

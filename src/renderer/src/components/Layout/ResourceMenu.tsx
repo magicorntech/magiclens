@@ -76,13 +76,15 @@ function isBrandIcon(icon: LucideIcon): boolean {
   return BRAND_NAV_ICONS.has(icon)
 }
 
-function brandOrLucide(icon: LucideIcon, size: number, variant: 'toolbar' | 'default' = 'default'): React.ReactNode {
-  return isBrandIcon(icon) ? createElement(icon, { size }) : <Icon icon={icon} variant={variant} />
+/** A menu row's glyph: 16px, the size the menu's icon column is drawn at, so the icon's stroke is
+ *  the one meant for that size. */
+function brandOrLucide(icon: LucideIcon, size: number): React.ReactNode {
+  return isBrandIcon(icon) ? createElement(icon, { size }) : <Icon icon={icon} size={size} />
 }
 
 function navEntryIcon(
   entry: NavEntry,
-  options?: { child?: boolean; variant?: 'toolbar' | 'default' }
+  options?: { child?: boolean }
 ): React.ReactNode {
   const lucide = entry.type === 'kind' ? kindIconLucide[entry.kind] : virtualPageIcons[entry.key]
   const brand = isBrandIcon(lucide)
@@ -93,7 +95,7 @@ function navEntryIcon(
         brand ? ' ml-resource-nav-item-icon--brand' : ''
       }`}
     >
-      {brandOrLucide(lucide, 16, options?.variant ?? (child ? 'toolbar' : 'default'))}
+      {brandOrLucide(lucide, 16)}
     </span>
   )
 }
@@ -545,7 +547,7 @@ export function ResourceMenu({
         <span className="ml-resource-nav-group-title">
           <HighlightText text={title} query={search} />
         </span>
-        <Icon icon={ChevronDown} variant="toolbar" className="ml-resource-nav-chevron" />
+        <Icon icon={ChevronDown} variant="micro" className="ml-resource-nav-chevron" />
       </button>
     )
 
@@ -585,10 +587,10 @@ export function ResourceMenu({
           aria-expanded={isOpen}
         >
           <span className="ml-resource-nav-item-icon">
-            <Icon icon={favoritesSectionIcon} variant="default" color="var(--ml-accent-indicator)" />
+            <Icon icon={favoritesSectionIcon} variant="action" color="var(--ml-accent-indicator)" />
           </span>
           <span className="ml-resource-nav-group-title">{t('resourceNav.favorites')}</span>
-          <Icon icon={ChevronDown} variant="toolbar" className="ml-resource-nav-chevron" />
+          <Icon icon={ChevronDown} variant="micro" className="ml-resource-nav-chevron" />
         </button>
         {isOpen && (
           <div className={groupChildrenClass(FAVORITES_REVEAL_ID)}>
@@ -634,7 +636,7 @@ export function ResourceMenu({
                 onClick={() => onSelectEntry(entry)}
               >
                 <span className={`ml-resource-nav-flyout-item-icon${brand ? ' ml-resource-nav-item-icon--brand' : ''}`}>
-                  {brandOrLucide(lucide, 16, 'toolbar')}
+                  {brandOrLucide(lucide, 16)}
                 </span>
                 <span className="ml-resource-nav-flyout-item-label">{label}</span>
               </button>

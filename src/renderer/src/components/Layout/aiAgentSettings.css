@@ -233,7 +233,7 @@
   margin-top: 6px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 768px) {
   .ml-ai-card__fields {
     grid-template-columns: 1fr;
   }

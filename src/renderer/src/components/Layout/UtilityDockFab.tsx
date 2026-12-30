@@ -9,6 +9,7 @@ import { useAiAgentStore } from '../../stores/aiAgentStore'
 import { useSettingsUiStore } from '../../stores/settingsUiStore'
 import { Icon } from '../ui/Icon'
 import { useBottomPanel } from './BottomPanelContext'
+import { MollyRing } from './MollyRing'
 
 interface UtilityDockFabProps {
   clusterId: string
@@ -277,6 +278,8 @@ export function UtilityDockFab({ clusterId, namespace }: UtilityDockFabProps): R
       }}
     >
       <div className="ml-utility-fab__menu" role="menu" aria-label={t('utilityFab.expand')} aria-hidden={!expanded}>
+        {/* Molly's colour ring around the menu; it turns only while the menu is open (global.css). */}
+        <MollyRing />
         <div className="ml-utility-fab__menu-title">{t('utilityFab.expand')}</div>
         <div className="ml-utility-fab__menu-list">
           {actions.map((action) => (
@@ -314,6 +317,7 @@ export function UtilityDockFab({ clusterId, namespace }: UtilityDockFabProps): R
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
+        <MollyRing />
         <span className="ml-utility-fab__plus" aria-hidden>
           <Icon icon={Plus} variant="toolbar" />
         </span>

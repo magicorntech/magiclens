@@ -1,16 +1,18 @@
-import { useRef } from 'react'
-import { Empty, Splitter } from 'antd'
+import { memo, useDeferredValue, useLayoutEffect, useRef } from 'react'
+import { Empty } from 'antd'
 import { Layers } from 'lucide-react'
-import logo from '../../assets/logo.png'
-import { CLUSTER_SPLIT_PANEL_MIN_PX } from '../../constants/clusterSplitLimits'
+import logo from '../../assets/logo.svg'
 import { useClusterStore } from '../../stores/clusterStore'
 import { useAiAgentStore } from '../../stores/aiAgentStore'
 import { canUseSplitLayouts, useLayoutMode } from '../../hooks/useLayoutMode'
 import { ClusterView } from '../../pages/ClusterView'
 import { Icon } from '../ui/Icon'
-import { useEnterAnimation } from '../ui/motion/enterAnimation'
+import { playEnter } from '../ui/motion/enterAnimation'
 import { AiAssistantPanel } from '../Layout/AiAssistantPanel'
-import { SplitClusterPane } from './SplitClusterPane'
+import { ClusterSplitPanes } from './ClusterSplitPanes'
+
+/** Memoized: while the next cluster is being prepared, the one on screen is not rendered again. */
+const ShownClusterView = memo(ClusterView)
 
 export function ClusterTabBar(): React.JSX.Element {
   const activeClusterId = useClusterStore((s) => s.activeClusterId)
@@ -23,32 +25,46 @@ export function ClusterTabBar(): React.JSX.Element {
   const assistantOpen = useAiAgentStore((s) => s.panelOpen)
   const layoutMode = useLayoutMode()
   const allowClusterSplit = canUseSplitLayouts(layoutMode)
-  const splitActive = Boolean(splitView && allowClusterSplit && splitLeftClusterId && splitRightClusterId)
+  const splitActive = Boolean(
+    splitView &&
+      allowClusterSplit &&
+      splitLeftClusterId &&
+      splitRightClusterId &&
+      splitLeftClusterId !== splitRightClusterId
+  )
   const focusedClusterId = focusedSplitPane === 'right' ? splitRightClusterId : splitLeftClusterId
   const focusedCluster = clusters.find((cluster) => cluster.id === focusedClusterId) ?? null
   const showSplitAssistant = splitActive && !hideAssistant && assistantOpen && focusedCluster != null
-  // Switching clusters fades the new one in (a touch further than a tab switch: a bigger change).
+  // A cluster's view is heavy to build. The tab strip answers the click at once; the view follows
+  // as soon as it is ready, and the one on screen stays as it is until then.
+  const openedTabs = useClusterStore((s) => s.openedTabs)
+  const deferredClusterId = useDeferredValue(activeClusterId)
+  const shownClusterId =
+    deferredClusterId && openedTabs.includes(deferredClusterId) ? deferredClusterId : activeClusterId
+  const switching = !splitActive && shownClusterId !== activeClusterId
+
+  // The new cluster lands in place and fades in: opacity only, so the compositor carries it while
+  // the page is still filling in. A page sliding in from the side dropped frames for that reason.
   const bodyRef = useRef<HTMLDivElement>(null)
-  useEnterAnimation(bodyRef, splitActive ? 'split' : activeClusterId, true, 10)
+  const shownKey = splitActive ? 'split' : shownClusterId
+  useLayoutEffect(() => {
+    playEnter(bodyRef.current, 0, 150)
+  }, [shownKey])
 
   return (
     <div className="ml-cluster-workspace">
       <div
         ref={bodyRef}
         className={`ml-cluster-workspace-body${showSplitAssistant ? ' ml-cluster-workspace-body--assistant' : ''}`}
+        aria-busy={switching || undefined}
       >
         {splitActive && splitLeftClusterId && splitRightClusterId ? (
           <>
-            <div className="ml-cluster-workspace-split">
-              <Splitter style={{ height: '100%' }}>
-                <Splitter.Panel defaultSize="50%" min={CLUSTER_SPLIT_PANEL_MIN_PX}>
-                  <SplitClusterPane clusterId={splitLeftClusterId} pane="left" focused={focusedSplitPane === 'left'} />
-                </Splitter.Panel>
-                <Splitter.Panel defaultSize="50%" min={CLUSTER_SPLIT_PANEL_MIN_PX}>
-                  <SplitClusterPane clusterId={splitRightClusterId} pane="right" focused={focusedSplitPane === 'right'} />
-                </Splitter.Panel>
-              </Splitter>
-            </div>
+            <ClusterSplitPanes
+              leftClusterId={splitLeftClusterId}
+              rightClusterId={splitRightClusterId}
+              focusedPane={focusedSplitPane}
+            />
             {showSplitAssistant && focusedCluster ? (
               <AiAssistantPanel
                 clusterId={focusedCluster.id}
@@ -59,8 +75,8 @@ export function ClusterTabBar(): React.JSX.Element {
               />
             ) : null}
           </>
-        ) : activeClusterId ? (
-          <ClusterView clusterId={activeClusterId} />
+        ) : shownClusterId ? (
+          <ShownClusterView clusterId={shownClusterId} />
         ) : (
           <div className="ml-cluster-empty">
             <img src={logo} alt="" className="ml-cluster-empty__logo" width={64} height={64} />

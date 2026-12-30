@@ -1,174 +1,76 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import type { ResourceKind } from '@shared/resourceKinds'
-import type { ResourceListItem } from '@shared/types/resource'
-import type { ResourceMutationTarget } from '@shared/types/resourceMutation'
+import { useShallow } from 'zustand/react/shallow'
+import {
+  EMPTY_PANEL,
+  useBottomPanelStore,
+  type BottomPanelTab,
+  type OpenResourceDetailParams,
+  type OpenYamlEditorParams
+} from '../../stores/bottomPanelStore'
+import { closeShellSession } from '../Terminal/shellTerminals'
 
-export interface TerminalTabState {
-  id: string
-  kind: 'terminal'
-  title: string
-  clusterId: string
-}
-
-export interface YamlTabState {
-  id: string
-  kind: 'yaml'
-  title: string
-  clusterId: string
-  mode: 'edit' | 'create'
-  target?: ResourceMutationTarget
-  namespace: string
-  name?: string
-  initialYaml: string
-  /** React Query key of the list this edit/create affects — invalidated (only this key) on success. */
-  listQueryKey: unknown[]
-}
-
-export interface ResourceDetailTabState {
-  id: string
-  kind: 'resource-detail'
-  title: string
-  clusterId: string
-  resourceKind: ResourceKind
-  namespace: string
-  item: ResourceListItem
-}
-
-export type BottomPanelTab = TerminalTabState | YamlTabState | ResourceDetailTabState
-
-interface OpenYamlEditorParams {
-  title: string
-  clusterId: string
-  mode: 'edit' | 'create'
-  target?: ResourceMutationTarget
-  namespace: string
-  name?: string
-  initialYaml: string
-  listQueryKey: unknown[]
-}
-
-interface OpenResourceDetailParams {
-  clusterId: string
-  resourceKind: ResourceKind
-  namespace: string
-  item: ResourceListItem
-}
+export type {
+  BottomPanelTab,
+  ResourceDetailTabState,
+  TerminalTabState,
+  YamlTabState
+} from '../../stores/bottomPanelStore'
 
 interface BottomPanelContextValue {
   tabs: BottomPanelTab[]
   activeTabId: string | null
+  /** The panel is put away; its terminals are still running. */
+  hidden: boolean
   addTerminalTab: () => void
   openYamlEditor: (params: OpenYamlEditorParams) => void
   openResourceDetail: (params: OpenResourceDetailParams) => void
+  /** Closing a terminal tab ends its shell. */
   closeTab: (id: string) => void
   setActiveTab: (id: string) => void
+  /** Put the panel away. Editors and details close; terminals keep running and come back with `show`. */
   closeAll: () => void
+  show: () => void
 }
 
 const BottomPanelContext = createContext<BottomPanelContextValue | null>(null)
 
-function newId(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`
-}
-
-/** Scoped per `AppShell` instance (i.e. per open cluster tab) — deliberately NOT a global store,
- * so terminal/YAML editor tabs never leak between different clusters' bottom panels. */
+/**
+ * One cluster's docked panel. Its tabs live in a store keyed by cluster, so a terminal opened under
+ * one cluster is never shown under another and is still there when its cluster is shown again.
+ */
 export function BottomPanelProvider({ children, clusterId }: { children: ReactNode; clusterId: string }): React.JSX.Element {
-  const [tabs, setTabs] = useState<BottomPanelTab[]>([])
-  const [activeTabId, setActiveTabId] = useState<string | null>(null)
-  const terminalCounterRef = useRef(0)
-
-  const addTerminalTab = useCallback(() => {
-    terminalCounterRef.current += 1
-    const id = newId('term')
-    const tab: TerminalTabState = { id, kind: 'terminal', title: `Terminal ${terminalCounterRef.current}`, clusterId }
-    setTabs((prev) => [...prev, tab])
-    setActiveTabId(id)
-  }, [clusterId])
-
-  const openYamlEditor = useCallback((params: OpenYamlEditorParams) => {
-    const id = newId('yaml')
-    const tab: YamlTabState = { id, kind: 'yaml', ...params }
-    setTabs((prev) => [...prev, tab])
-    setActiveTabId(id)
-  }, [])
-
-  const openResourceDetail = useCallback((params: OpenResourceDetailParams) => {
-    setTabs((prev) => {
-      const sameItem = prev.find(
-        (t) =>
-          t.kind === 'resource-detail' &&
-          t.clusterId === params.clusterId &&
-          t.resourceKind === params.resourceKind &&
-          t.item.id === params.item.id
-      )
-      if (sameItem) {
-        setActiveTabId(sameItem.id)
-        return prev.map((t) =>
-          t.id === sameItem.id && t.kind === 'resource-detail' ? { ...t, item: params.item, title: params.item.name } : t
-        )
-      }
-      // One open node detail follows the node you click. Other kinds keep their own tabs.
-      const replaceNode =
-        params.resourceKind === 'Nodes'
-          ? prev.find(
-              (t) =>
-                t.kind === 'resource-detail' &&
-                t.clusterId === params.clusterId &&
-                t.resourceKind === 'Nodes'
-            )
-          : undefined
-      if (replaceNode && replaceNode.kind === 'resource-detail') {
-        setActiveTabId(replaceNode.id)
-        return prev.map((t) =>
-          t.id === replaceNode.id && t.kind === 'resource-detail'
-            ? { ...t, title: params.item.name, namespace: params.namespace, item: params.item }
-            : t
-        )
-      }
-      const id = newId('detail')
-      const tab: ResourceDetailTabState = {
-        id,
-        kind: 'resource-detail',
-        title: params.item.name,
-        clusterId: params.clusterId,
-        resourceKind: params.resourceKind,
-        namespace: params.namespace,
-        item: params.item
-      }
-      setActiveTabId(id)
-      return [...prev, tab]
-    })
-  }, [])
-
-  const closeTab = useCallback((id: string) => {
-    setTabs((prev) => {
-      const idx = prev.findIndex((t) => t.id === id)
-      const next = prev.filter((t) => t.id !== id)
-      setActiveTabId((current) => (current === id ? (next[Math.max(0, idx - 1)]?.id ?? null) : current))
-      return next
-    })
-  }, [])
-
-  const setActiveTab = useCallback((id: string) => setActiveTabId(id), [])
-  const closeAll = useCallback(() => {
-    setTabs([])
-    setActiveTabId(null)
-  }, [])
+  const panel = useBottomPanelStore((s) => s.panels[clusterId] ?? EMPTY_PANEL)
+  const actions = useBottomPanelStore(
+    useShallow((s) => ({
+      addTerminalTab: s.addTerminalTab,
+      openYamlEditor: s.openYamlEditor,
+      openResourceDetail: s.openResourceDetail,
+      closeTab: s.closeTab,
+      setActiveTab: s.setActiveTab,
+      hide: s.hide,
+      show: s.show
+    }))
+  )
 
   const value = useMemo<BottomPanelContextValue>(
     () => ({
-      tabs,
-      activeTabId,
-      addTerminalTab,
-      openYamlEditor,
-      openResourceDetail,
-      closeTab,
-      setActiveTab,
-      closeAll
+      tabs: panel.tabs,
+      activeTabId: panel.activeTabId,
+      hidden: panel.hidden,
+      addTerminalTab: () => void actions.addTerminalTab(clusterId),
+      openYamlEditor: (params) => actions.openYamlEditor(clusterId, params),
+      openResourceDetail: (params) => actions.openResourceDetail(clusterId, params),
+      closeTab: (id) => {
+        const tab = useBottomPanelStore.getState().panels[clusterId]?.tabs.find((t) => t.id === id)
+        if (tab?.kind === 'terminal') closeShellSession(id, 'terminal')
+        actions.closeTab(clusterId, id)
+      },
+      setActiveTab: (id) => actions.setActiveTab(clusterId, id),
+      closeAll: () => actions.hide(clusterId),
+      show: () => actions.show(clusterId)
     }),
-    [tabs, activeTabId, addTerminalTab, openYamlEditor, openResourceDetail, closeTab, setActiveTab, closeAll]
+    [panel, actions, clusterId]
   )
 
   return <BottomPanelContext.Provider value={value}>{children}</BottomPanelContext.Provider>

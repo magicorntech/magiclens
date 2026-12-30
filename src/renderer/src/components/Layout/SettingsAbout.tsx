@@ -3,7 +3,8 @@ import { BookOpen, ChevronRight, Copy, ExternalLink, Globe, Presentation } from 
 import { useTranslation } from 'react-i18next'
 import type { AppInfoResponse } from '@shared/types/app'
 import { UpdateStatusPanel } from '../Update/UpdateStatusPanel'
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo.svg'
+import { BrandName } from '../ui/BrandName'
 import { Icon } from '../ui/Icon'
 import magicornLogo from '../../assets/magicorn-logo.png'
 import { useSettingsUiStore } from '../../stores/settingsUiStore'
@@ -51,7 +52,7 @@ export function SettingsAbout({ appInfo }: { appInfo: AppInfoResponse | null }):
       <section className="ml-about-hero">
         <img src={logo} alt="" className="ml-about-hero__logo" draggable={false} />
         <div className="ml-about-hero__copy">
-          <h2 className="ml-about-hero__name">MagicLens</h2>
+          <BrandName as="h2" className="ml-about-hero__name" />
           <p className="ml-about-hero__tagline">{t('settings.about.tagline')}</p>
           <div className="ml-about-hero__chips">
             {appInfo?.version ? <span className="ml-update-version is-new">v{appInfo.version}</span> : null}

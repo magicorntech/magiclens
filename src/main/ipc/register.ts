@@ -14,6 +14,7 @@ import { registerRbacHandlers } from './rbac.handlers'
 import { registerResourceHandlers } from './resource.handlers'
 import { registerServiceHandlers } from './service.handlers'
 import { registerTerminalHandlers } from './terminal.handlers'
+import { registerShellSessionHandlers } from './shellSession.handlers'
 import { registerUiStateHandlers } from './uiState.handlers'
 import { registerUpdateHandlers } from './update.handlers'
 import { registerWorkloadHandlers } from './workload.handlers'
@@ -51,6 +52,7 @@ export function registerIpcHandlers(): void {
   registerServiceHandlers()
   registerPortForwardHandlers()
   registerTerminalHandlers()
+  registerShellSessionHandlers()
   registerDiscoveryHandlers()
   registerHelmHandlers()
   registerArgoCdHandlers()

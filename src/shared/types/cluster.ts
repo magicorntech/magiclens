@@ -78,6 +78,8 @@ export interface PersistedUiState {
   splitLeftClusterId?: string | null
   splitRightClusterId?: string | null
   focusedSplitPane?: 'left' | 'right'
+  /** Left pane's share of the split width, in percent. */
+  splitRatio?: number
   leftSidebarCollapsed?: boolean
   resourceMenuCollapsed?: boolean
 }

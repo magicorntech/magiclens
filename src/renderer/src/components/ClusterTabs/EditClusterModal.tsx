@@ -1,72 +1,40 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Drawer, Input, Space, Tag, Typography, message, Modal } from 'antd'
-import {
-  Boxes,
-  Bug,
-  Clipboard,
-  Eye,
-  Gauge,
-  HardDrive,
-  KeyRound,
-  LayoutDashboard,
-  LineChart,
-  Network,
-  Plug,
-  Save,
-  Server,
-  Settings2,
-  Shield,
-  Terminal,
-  Upload,
-  Workflow
-} from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Button, Drawer, Input, Modal, Tooltip, message } from 'antd'
+import { Search, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Icon } from '../ui/Icon'
 import { useQueryClient } from '@tanstack/react-query'
 import type { PrometheusStatus } from '@shared/types/prometheus'
-import type { ClusterSettings, ClusterSettingsSectionId } from '@shared/types/clusterSettings'
-import { CLUSTER_SETTINGS_SECTIONS, mergeClusterSettings } from '@shared/types/clusterSettings'
+import type { ClusterSettings } from '@shared/types/clusterSettings'
 import type { ClusterEntry } from '../../stores/clusterStore'
 import { useClusterStore } from '../../stores/clusterStore'
+import { useLayoutMode } from '../../hooks/useLayoutMode'
+import { SettingsRow, SettingsSection } from '../Layout/SettingsPrimitives'
+import { Icon } from '../ui/Icon'
 import { ClusterAvatar } from './ClusterAvatar'
 import { ClusterBackgroundPicker } from './ClusterBackgroundPicker'
-import { LogoCropModal } from './LogoCropModal'
+import { ClusterKubeconfigSection } from './ClusterKubeconfigSection'
 import { ClusterSettingsSectionBody } from './ClusterSettingsSections'
-import type { KubeconfigSource } from '@shared/types/kubeconfig'
-import Editor from '@monaco-editor/react'
-import { setupMonaco } from '../Editor/setupMonaco'
-import { useResolvedDarkMode } from '../../stores/useResolvedDarkMode'
-import { useLayoutMode } from '../../hooks/useLayoutMode'
-import type { LucideIcon } from 'lucide-react'
+import { LogoCropModal } from './LogoCropModal'
+import { changedFields, deepEqual, draftFromCluster, savedFields, type ClusterDraft } from './clusterDraft'
+import {
+  CLUSTER_SETTINGS_NAV_GROUPS,
+  CLUSTER_SETTINGS_NAV_ICONS,
+  clusterSettingsNavLabel,
+  clusterSettingsRowLabels,
+  foldSearchText,
+  searchClusterSettings,
+  type ClusterSettingsNavId
+} from './clusterSettingsNav'
+import './editCluster.css'
 
 interface EditClusterModalProps {
   cluster: ClusterEntry | null
-  initialSection?: NavId
+  initialSection?: ClusterSettingsNavId
   onClose: () => void
 }
 
-type NavId = 'appearance' | 'kubeconfig' | ClusterSettingsSectionId
-
 const LOGO_ACCEPT = 'image/png,image/jpeg,image/x-icon,image/vnd.microsoft.icon,.png,.jpg,.jpeg,.ico'
-
-const NAV_ICONS: Record<NavId, LucideIcon> = {
-  appearance: LayoutDashboard,
-  general: Settings2,
-  proxy: Network,
-  terminal: Terminal,
-  namespaces: Boxes,
-  metrics: LineChart,
-  lensMetrics: Gauge,
-  nodeShell: Server,
-  security: Shield,
-  network: Workflow,
-  storage: HardDrive,
-  integrations: Plug,
-  performance: Gauge,
-  ui: LayoutDashboard,
-  debug: Bug,
-  kubeconfig: KeyRound
-}
+const NAV_KEYS = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End']
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -77,500 +45,479 @@ function readFileAsDataUrl(file: File): Promise<string> {
   })
 }
 
-function statusTag(
-  status: PrometheusStatus | null,
-  t: (key: string, opts?: Record<string, string>) => string
-): React.JSX.Element {
-  if (!status) return <Tag>{t('clusterEdit.prometheusUnknown')}</Tag>
-  if (status.available) {
-    return <Tag color="green">{t('clusterEdit.prometheusConnected', { method: status.discoveryMethod })}</Tag>
-  }
-  return <Tag color="default">{t('clusterEdit.prometheusNotFound')}</Tag>
+/** The cluster as the store has it now; the prop is a copy taken when the drawer was asked for. */
+function currentCluster(opened: ClusterEntry): ClusterEntry {
+  return useClusterStore.getState().clusters.find((c) => c.id === opened.id) ?? opened
 }
 
-export function EditClusterModal({ cluster, initialSection, onClose }: EditClusterModalProps): React.JSX.Element {
-  const { t } = useTranslation()
-  const layoutMode = useLayoutMode()
-  const drawerWidth =
-    layoutMode === 'mobile' ? '100%' : layoutMode === 'compact' ? 'min(860px, 98vw)' : 'min(1040px, 94vw)'
-  const [section, setSection] = useState<NavId>('appearance')
-  const [navQuery, setNavQuery] = useState('')
-  const [customName, setCustomName] = useState('')
-  const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined)
-  const [backgroundId, setBackgroundId] = useState<string | undefined>(undefined)
-  const [backgroundCustomUrl, setBackgroundCustomUrl] = useState<string | undefined>(undefined)
-  const [backgroundPanelOpacity, setBackgroundPanelOpacity] = useState<number | undefined>(undefined)
-  const [prometheusUrl, setPrometheusUrl] = useState('')
-  const [prometheusStatus, setPrometheusStatus] = useState<PrometheusStatus | null>(null)
-  const [discovering, setDiscovering] = useState(false)
-  const [settings, setSettings] = useState<ClusterSettings>(() => mergeClusterSettings())
-  const [cropSource, setCropSource] = useState<string | null>(null)
-  const [kubeconfigOpen, setKubeconfigOpen] = useState(false)
-  const [kubeconfigBusy, setKubeconfigBusy] = useState(false)
-  const [kubeconfigYaml, setKubeconfigYaml] = useState('')
-  const [kubeconfigDraft, setKubeconfigDraft] = useState('')
-  const [kubeconfigEditable, setKubeconfigEditable] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const queryClient = useQueryClient()
-  const updateClusterMeta = useClusterStore((s) => s.updateClusterMeta)
-  const updateClusterSource = useClusterStore((s) => s.updateClusterSource)
-  const isDark = useResolvedDarkMode()
-
-  setupMonaco()
-
-  useEffect(() => {
-    if (!cluster) return
-    setSection(initialSection ?? 'appearance')
-    setNavQuery('')
-    setCustomName(cluster.customName)
-    setLogoUrl(cluster.logoUrl)
-    setBackgroundId(cluster.backgroundId)
-    setBackgroundCustomUrl(cluster.backgroundCustomUrl)
-    setBackgroundPanelOpacity(cluster.backgroundPanelOpacity)
-    setPrometheusUrl(cluster.prometheusUrl ?? cluster.settings?.metrics.endpointUrl ?? '')
-    setSettings(mergeClusterSettings(cluster.settings))
-    setPrometheusStatus(null)
-    if (cluster.status === 'connected') {
-      void window.api.prometheus.getStatus({ clusterId: cluster.id }).then(setPrometheusStatus)
-    }
-  }, [cluster, initialSection])
-
-  const navItems: { id: NavId; label: string }[] = useMemo(
-    () => [
-      { id: 'appearance', label: t('clusterSettings.nav.appearance') },
-      ...CLUSTER_SETTINGS_SECTIONS.map((id) => ({
-        id,
-        label: t(`clusterSettings.nav.${id}`)
-      })),
-      { id: 'kubeconfig', label: t('clusterEdit.kubeconfig') }
-    ],
-    [t]
-  )
-
-  const filteredNavItems = useMemo(() => {
-    const q = navQuery.trim().toLowerCase()
-    if (!q) return navItems
-    return navItems.filter((item) => item.label.toLowerCase().includes(q))
-  }, [navItems, navQuery])
-
-  useEffect(() => {
-    if (filteredNavItems.length === 0) return
-    if (!filteredNavItems.some((item) => item.id === section)) {
-      setSection(filteredNavItems[0].id)
-    }
-  }, [filteredNavItems, section])
-
-  function patchSettings<K extends keyof ClusterSettings>(key: K, patch: Partial<ClusterSettings[K]>): void {
-    setSettings((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }))
+export function EditClusterModal({ cluster, initialSection, onClose }: EditClusterModalProps): React.JSX.Element | null {
+  // Each opening mounts a fresh form, so its state starts from the cluster as it is then; the
+  // last one stays mounted while the drawer slides out.
+  const [opening, setOpening] = useState<{ cluster: ClusterEntry; key: number } | null>(null)
+  const [seen, setSeen] = useState<ClusterEntry | null>(null)
+  if (cluster !== seen) {
+    setSeen(cluster)
+    if (cluster) setOpening((previous) => ({ cluster, key: (previous?.key ?? 0) + 1 }))
   }
+  if (!opening) return null
+  return (
+    <EditClusterDrawer
+      key={opening.key}
+      opened={opening.cluster}
+      open={cluster !== null}
+      initialSection={initialSection}
+      onClose={onClose}
+    />
+  )
+}
+
+interface AppearanceSectionProps {
+  cluster: ClusterEntry
+  draft: ClusterDraft
+  change: (patch: Partial<ClusterDraft>) => void
+  nameError: string | null
+  onNameBlur: () => void
+}
+
+function AppearanceSection({ cluster, draft, change, nameError, onNameBlur }: AppearanceSectionProps): React.JSX.Element {
+  const { t } = useTranslation()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const errorId = useId()
+  const [cropSource, setCropSource] = useState<string | null>(null)
 
   async function handleLogoSelected(e: React.ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file) return
-    setCropSource(await readFileAsDataUrl(file))
-  }
-
-  async function handleDiscover(): Promise<void> {
-    if (!cluster || cluster.status !== 'connected') return
-    setDiscovering(true)
-    try {
-      const status = await window.api.prometheus.discover({
-        clusterId: cluster.id,
-        manualUrl: prometheusUrl.trim() || undefined
-      })
-      setPrometheusStatus(status)
-      queryClient.setQueryData(['prometheus-status', cluster.id], status)
-    } finally {
-      setDiscovering(false)
-    }
-  }
-
-  async function handleSave(): Promise<void> {
-    if (!cluster) return
-    const trimmedPrometheus = prometheusUrl.trim()
-    const nextSettings = mergeClusterSettings({
-      ...settings,
-      metrics: { ...settings.metrics, endpointUrl: trimmedPrometheus || settings.metrics.endpointUrl },
-      general: {
-        ...settings.general,
-        environment: settings.general.environment
-      }
-    })
-    const environment = nextSettings.general.environment || undefined
-
-    updateClusterMeta(cluster.id, {
-      customName,
-      logoUrl,
-      prometheusUrl: trimmedPrometheus || undefined,
-      backgroundId: backgroundId || undefined,
-      backgroundCustomUrl: backgroundId === 'custom' ? backgroundCustomUrl : undefined,
-      backgroundPanelOpacity: backgroundId ? backgroundPanelOpacity : undefined,
-      settings: nextSettings,
-      environment
-    })
-    await window.api.clusterStore.update({
-      id: cluster.id,
-      customName,
-      contextName: cluster.contextName,
-      source: cluster.source,
-      endpoint: cluster.endpoint,
-      authFingerprint: cluster.authFingerprint,
-      logoUrl,
-      backgroundId: backgroundId || undefined,
-      backgroundCustomUrl: backgroundId === 'custom' ? backgroundCustomUrl : undefined,
-      backgroundPanelOpacity: backgroundId ? backgroundPanelOpacity : undefined,
-      prometheusUrl: trimmedPrometheus || undefined,
-      isFavorite: cluster.isFavorite,
-      selectedNamespace: cluster.selectedNamespace,
-      selectedResourceKind: cluster.selectedResourceKind,
-      origin: cluster.origin,
-      remoteId: cluster.remoteId,
-      orgKubeconfigId: cluster.orgKubeconfigId,
-      environment,
-      localKubeconfigPath: cluster.localKubeconfigPath,
-      lastOpenedAt: cluster.lastOpenedAt,
-      settings: nextSettings
-    })
-    if (cluster.status === 'connected') {
-      void window.api.prometheus.discover({
-        clusterId: cluster.id,
-        manualUrl: trimmedPrometheus || undefined
-      })
-    }
-    onClose()
-  }
-
-  async function loadKubeconfigYaml(source: KubeconfigSource): Promise<string> {
-    if (!cluster) return ''
-    const res = await window.api.kubeconfig.exportContext({ source, contextName: cluster.contextName })
-    if (!res.ok) throw new Error(res.error)
-    return res.yaml
-  }
-
-  async function openKubeconfig(options: { editable: boolean }): Promise<void> {
-    if (!cluster) return
-    setKubeconfigBusy(true)
-    try {
-      const yaml = await loadKubeconfigYaml(cluster.source)
-      setKubeconfigYaml(yaml)
-      setKubeconfigDraft(yaml)
-      setKubeconfigEditable(options.editable)
-      setKubeconfigOpen(true)
-    } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err))
-    } finally {
-      setKubeconfigBusy(false)
-    }
-  }
-
-  async function handleCopyKubeconfig(): Promise<void> {
-    if (!cluster) return
-    try {
-      const yaml = kubeconfigYaml || (await loadKubeconfigYaml(cluster.source))
-      await navigator.clipboard.writeText(yaml)
-      message.success(t('clusterEdit.kubeconfigCopied'))
-    } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err))
-    }
-  }
-
-  async function handleSaveKubeconfig(): Promise<void> {
-    if (!cluster || !kubeconfigEditable) return
-    if (kubeconfigDraft.trim() === kubeconfigYaml.trim()) {
-      message.info(t('clusterEdit.noKubeconfigChanges'))
-      return
-    }
-    setKubeconfigBusy(true)
-    try {
-      const nextSource: KubeconfigSource = { type: 'raw', yaml: kubeconfigDraft }
-      updateClusterSource(cluster.id, nextSource)
-      await window.api.clusterStore.update({
-        id: cluster.id,
-        customName,
-        contextName: cluster.contextName,
-        source: nextSource,
-        endpoint: cluster.endpoint,
-        logoUrl,
-        backgroundId,
-        backgroundCustomUrl,
-        backgroundPanelOpacity,
-        prometheusUrl: prometheusUrl.trim() || undefined,
-        isFavorite: cluster.isFavorite,
-        selectedNamespace: cluster.selectedNamespace,
-        selectedResourceKind: cluster.selectedResourceKind,
-        settings,
-        environment: settings.general.environment || undefined
-      })
-      message.success(t('clusterEdit.kubeconfigSaved'))
-      setKubeconfigYaml(kubeconfigDraft)
-      if (cluster.status === 'connected') message.info(t('clusterEdit.reconnectHint'))
-    } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err))
-    } finally {
-      setKubeconfigBusy(false)
-    }
-  }
-
-  function renderBody(): React.JSX.Element | null {
-    if (!cluster) return null
-    if (section === 'appearance') {
-      return (
-        <div className="ml-cluster-settings-stack">
-          <section className="ml-settings-section">
-            <header className="ml-settings-section__head">
-              <div className="ml-settings-section__copy">
-                <Typography.Text strong>{t('clusterEdit.displayName')}</Typography.Text>
-              </div>
-            </header>
-            <div className="ml-settings-section__body">
-              <div className="ml-settings-row ml-settings-row--stacked">
-                <Space align="start" size="middle" style={{ width: '100%' }}>
-                  <ClusterAvatar
-                    logoUrl={logoUrl}
-                    name={customName}
-                    contextName={cluster.contextName}
-                    endpoint={cluster.endpoint}
-                    size={56}
-                  />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <Input
-                      value={customName}
-                      onChange={(e) => setCustomName(e.target.value)}
-                      placeholder={t('clusterEdit.displayNamePlaceholder')}
-                      size="large"
-                    />
-                    <Button
-                      size="small"
-                      icon={<Icon icon={Upload} variant="detail" />}
-                      style={{ marginTop: 8 }}
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      {t('clusterEdit.changeLogo')}
-                    </Button>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept={LOGO_ACCEPT}
-                      style={{ display: 'none' }}
-                      onChange={(e) => void handleLogoSelected(e)}
-                    />
-                  </div>
-                </Space>
-              </div>
-            </div>
-          </section>
-          <ClusterBackgroundPicker
-            backgroundId={backgroundId}
-            backgroundCustomUrl={backgroundCustomUrl}
-            backgroundPanelOpacity={backgroundPanelOpacity}
-            onChange={(next) => {
-              setBackgroundId(next.backgroundId)
-              setBackgroundCustomUrl(next.backgroundCustomUrl)
-              setBackgroundPanelOpacity(next.backgroundPanelOpacity)
-            }}
-          />
-        </div>
-      )
-    }
-
-    if (section === 'proxy') {
-      return (
-        <div className="ml-cluster-settings-stack">
-          <ClusterSettingsSectionBody
-            section="proxy"
-            settings={settings}
-            patch={patchSettings}
-            cluster={cluster}
-            prometheusUrl={prometheusUrl}
-            setPrometheusUrl={setPrometheusUrl}
-            onDiscover={() => void handleDiscover()}
-            discovering={discovering}
-          />
-        </div>
-      )
-    }
-
-    if (section === 'kubeconfig') {
-      return (
-        <section className="ml-settings-section">
-          <header className="ml-settings-section__head">
-            <div className="ml-settings-section__copy">
-              <Typography.Text strong>{t('clusterEdit.kubeconfig')}</Typography.Text>
-              <Typography.Text type="secondary" className="ml-settings-section__desc">
-                {t('clusterEdit.kubeconfigHint')}
-              </Typography.Text>
-            </div>
-            <Tag>
-              {cluster.source.type === 'file'
-                ? t('clusterEdit.kubeconfigScopedFile')
-                : t('clusterEdit.kubeconfigScopedInline')}
-            </Tag>
-          </header>
-          <div className="ml-settings-section__body">
-            <div className="ml-settings-row">
-              <Space wrap>
-                <Button
-                  icon={<Icon icon={Eye} variant="detail" />}
-                  loading={kubeconfigBusy}
-                  onClick={() => void openKubeconfig({ editable: false })}
-                >
-                  {t('clusterEdit.view')}
-                </Button>
-                <Button
-                  icon={<Icon icon={Clipboard} variant="detail" />}
-                  loading={kubeconfigBusy}
-                  onClick={() => void handleCopyKubeconfig()}
-                >
-                  {t('clusterEdit.copy')}
-                </Button>
-                <Button
-                  icon={<Icon icon={Save} variant="detail" />}
-                  loading={kubeconfigBusy}
-                  onClick={() => void openKubeconfig({ editable: true })}
-                >
-                  {t('clusterEdit.editYaml')}
-                </Button>
-              </Space>
-            </div>
-          </div>
-        </section>
-      )
-    }
-
-    if (section === 'metrics') {
-      return (
-        <div className="ml-cluster-settings-stack">
-          <div className="ml-cluster-settings-metrics-status">{statusTag(prometheusStatus, t)}</div>
-          <ClusterSettingsSectionBody
-            section="metrics"
-            settings={settings}
-            patch={patchSettings}
-            cluster={cluster}
-            prometheusUrl={prometheusUrl}
-            setPrometheusUrl={setPrometheusUrl}
-            onDiscover={() => void handleDiscover()}
-            discovering={discovering}
-          />
-        </div>
-      )
-    }
-
-    return (
-      <ClusterSettingsSectionBody
-        section={section}
-        settings={settings}
-        patch={patchSettings}
-        cluster={cluster}
-        prometheusUrl={prometheusUrl}
-        setPrometheusUrl={setPrometheusUrl}
-        onDiscover={() => void handleDiscover()}
-        discovering={discovering}
-      />
-    )
+    if (file) setCropSource(await readFileAsDataUrl(file))
   }
 
   return (
     <>
-      <Drawer
-        title={t('clusterEdit.title')}
-        open={!!cluster}
-        onClose={onClose}
-        placement="right"
-        width={drawerWidth}
-        destroyOnHidden
-        className="ml-cluster-edit-drawer"
-        mask={{ blur: true }}
-        styles={{
-          body: { padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
-          footer: { borderTop: '1px solid var(--ml-border-secondary)' }
-        }}
-        footer={
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <Button onClick={onClose}>{t('clusterEdit.close')}</Button>
-            <Button type="primary" onClick={() => void handleSave()}>
-              {t('clusterEdit.save')}
-            </Button>
-          </div>
-        }
-      >
-        <div className={`ml-cluster-settings${layoutMode === 'mobile' ? ' ml-cluster-settings--mobile' : ''}`}>
-          <aside className="ml-cluster-settings-nav" aria-label={t('clusterEdit.title')}>
-            <div className="ml-cluster-settings-nav__search">
-              <Input.Search
-                allowClear
-                size="small"
-                value={navQuery}
-                onChange={(e) => setNavQuery(e.target.value)}
-                placeholder={t('clusterEdit.searchSections')}
-                aria-label={t('clusterEdit.searchSections')}
+      <SettingsSection title={t('clusterEdit.identityTitle')}>
+        <SettingsRow
+          title={t('clusterEdit.displayName')}
+          control={
+            <div className="ml-cluster-settings-field">
+              <Input
+                value={draft.customName}
+                onChange={(e) => change({ customName: e.target.value })}
+                onBlur={onNameBlur}
+                placeholder={t('clusterEdit.displayNamePlaceholder')}
+                aria-label={t('clusterEdit.displayName')}
+                aria-invalid={nameError ? true : undefined}
+                aria-describedby={nameError ? errorId : undefined}
+                status={nameError ? 'error' : undefined}
+                maxLength={80}
               />
+              {nameError ? (
+                <span id={errorId} role="alert" className="ml-cluster-settings-field__error">
+                  {nameError}
+                </span>
+              ) : null}
             </div>
-            <div className="ml-cluster-settings-nav__list">
-              {filteredNavItems.length === 0 ? (
-                <div className="ml-cluster-settings-nav__empty">{t('clusterEdit.noSectionMatch')}</div>
-              ) : (
-                filteredNavItems.map((item) => {
-                  const NavIcon = NAV_ICONS[item.id]
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`ml-cluster-settings-nav__item${section === item.id ? ' is-active' : ''}`}
-                      onClick={() => setSection(item.id)}
+          }
+        />
+        <SettingsRow
+          title={t('clusterEdit.logo')}
+          description={t('clusterEdit.logoHint')}
+          control={
+            <div className="ml-cluster-settings-inline">
+              <ClusterAvatar
+                logoUrl={draft.logoUrl}
+                name={draft.customName}
+                contextName={cluster.contextName}
+                endpoint={cluster.endpoint}
+                size={32}
+              />
+              <Button icon={<Icon icon={Upload} variant="detail" />} onClick={() => fileRef.current?.click()}>
+                {draft.logoUrl ? t('clusterEdit.changeLogo') : t('clusterEdit.uploadLogo')}
+              </Button>
+              {draft.logoUrl ? (
+                <Button icon={<Icon icon={Trash2} variant="detail" />} onClick={() => change({ logoUrl: undefined })}>
+                  {t('clusterEdit.removeLogo')}
+                </Button>
+              ) : null}
+              <input ref={fileRef} type="file" accept={LOGO_ACCEPT} hidden onChange={(e) => void handleLogoSelected(e)} />
+            </div>
+          }
+        />
+      </SettingsSection>
+      <ClusterBackgroundPicker
+        backgroundId={draft.backgroundId}
+        backgroundCustomUrl={draft.backgroundCustomUrl}
+        backgroundPanelOpacity={draft.backgroundPanelOpacity}
+        onChange={change}
+      />
+      <LogoCropModal
+        imageSrc={cropSource}
+        title={t('clusterEdit.cropLogo')}
+        okText={t('clusterEdit.applyLogo')}
+        onCancel={() => setCropSource(null)}
+        onSave={(logoUrl) => {
+          change({ logoUrl })
+          setCropSource(null)
+        }}
+      />
+    </>
+  )
+}
+
+interface EditClusterDrawerProps {
+  opened: ClusterEntry
+  open: boolean
+  initialSection?: ClusterSettingsNavId
+  onClose: () => void
+}
+
+function EditClusterDrawer({ opened, open, initialSection, onClose }: EditClusterDrawerProps): React.JSX.Element {
+  const { t, i18n } = useTranslation()
+  const layoutMode = useLayoutMode()
+  const isMobile = layoutMode === 'mobile'
+  const drawerWidth = isMobile ? '100%' : layoutMode === 'compact' ? 'min(860px, 98vw)' : 'min(1040px, 94vw)'
+  const queryClient = useQueryClient()
+  const updateClusterMeta = useClusterStore((s) => s.updateClusterMeta)
+  // Status, namespaces and the kubeconfig source change while the drawer is open.
+  const cluster = useClusterStore((s) => s.clusters.find((c) => c.id === opened.id)) ?? opened
+  const tabId = useId()
+
+  const [baseline] = useState(() => savedFields(draftFromCluster(currentCluster(opened))))
+  const [draft, setDraft] = useState(() => draftFromCluster(currentCluster(opened)))
+  const [section, setSection] = useState<ClusterSettingsNavId>(initialSection ?? 'appearance')
+  const [query, setQuery] = useState('')
+  const [candidate, setCandidate] = useState(0)
+  const [nameTouched, setNameTouched] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [prometheusStatus, setPrometheusStatus] = useState<PrometheusStatus | null>(null)
+  const [testing, setTesting] = useState(false)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const navRef = useRef<HTMLDivElement>(null)
+  const jumpRef = useRef(false)
+  const confirmOpenRef = useRef(false)
+
+  useEffect(() => {
+    if (opened.status !== 'connected') return
+    let cancelled = false
+    void window.api.prometheus.getStatus({ clusterId: opened.id }).then((status) => {
+      if (!cancelled) setPrometheusStatus(status)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [opened.id, opened.status])
+
+  const saved = useMemo(() => savedFields(draft), [draft])
+  const changed = useMemo(() => changedFields(baseline, saved), [baseline, saved])
+  const dirty = Object.keys(changed).length > 0
+  const nameMissing = saved.customName === ''
+  const canSave = dirty && !nameMissing && !saving
+
+  const sections = useMemo(() => {
+    const rows = clusterSettingsRowLabels(t)
+    return CLUSTER_SETTINGS_NAV_GROUPS.flatMap((group) =>
+      group.items.map((id) => ({ id, label: clusterSettingsNavLabel(t, id), rows: rows[id] }))
+    )
+  }, [t])
+  const labels = useMemo(() => new Map(sections.map((s) => [s.id, s.label])), [sections])
+  const hits = useMemo(() => searchClusterSettings(sections, query, i18n.language), [sections, query, i18n.language])
+  const visibleIds = hits ? hits.map((hit) => hit.id) : sections.map((s) => s.id)
+  const candidateId = hits ? visibleIds[Math.min(candidate, visibleIds.length - 1)] : undefined
+  // One tab stop for the whole list; the arrow keys move inside it.
+  const tabStopId = visibleIds.includes(section) ? section : visibleIds[0]
+  const needle = foldSearchText(query, i18n.language)
+
+  function change(patch: Partial<ClusterDraft>): void {
+    setDraft((previous) => ({ ...previous, ...patch }))
+  }
+
+  function patchSettings<K extends keyof ClusterSettings>(key: K, patch: Partial<ClusterSettings[K]>): void {
+    setDraft((previous) => ({
+      ...previous,
+      settings: { ...previous.settings, [key]: { ...previous.settings[key], ...patch } }
+    }))
+  }
+
+  function openSection(id: ClusterSettingsNavId): void {
+    setSection(id)
+    // Opened from a search: bring the first matching row into view once the page has rendered.
+    jumpRef.current = needle !== ''
+  }
+
+  // Marks the rows the search matches on the open page. The rows come from the shared Settings
+  // primitives, which take no class, so they are marked in the DOM after each render.
+  useEffect(() => {
+    const root = bodyRef.current
+    if (!root) return
+    let first: HTMLElement | null = null
+    for (const title of root.querySelectorAll<HTMLElement>('.ml-settings-row__title, .ml-settings-section__title')) {
+      const target = title.closest<HTMLElement>('.ml-settings-row, .ml-settings-section__head')
+      if (!target) continue
+      const hit = needle !== '' && foldSearchText(title.textContent ?? '', i18n.language).includes(needle)
+      target.toggleAttribute('data-search-hit', hit)
+      if (hit && !first) first = target
+    }
+    if (jumpRef.current) {
+      jumpRef.current = false
+      if (first && typeof first.scrollIntoView === 'function') first.scrollIntoView({ block: 'center' })
+    }
+  })
+
+  // Keeps the open page's entry in view, which matters in the horizontal list of a narrow window.
+  useEffect(() => {
+    const tab = navRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (tab && typeof tab.scrollIntoView === 'function') tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [section])
+
+  function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>): void {
+    if (e.key === 'Escape') {
+      if (query === '') return
+      // Esc empties the search first; only an empty search lets it reach the drawer.
+      e.stopPropagation()
+      setQuery('')
+      return
+    }
+    if (!hits || visibleIds.length === 0) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const step = e.key === 'ArrowDown' ? 1 : -1
+      setCandidate((index) => (Math.min(index, visibleIds.length - 1) + step + visibleIds.length) % visibleIds.length)
+    } else if (e.key === 'Enter' && candidateId) {
+      e.preventDefault()
+      openSection(candidateId)
+    }
+  }
+
+  function handleNavKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
+    if (!NAV_KEYS.includes(e.key)) return
+    const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'))
+    const index = tabs.indexOf(document.activeElement as HTMLElement)
+    if (index === -1) return
+    e.preventDefault()
+    const forward = e.key === 'ArrowDown' || e.key === 'ArrowRight'
+    const next =
+      e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (index + (forward ? 1 : -1) + tabs.length) % tabs.length
+    tabs[next]?.focus()
+  }
+
+  async function handleTest(): Promise<void> {
+    if (cluster.status !== 'connected') return
+    setTesting(true)
+    try {
+      const status = await window.api.prometheus.discover({ clusterId: cluster.id, manualUrl: saved.prometheusUrl })
+      setPrometheusStatus(status)
+      queryClient.setQueryData(['prometheus-status', cluster.id], status)
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  async function handleSave(): Promise<void> {
+    if (!canSave) return
+    // The identity fields the update type wants are read now, from the store: the kubeconfig may
+    // have been replaced since the drawer opened, and a copy from then would write the old one back.
+    const current = currentCluster(opened)
+    setSaving(true)
+    try {
+      await window.api.clusterStore.update({
+        id: current.id,
+        customName: current.customName,
+        contextName: current.contextName,
+        source: current.source,
+        isFavorite: current.isFavorite,
+        selectedNamespace: current.selectedNamespace,
+        selectedResourceKind: current.selectedResourceKind,
+        ...changed
+      })
+      updateClusterMeta(current.id, changed)
+      const metricsChanged = 'prometheusUrl' in changed || !deepEqual(baseline.settings.metrics, saved.settings.metrics)
+      if (current.status === 'connected' && metricsChanged) {
+        void window.api.prometheus
+          .discover({ clusterId: current.id, manualUrl: saved.prometheusUrl })
+          .then((status) => queryClient.setQueryData(['prometheus-status', current.id], status))
+          .catch(() => {})
+      }
+      message.success(t('clusterEdit.saved'))
+      onClose()
+    } catch (err) {
+      message.error(t('clusterEdit.saveFailed', { error: err instanceof Error ? err.message : String(err) }))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  /** Every way out (Close, the X, the mask, Esc) comes through here. */
+  function requestClose(): void {
+    if (saving || confirmOpenRef.current) return
+    if (!dirty) {
+      onClose()
+      return
+    }
+    confirmOpenRef.current = true
+    Modal.confirm({
+      title: t('clusterEdit.discardTitle', { name: cluster.customName || cluster.contextName }),
+      content: t('clusterEdit.discardBody'),
+      okText: t('clusterEdit.discard'),
+      okButtonProps: { danger: true },
+      cancelText: t('clusterEdit.keepEditing'),
+      onOk: () => {
+        confirmOpenRef.current = false
+        onClose()
+      },
+      onCancel: () => {
+        confirmOpenRef.current = false
+      }
+    })
+  }
+
+  function renderNavItem(id: ClusterSettingsNavId): React.JSX.Element {
+    const active = section === id
+    const hit = hits?.find((h) => h.id === id)
+    const className = ['ml-cluster-settings-nav__item', active ? 'is-active' : '', candidateId === id ? 'is-candidate' : '']
+      .filter(Boolean)
+      .join(' ')
+    return (
+      <button
+        key={id}
+        id={`${tabId}-tab-${id}`}
+        type="button"
+        role="tab"
+        aria-selected={active}
+        aria-controls={`${tabId}-panel`}
+        tabIndex={tabStopId === id ? 0 : -1}
+        className={className}
+        onClick={() => openSection(id)}
+      >
+        <Icon icon={CLUSTER_SETTINGS_NAV_ICONS[id]} variant="action" />
+        <span className="ml-cluster-settings-nav__text">
+          <span>{labels.get(id)}</span>
+          {hit && hit.rows.length > 0 ? (
+            <span className="ml-cluster-settings-nav__match">
+              {hit.rows[0]}
+              {hit.rows.length > 1 ? ` ${t('clusterEdit.searchMore', { count: hit.rows.length - 1 })}` : ''}
+            </span>
+          ) : null}
+        </span>
+      </button>
+    )
+  }
+
+  function renderBody(): React.JSX.Element {
+    if (section === 'appearance') {
+      return (
+        <AppearanceSection
+          cluster={cluster}
+          draft={draft}
+          change={change}
+          nameError={nameMissing && nameTouched ? t('clusterEdit.nameRequired') : null}
+          onNameBlur={() => setNameTouched(true)}
+        />
+      )
+    }
+    if (section === 'kubeconfig') return <ClusterKubeconfigSection cluster={cluster} />
+    return (
+      <ClusterSettingsSectionBody
+        section={section}
+        settings={draft.settings}
+        patch={patchSettings}
+        cluster={cluster}
+        probe={{ status: prometheusStatus, testing, onTest: () => void handleTest() }}
+      />
+    )
+  }
+
+  const saveButton = (
+    <Button type="primary" loading={saving} disabled={!canSave} onClick={() => void handleSave()}>
+      {t('clusterEdit.save')}
+    </Button>
+  )
+
+  return (
+    <Drawer
+      title={
+        <span className="ml-cluster-edit-title">
+          <span>{t('clusterEdit.title')}</span>
+          <span className="ml-cluster-edit-title__name">{cluster.customName || cluster.contextName}</span>
+        </span>
+      }
+      open={open}
+      onClose={requestClose}
+      placement="right"
+      size={drawerWidth}
+      destroyOnHidden
+      className="ml-cluster-edit-drawer"
+      mask={{ blur: true }}
+      footer={
+        <div className="ml-cluster-edit-footer">
+          <span className="ml-cluster-edit-footer__status" role="status">
+            {dirty ? t('clusterEdit.unsavedChanges') : ''}
+          </span>
+          <Button onClick={requestClose} disabled={saving}>
+            {t('clusterEdit.close')}
+          </Button>
+          {/* A disabled Save says why only when the reason is off screen: a missing name. */}
+          {dirty && nameMissing ? <Tooltip title={t('clusterEdit.nameRequired')}>{saveButton}</Tooltip> : saveButton}
+        </div>
+      }
+    >
+      <div className={`ml-cluster-settings${isMobile ? ' ml-cluster-settings--mobile' : ''}`}>
+        <aside className="ml-cluster-settings-nav" aria-label={t('clusterEdit.title')}>
+          <div className="ml-cluster-settings-nav__search">
+            <Input
+              allowClear
+              prefix={<Icon icon={Search} variant="micro" />}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setCandidate(0)
+              }}
+              onKeyDown={handleSearchKeyDown}
+              placeholder={t('clusterEdit.searchSections')}
+              aria-label={t('clusterEdit.searchSections')}
+              aria-controls={`${tabId}-nav`}
+              aria-activedescendant={candidateId ? `${tabId}-tab-${candidateId}` : undefined}
+            />
+          </div>
+          <div id={`${tabId}-nav`} ref={navRef} className="ml-cluster-settings-nav__list" onKeyDown={handleNavKeyDown}>
+            {visibleIds.length === 0 ? (
+              <div className="ml-cluster-settings-nav__empty">{t('clusterEdit.noSectionMatch')}</div>
+            ) : (
+              CLUSTER_SETTINGS_NAV_GROUPS.map((group) => {
+                const items = group.items.filter((id) => visibleIds.includes(id))
+                if (items.length === 0) return null
+                const groupLabel = t(`clusterEdit.navGroups.${group.id}`)
+                return (
+                  <div key={group.id} className="ml-cluster-settings-nav__group">
+                    <div className="ml-cluster-settings-nav__group-label" aria-hidden>
+                      {groupLabel}
+                    </div>
+                    <div
+                      className="ml-cluster-settings-nav__items"
+                      role="tablist"
+                      aria-label={groupLabel}
+                      aria-orientation={isMobile ? 'horizontal' : 'vertical'}
                     >
-                      <Icon icon={NavIcon} variant="detail" />
-                      <span>{item.label}</span>
-                    </button>
-                  )
-                })
-              )}
-            </div>
-          </aside>
-          <div className="ml-cluster-settings-main">
-            <header className="ml-cluster-settings-main__header">
-              <Typography.Title level={5} style={{ margin: 0 }}>
-                {navItems.find((n) => n.id === section)?.label}
-              </Typography.Title>
-            </header>
-            <div className="ml-cluster-settings-main__body">{renderBody()}</div>
+                      {items.map(renderNavItem)}
+                    </div>
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </aside>
+        <div className="ml-cluster-settings-main">
+          <header className="ml-cluster-settings-main__header">
+            <h3 className="ml-cluster-settings-main__title">{labels.get(section)}</h3>
+          </header>
+          <div
+            ref={bodyRef}
+            id={`${tabId}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${tabId}-tab-${section}`}
+            className="ml-cluster-settings-main__body"
+          >
+            {renderBody()}
           </div>
         </div>
-      </Drawer>
-
-      <LogoCropModal imageSrc={cropSource} onCancel={() => setCropSource(null)} onSave={(url) => { setLogoUrl(url); setCropSource(null) }} />
-
-      <Modal
-        title={t('clusterEdit.kubeconfig')}
-        open={kubeconfigOpen}
-        onCancel={() => setKubeconfigOpen(false)}
-        width={980}
-        okText={t('clusterEdit.save')}
-        okButtonProps={{ disabled: !kubeconfigEditable || kubeconfigBusy }}
-        confirmLoading={kubeconfigBusy}
-        onOk={() => void handleSaveKubeconfig()}
-        cancelText={t('clusterEdit.close')}
-      >
-        <div style={{ height: 520, border: '1px solid var(--ml-border-secondary)', borderRadius: 0, overflow: 'hidden' }}>
-          <Editor
-            language="yaml"
-            theme={isDark ? 'vs-dark' : 'vs'}
-            value={kubeconfigDraft}
-            onChange={(v) => setKubeconfigDraft(v ?? '')}
-            options={{
-              readOnly: !kubeconfigEditable,
-              minimap: { enabled: false },
-              fontSize: 13,
-              fontFamily: 'var(--ml-font-mono)',
-              scrollBeyondLastLine: false,
-              wordWrap: 'on',
-              automaticLayout: true,
-              padding: { top: 12, bottom: 12 },
-              tabSize: 2
-            }}
-          />
-        </div>
-      </Modal>
-    </>
+      </div>
+    </Drawer>
   )
 }

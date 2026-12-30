@@ -240,7 +240,15 @@ export const de: TranslationOverrides = {
       customAccentHint: 'Gilt für Seitenleisten, Schaltflächen, Hervorhebungen und Diagrammakzente.',
       customSwatch: 'Eigene Akzentfarbe',
       modeTitle: 'Modus',
-      modeHint: 'Hell, dunkel oder System folgen.',
+      glassTitle: 'Liquid Glass',
+      glassOff: 'Aus',
+      glassOpaque: 'Deckend',
+      glassRegular: 'Liquid Glass',
+      glassClear: 'Transparenter',
+      glassTransparency: 'Transparenz',
+      glassTransparencyOpaqueHint: 'Bei „Deckend“ bleibt der Rahmen undurchsichtig.',
+      glassBlur: 'Weichzeichnen',
+      glassBlurHint: 'Ohne Weichzeichnen gilt erst nach dem nächsten Start von MagicLens.',
       modeLight: 'Hell',
       modeDark: 'Dunkel',
       modeSystem: 'System',
@@ -274,9 +282,10 @@ export const de: TranslationOverrides = {
       appTitle: 'MagicLens',
       appHint: 'Desktop-Kubernetes-Client – ​​Versions- und Laufzeitdetails für diese Installation.'
     },
-    subtitle: 'Einstellungen für MagicLens',
     navGroups: {
-      preferences: 'Präferenzen',
+      app: 'App',
+      clusters: 'Cluster',
+      tools: 'Werkzeuge',
       system: 'System'
     },
     sectionHints: {

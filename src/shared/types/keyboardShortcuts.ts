@@ -129,9 +129,18 @@ export function bindingsEqual(a: ShortcutBinding, b: ShortcutBinding): boolean {
   )
 }
 
+/**
+ * The label of the "Cmd or Ctrl" modifier. macOS keeps ⌘Tab for its app switcher, so a Tab
+ * shortcut only ever reaches the app with Control there, and that is what the hint has to say.
+ */
+function primaryModifierLabel(binding: ShortcutBinding, isMac: boolean): string {
+  if (!isMac) return 'Ctrl'
+  return binding.key.toLowerCase() === 'tab' ? '⌃' : '⌘'
+}
+
 export function formatShortcutBinding(binding: ShortcutBinding, isMac = false): string {
   const parts: string[] = []
-  if (binding.metaOrCtrl) parts.push(isMac ? '⌘' : 'Ctrl')
+  if (binding.metaOrCtrl) parts.push(primaryModifierLabel(binding, isMac))
   if (binding.alt) parts.push(isMac ? '⌥' : 'Alt')
   if (binding.shift) parts.push(isMac ? '⇧' : 'Shift')
   const keyLabel =
@@ -151,7 +160,7 @@ export function formatShortcutBinding(binding: ShortcutBinding, isMac = false): 
 /** Compact kbd chips for UI (Mac-style glyphs when isMac). */
 export function shortcutParts(binding: ShortcutBinding, isMac = false): string[] {
   const parts: string[] = []
-  if (binding.metaOrCtrl) parts.push(isMac ? '⌘' : 'Ctrl')
+  if (binding.metaOrCtrl) parts.push(primaryModifierLabel(binding, isMac))
   if (binding.alt) parts.push(isMac ? '⌥' : 'Alt')
   if (binding.shift) parts.push(isMac ? '⇧' : 'Shift')
   parts.push(

@@ -136,4 +136,92 @@ describe('acquireResourceWatch', () => {
     releaseA()
     releaseB()
   })
+
+  describe('the watch\'s own list', () => {
+    const item = (id: string) => ({ id, name: id }) as never
+    const ids = (key: unknown[]): string[] =>
+      (queryClient.getQueryData(key) as { items: { id: string }[] }).items.map((entry) => entry.id)
+    const flushed = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5))
+    let release: (() => void)[] = []
+    const acquire = (key: unknown[]): string => {
+      release.push(acquireResourceWatch(queryClient, key, 'c1', 'ALL', target, vi.fn()))
+      return fake.start.mock.calls[0][0].sessionId
+    }
+
+    beforeEach(() => {
+      release = []
+      queryClient.clear()
+    })
+    afterEach(() => release.forEach((fn) => fn()))
+
+    it('drops what was deleted while nothing watched the list', async () => {
+      // Cached by an earlier visit; "gone" was deleted while the panel was hidden.
+      queryClient.setQueryData(queryKey, { items: [item('kept'), item('gone')] })
+      const sessionId = acquire(queryKey)
+      fake.emitEvent({ sessionId, changes: [{ op: 'upsert', item: item('kept') }] })
+      await flushed()
+      // Until the watch has listed everything, nothing says "gone" is gone.
+      expect(ids(queryKey)).toEqual(['kept', 'gone'])
+
+      fake.emitEvent({ sessionId, changes: [{ op: 'upsert', item: item('new') }], synced: true })
+      await flushed()
+      expect(ids(queryKey)).toEqual(['kept', 'new'])
+
+      // After that the list is patched as before.
+      fake.emitEvent({ sessionId, changes: [{ op: 'delete', id: 'kept' }] })
+      await flushed()
+      expect(ids(queryKey)).toEqual(['new'])
+    })
+
+    it('does not let a fetch that began before the list put deleted objects back', async () => {
+      let land: (data: unknown) => void = () => {}
+      const fetching = queryClient.fetchQuery({ queryKey, queryFn: () => new Promise((resolve) => (land = resolve)) })
+      const sessionId = acquire(queryKey)
+      fake.emitEvent({ sessionId, changes: [{ op: 'upsert', item: item('kept') }], synced: true })
+      await flushed()
+      expect(ids(queryKey)).toEqual(['kept'])
+
+      // Read from the cluster before the watch listed it: still holds an object deleted since.
+      land({ items: [item('kept'), item('gone')] })
+      await fetching
+      await flushed()
+      expect(ids(queryKey)).toEqual(['kept'])
+    })
+
+    it('leaves a fetch made after the list as it came back', async () => {
+      const sessionId = acquire(queryKey)
+      fake.emitEvent({ sessionId, changes: [{ op: 'upsert', item: item('kept') }], synced: true })
+      await flushed()
+      await queryClient.fetchQuery({ queryKey, queryFn: async () => ({ items: [item('kept'), item('later')] }) })
+      await flushed()
+      expect(ids(queryKey)).toEqual(['kept', 'later'])
+    })
+
+    it('gives a list that joins a running watch what the watch knows', async () => {
+      const sessionId = acquire(queryKey)
+      fake.emitEvent({ sessionId, changes: [{ op: 'upsert', item: item('kept') }], synced: true })
+      await flushed()
+
+      // Another namespace selection over the same watch, cached before with an object since deleted.
+      const pickedKey = ['resource-list', 'c1', 'default,kube-system', 'Pods']
+      queryClient.setQueryData(pickedKey, { items: [item('kept'), item('gone')] })
+      acquire(pickedKey)
+      expect(ids(pickedKey)).toEqual(['kept'])
+    })
+
+    it('starts from nothing again after everyone left', async () => {
+      const first = acquire(queryKey)
+      fake.emitEvent({ sessionId: first, changes: [{ op: 'upsert', item: item('old') }], synced: true })
+      await flushed()
+      release.splice(0).forEach((fn) => fn())
+
+      release.push(acquireResourceWatch(queryClient, queryKey, 'c1', 'ALL', target, vi.fn()))
+      const second = fake.start.mock.calls[1][0].sessionId
+      // Not synced yet: the cached list stays until the new watch has listed.
+      expect(ids(queryKey)).toEqual(['old'])
+      fake.emitEvent({ sessionId: second, changes: [{ op: 'upsert', item: item('fresh') }], synced: true })
+      await flushed()
+      expect(ids(queryKey)).toEqual(['fresh'])
+    })
+  })
 })

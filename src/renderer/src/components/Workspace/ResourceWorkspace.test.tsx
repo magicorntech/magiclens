@@ -9,10 +9,14 @@ import { useWorkspaceStore } from '../../stores/workspaceStore'
 import { OpenResourceInTabContext } from '../../workspace/workspaceContext'
 import { ResourceWorkspace } from './ResourceWorkspace'
 
+/** How many times each stub list was built, by kind. */
+const listRenders = vi.hoisted(() => ({ byKind: {} as Record<string, number> }))
+
 // The workspace is what is under test; the lists and detail views inside its tabs are stubs.
 vi.mock('../ResourceTable/ResourceTable', () => ({
   ResourceTable: ({ kind, namespace, isActive }: { kind: string; namespace: string; isActive: boolean }) => {
     const openInTab = useContext(OpenResourceInTabContext)
+    listRenders.byKind[kind] = (listRenders.byKind[kind] ?? 0) + 1
     return (
       <div data-testid={`table-${kind}`} data-namespace={namespace} data-active={String(isActive)}>
         <button type="button" onClick={() => openInTab?.({ kind: 'Pods', namespace: 'shop', name: 'web-1' } as never)}>
@@ -103,6 +107,7 @@ describe('Cluster tab workspace', () => {
   beforeEach(() => {
     void i18n.changeLanguage('en')
     localStorage.clear()
+    listRenders.byKind = {}
     useWorkspaceStore.setState({ enabled: true, byCluster: {} })
     useClusterStore.setState({
       activeClusterId: ID,
@@ -227,6 +232,23 @@ describe('Cluster tab workspace', () => {
     expect(document.querySelectorAll('.dv-groupview')).toHaveLength(2)
     expect(tabLabels().sort()).toEqual(['Deployments', 'Pods', 'Topology'])
     expect([...cluster().openResourceKinds].sort()).toEqual(['Deployments', 'Pods'])
+  })
+
+  it('builds a list once when it opens: the toolbar slot arriving after it does not build it again', () => {
+    render(<Harness />)
+    expect(screen.getByTestId('table-Pods').dataset.active).toBe('true')
+    expect(listRenders.byKind.Pods).toBe(1)
+  })
+
+  it('leaves the cluster store as it is when a saved layout holds nothing the store lacks', async () => {
+    const first = render(<Harness />)
+    key({ key: '\\', altKey: true })
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 600)))
+    first.unmount()
+    const clusters = useClusterStore.getState().clusters
+    render(<Harness />)
+    expect(document.querySelectorAll('.dv-groupview')).toHaveLength(2)
+    expect(useClusterStore.getState().clusters).toBe(clusters)
   })
 
   it('saves a pending layout on unmount and nothing after it', async () => {

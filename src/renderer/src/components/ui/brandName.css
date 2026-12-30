@@ -1,0 +1,11 @@
+/*
+ * The product name as a wordmark: one face, weight and spacing wherever it is written, whatever
+ * interface font the user picked. Size and colour belong to the place that shows it.
+ *
+ * Outfit Light: thin strokes of one weight and round bowls.
+ */
+.ml-brand-name {
+  font-family: 'Outfit Variable', Outfit, sans-serif;
+  font-weight: 300;
+  letter-spacing: 0;
+}

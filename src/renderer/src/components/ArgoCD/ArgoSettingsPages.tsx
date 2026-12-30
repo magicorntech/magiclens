@@ -123,6 +123,7 @@ export function ArgoRepositoriesPage({ clusterId }: { clusterId: string }): Reac
           <Empty description="No repositories registered" />
         ) : (
           <ResizableTable
+            sortScope={clusterId}
             tableKey="argo-repositories"
             rowKey="id"
             columns={columns}
@@ -208,6 +209,7 @@ export function ArgoClustersPage({ clusterId }: { clusterId: string }): React.JS
           <Empty description="No clusters registered" />
         ) : (
           <ResizableTable
+            sortScope={clusterId}
             tableKey="argo-clusters"
             rowKey="id"
             columns={columns}

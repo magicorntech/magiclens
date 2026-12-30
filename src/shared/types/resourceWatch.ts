@@ -38,6 +38,12 @@ export type ResourceWatchOp =
 export interface ResourceWatchEventPayload {
   sessionId: string
   changes: ResourceWatchOp[]
+  /**
+   * Set once per session, on the batch that completes the watch's first list: every object that
+   * exists has now been sent as an upsert. A list cached before the session began may still hold
+   * objects deleted in between (nothing watched them), so the receiver drops what was not sent.
+   */
+  synced?: boolean
 }
 
 export interface ResourceWatchStatusPayload {

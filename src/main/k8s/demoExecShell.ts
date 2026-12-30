@@ -1,5 +1,6 @@
 import type { WebContents } from 'electron'
 import { IPC } from '@shared/ipc-contract'
+import { sendSessionData, shellSessions } from '../sessions/shellSessions'
 
 /**
  * A pretend shell for pod exec on demo clusters: a prompt, line editing and canned answers to a
@@ -51,6 +52,14 @@ export function isDemoExecSession(sessionId: string): boolean {
   return sessions.has(sessionId)
 }
 
+/** Point a running demo shell at the view that joined it. False when none runs under this id. */
+export function attachDemoExec(sessionId: string, sender: WebContents): boolean {
+  const s = sessions.get(sessionId)
+  if (!s) return false
+  s.sender = sender
+  return true
+}
+
 export function demoExecInput(sessionId: string, data: string): void {
   const s = sessions.get(sessionId)
   if (!s) return
@@ -73,12 +82,16 @@ export function demoExecInput(sessionId: string, data: string): void {
   }
 }
 
-export function stopDemoExec(sessionId: string): void {
+export function stopDemoExec(sessionId: string, reason = 'Closed', notify = false): void {
+  const s = sessions.get(sessionId)
+  if (!s) return
   sessions.delete(sessionId)
+  shellSessions.end(sessionId, { reason })
+  if (notify && !s.sender.isDestroyed()) s.sender.send(IPC.POD_EXEC_EXIT, { sessionId, reason })
 }
 
 function send(sessionId: string, chunk: string): void {
   const s = sessions.get(sessionId)
-  if (!s || s.sender.isDestroyed()) return
-  s.sender.send(IPC.POD_EXEC_DATA, { sessionId, stream: 'stdout', chunk })
+  if (!s) return
+  sendSessionData(s.sender, IPC.POD_EXEC_DATA, { sessionId, stream: 'stdout', chunk })
 }

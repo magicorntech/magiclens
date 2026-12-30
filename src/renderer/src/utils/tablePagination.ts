@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TablePaginationConfig } from 'antd/es/table/interface'
 import { DEFAULT_TABLE_PAGE_SIZE, TABLE_PAGE_SIZE_OPTIONS, useTablePageSizeStore } from '../stores/tablePageSizeStore'
 
@@ -61,8 +61,19 @@ export function useTablePagination(
     pageSize: defaultPageSize
   })
 
+  const appliedDefault = useRef(defaultPageSize)
+
   useEffect(() => {
-    setPagination((prev) => ({ ...prev, current: 1, pageSize: defaultPageSize }))
+    // A new sort, search or namespace goes back to the first page and keeps the size picked in the
+    // table; only a new default (the setting changed) replaces that size.
+    const defaultChanged = appliedDefault.current !== defaultPageSize
+    appliedDefault.current = defaultPageSize
+    // The same object when nothing changes: this also runs once on mount, and a new object there
+    // built every table a second time right after its first render.
+    setPagination((prev) => {
+      const pageSize = defaultChanged ? defaultPageSize : prev.pageSize
+      return prev.current === 1 && prev.pageSize === pageSize ? prev : { current: 1, pageSize }
+    })
   }, [...resetDeps, defaultPageSize])
 
   // Stable between renders so memoised tables only re-render when the page or size changes.

@@ -89,31 +89,3 @@
   letter-spacing: 0;
   opacity: 0.85;
 }
-
-.ml-molly-voice-hint {
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--ml-text-secondary);
-  line-height: 1.4;
-}
-
-.ml-molly-voice-hint strong {
-  color: var(--ml-text);
-  font-weight: 600;
-}
-
-.ml-molly-mic-meter {
-  margin-top: 8px;
-  height: 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ml-border-secondary) 70%, transparent);
-  overflow: hidden;
-}
-
-.ml-molly-mic-meter__fill {
-  height: 100%;
-  width: 0%;
-  border-radius: inherit;
-  background: var(--ml-accent-indicator);
-  transition: width 80ms linear;
-}

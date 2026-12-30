@@ -16,8 +16,7 @@
 /* —— Title bar —— */
 .ml-chrome-actions .ml-icon-btn,
 .ml-chrome-actions .ml-action-btn,
-.ml-chrome-actions--strip .ml-icon-btn,
-.app-top-bar-actions .ml-icon-btn {
+.ml-chrome-actions--strip .ml-icon-btn {
   width: var(--ml-bar-control-h) !important;
   height: var(--ml-bar-control-h) !important;
   min-width: var(--ml-bar-control-h) !important;
@@ -34,14 +33,12 @@
 }
 
 /* Molly keeps its ring, in the same rounded box as everything beside it. */
-.ml-chrome-actions .ml-ai-chrome-btn,
-.app-top-bar-actions .ml-ai-chrome-btn {
+.ml-chrome-actions .ml-ai-chrome-btn {
   height: var(--ml-bar-control-h);
   border-radius: var(--ml-bar-radius);
 }
 
-.ml-chrome-actions .ml-ai-chrome-btn__icon,
-.app-top-bar-actions .ml-ai-chrome-btn__icon {
+.ml-chrome-actions .ml-ai-chrome-btn__icon {
   border-radius: 6px;
 }
 

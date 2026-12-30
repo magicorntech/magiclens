@@ -88,13 +88,16 @@ export function useChartTheme(): ChartTheme {
   return useMemo(() => chartThemeFromTokens(tokens), [tokens])
 }
 
+/** Smallest text the app draws; axis, legend and tooltip labels all sit on it. */
+const AXIS_FONT_SIZE = 11
+
 /** Recessive axis: muted labels, no axis line or ticks; the grid carries the scale. */
 export function valueAxis(theme: ChartTheme) {
   return {
     type: 'value' as const,
     axisLine: { show: false },
     axisTick: { show: false },
-    axisLabel: { color: theme.textMuted, fontSize: 10, fontFamily: theme.fontSans },
+    axisLabel: { color: theme.textMuted, fontSize: AXIS_FONT_SIZE, fontFamily: theme.fontSans },
     splitLine: { lineStyle: { color: theme.grid, width: 1 } }
   }
 }
@@ -104,7 +107,7 @@ export function categoryAxis(theme: ChartTheme) {
     type: 'category' as const,
     axisLine: { show: true, lineStyle: { color: theme.grid } },
     axisTick: { show: false },
-    axisLabel: { color: theme.textMuted, fontSize: 10, fontFamily: theme.fontSans },
+    axisLabel: { color: theme.textMuted, fontSize: AXIS_FONT_SIZE, fontFamily: theme.fontSans },
     splitLine: { show: false }
   }
 }
@@ -114,7 +117,7 @@ export function timeAxis(theme: ChartTheme) {
     type: 'time' as const,
     axisLine: { show: true, lineStyle: { color: theme.grid } },
     axisTick: { show: false },
-    axisLabel: { color: theme.textMuted, fontSize: 10, fontFamily: theme.fontSans, hideOverlap: true },
+    axisLabel: { color: theme.textMuted, fontSize: AXIS_FONT_SIZE, fontFamily: theme.fontSans, hideOverlap: true },
     splitLine: { show: false }
   }
 }
@@ -149,6 +152,27 @@ export function crosshair(theme: ChartTheme, kind: 'line' | 'shadow' = 'line') {
   return kind === 'line'
     ? { type: 'line' as const, lineStyle: { color: theme.crosshair, width: 1 } }
     : { type: 'shadow' as const, shadowStyle: { color: theme.selection, opacity: 0.6 } }
+}
+
+/**
+ * A labelled limit across the value axis, as a series `markLine`: the warning solid, dashed, with
+ * its meaning in words so the line never relies on its color.
+ */
+export function thresholdLine(theme: ChartTheme, value: number, label: string) {
+  return {
+    silent: true,
+    animation: false,
+    symbol: 'none' as const,
+    lineStyle: { color: theme.status.warning, type: 'dashed' as const, width: 1 },
+    label: {
+      formatter: label,
+      position: 'insideEndTop' as const,
+      color: theme.legend,
+      fontSize: AXIS_FONT_SIZE,
+      fontFamily: theme.fontSans
+    },
+    data: [{ yAxis: value }]
+  }
 }
 
 /** One tooltip row: colored mark for identity, text in tooltip ink. */

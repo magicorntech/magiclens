@@ -20,6 +20,7 @@ Desktop). Not consumer apps, games or crypto dashboards.
 
 ## Brand name
 - Written **MagicLens**: one word, capital M and L. Never "Magic Lens", "Magiclens", "MAGICLENS".
+  As the brand it is set as the wordmark (see Logo → Wordmark).
 - The assistant inside the app is **Molly**. Molly is a feature name, not a second brand: no
   separate logo, color or font for Molly.
 - The company is **Magicorn**. Its logo (`assets/magicorn-logo.png`) appears only in About /
@@ -44,37 +45,47 @@ Write like a senior SRE leaving a clear note for a colleague.
 ## Logo
 
 ### Current mark
-`src/renderer/src/assets/logo.png` (also `build/icon.png`, `resources/icon.png`): a blue
-heptagon frame around a white ship's wheel, with a green terminal badge (`>_`) at the lower
-right, on a deep navy rounded square.
+A **lens holding a command prompt**: a blue ring with a white chevron and a green cursor (`>_`)
+inside it, on a deep navy rounded square. The ring is the lens; the prompt is the terminal the
+product has always carried in its icon.
 
-Colors sampled from the mark, and how the UI uses them:
+All files come from one geometry in `scripts/build-brand-icons.mjs`. Change the mark there and run
+`node scripts/build-brand-icons.mjs`; do not edit the generated files.
 
-| Mark element | Approx. color | UI role |
+| File | Used for |
+|---|---|
+| `src/renderer/src/assets/logo.svg` | Every logo the interface draws |
+| `resources/icon.png` | Window, dock and notification icon |
+| `build/icon.png` | Packaged app icon (electron-builder derives icns / ico) |
+| `resources/trayTemplate*.png` | macOS menu bar, one color |
+
+Colors of the mark, and how the UI uses them:
+
+| Mark element | Color | UI role |
 |---|---|---|
-| Heptagon gradient | `#2563EB` to `#38BDF8` | **Lens Blue** `#2563EB` = Cloud `brand.primary`; the light end informs dark-theme accents |
-| Navy tile | `#141B2D` to `#1B2640` | Source of the Midnight surfaces (`#0A1020` / `#111A2E`) |
-| Terminal badge | `#34D399` to `#2DD4BF` | **Not a UI color.** Green means "healthy" in the UI; reusing it as an accent makes status ambiguous |
-| Wheel | `#FFFFFF` | Inverse text |
+| Lens ring | `#38BDF8` to `#2563EB` | **Lens Blue** `#2563EB` = Cloud `brand.primary`; the light end informs dark-theme accents |
+| Navy tile | `#1B2640` to `#141B2D` | Source of the Midnight surfaces (`#0A1020` / `#111A2E`) |
+| Cursor | `#34D399` to `#2DD4BF` | **Not a UI color.** Green means "healthy" in the UI; reusing it as an accent makes status ambiguous |
+| Chevron | `#FFFFFF` | Inverse text |
 
-### Trademark risk (open item, decision needed)
-The heptagon-plus-ship's-wheel combination is the **Kubernetes logo**, a registered trademark
-of The Linux Foundation. Trademark policies of this kind generally allow describing
-compatibility ("for Kubernetes") but not using the mark as, or inside, another product's logo.
-The MagicLens icon redraws that mark closely. This is a risk note, not legal advice: confirm
-against the current Linux Foundation trademark usage guidelines, or with counsel, before
-shipping new brand assets.
+### Wordmark
+The name is set in **Outfit 300** (light), no extra letter-spacing, through
+`components/ui/BrandName.tsx`: thin strokes of one weight and round bowls.
+It keeps that face whatever interface font the user picks. Size and color come from the place that
+shows it. Write the name with `BrandName` wherever it stands as the brand (sidebar, loading, about,
+tour); in running text ("MagicLens will restart") it is plain text in the interface font.
 
-Until a decision is made:
-- Keep using the current file; do not alter or recolor it ad hoc.
-- Do not build new brand assets (splash art, marketing pages, stickers) on the wheel motif.
-- Do not put the wheel motif in new UI illustrations or empty states.
+### Earlier mark and trademark note
+Until 2026-12-30 the icon was a heptagon around a ship's wheel, which closely redraws the
+**Kubernetes logo**, a registered trademark of The Linux Foundation. The lens mark replaced it and
+uses neither shape.
+
+- Do not bring the heptagon or the wheel back into brand assets, UI illustrations or empty states.
+- The website (`website/`) and the README screenshots still show the earlier mark.
+- No trademark search has been run on the lens mark itself; do that before registering it or
+  using it in paid marketing. This is a risk note, not legal advice.
 - Wording that is fine: "MagicLens for Kubernetes", "a Kubernetes desktop client".
   Wording to avoid: anything implying endorsement ("official", "certified", "by Kubernetes").
-
-Recommended direction for a replacement mark: a **lens** (circle or rounded aperture) built from
-Lens Blue, optionally with the terminal badge kept as the product's own element. It must read at
-16 px (tray, tab favicon) and in one color (macOS tray template).
 
 ### Usage rules
 - Minimum size: 16 px (tray / favicon), 24 px in UI chrome, 48 px on splash/login.
@@ -83,7 +94,8 @@ Lens Blue, optionally with the terminal badge kept as the product's own element.
 - Do not: stretch, rotate, recolor, add shadows or glow, animate it in loops, place it on busy
   images, or combine it with other logos in one lockup.
 - The app icon (`build/icon.png`) and the in-app logo are the same artwork. The macOS tray uses
-  the one-color template `resources/trayTemplate*.png`.
+  the one-color template `resources/trayTemplate*.png`: the same lens and prompt without the
+  tile, redrawn with strokes that hold at 18 px.
 - Where the logo appears today: login, splash/intro, loading, welcome card, cluster tab bar,
   chrome actions, mobile app bar, settings/about, feature tour. A new placement needs a reason;
   the working screens (resource tables, details, logs) carry no logo.
@@ -91,10 +103,14 @@ Lens Blue, optionally with the terminal badge kept as the product's own element.
 ## Iconography
 - **One set:** lucide-react via `components/ui/Icon.tsx`. Sizes 20 (default), 18 (toolbar),
   16 (action), 14 (detail), 12 (micro). Icon to label gap 8 px.
-- **Stroke follows size** (`iconStrokeFor` in `design-system/tokens.ts`): 2.25 at 12 px down to
-  1.8 at 20 px, so the drawn line stays ~1.2-1.5 px and small icons don't go grey and blurry on
-  1x screens. Don't pass a thinner `strokeWidth` to icons of 20 px or less; large empty-state
-  illustrations (28 px+) may go thinner.
+- **One stroke, 1.75, from 16 px up** (`iconStrokeFor` in `design-system/tokens.ts`), so a row
+  of icons has one weight and sits as light as the 13 px text beside it. The two small sizes are
+  compensated (2 at 14 px, 2.25 at 12 px) so the drawn line never falls under about 1.1 px and
+  goes grey on 1x screens. Don't pass a thinner `strokeWidth` to icons of 20 px or less; large
+  empty-state illustrations (28 px+) may go thinner.
+- **Draw an icon at the size it is shown.** Pass that size to `Icon`; do not resize the SVG in
+  CSS, or the stroke is the one meant for another size. Menu rows and toolbars use 16, text
+  beside a 13 px label in a small button 14, fold arrows and tab close buttons 12.
 - **Count badges** (e.g. the notification bell): pill, 16 px tall, 10.5 px bold tabular digits,
   `status.danger.solid` with `--ml-on-danger` text and a 2 px ring in the bar's background.
   Never below 10 px text.

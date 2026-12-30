@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Puzzle,
   Waypoints,
+  Server,
   Settings,
   Shield,
   Star
@@ -17,7 +18,7 @@ import {
 import type { ResourceKind } from '@shared/resourceKinds'
 import type { VirtualPageKey } from '@shared/types/navigation'
 import { HelmLogo } from '../icons/HelmLogo'
-import { ArgoAppLogo, GrafanaLogo, KubernetesLogo, PrometheusLogo } from '../icons/AppsLogos'
+import { ArgoAppLogo, GrafanaLogo, PrometheusLogo } from '../icons/AppsLogos'
 
 export type NavEntry =
   | { type: 'kind'; kind: ResourceKind; label?: string }
@@ -57,7 +58,7 @@ export const FAVORITES_SECTION_ID = 'favorites'
 /** Lens-style resource sidebar order and grouping. */
 export const resourceNavLayout: NavLayoutItem[] = [
   'favorites',
-  { type: 'standalone', kind: 'Nodes', icon: KubernetesLogo as LucideIcon },
+  { type: 'standalone', kind: 'Nodes', icon: Server },
   { type: 'standalone-virtual', key: 'topology', icon: LayoutDashboard, label: 'Topology' },
   { type: 'standalone-virtual', key: 'visualizer', icon: Waypoints, label: 'Visualizer' },
   { type: 'standalone-virtual', key: 'security', icon: Shield, label: 'Security' },
