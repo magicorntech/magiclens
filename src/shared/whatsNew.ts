@@ -15,6 +15,23 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: Record<string, WhatsNewEntry> = {
+  '0.1.43': {
+    title: 'Liquid Glass, a new logo, and sessions that outlive their tab',
+    items: [
+      'Liquid Glass: an optional glass look for menus, dialogs and the window frame. Turn it on under Settings → Appearance; it is off by default.',
+      'MagicLens has a new logo, a lens holding a command prompt, and a lighter wordmark.',
+      'Terminal and exec sessions keep running when you switch clusters or close their tab. The new Sessions drawer lists the running and the finished ones.',
+      'Table sorting is remembered per cluster and table. Lock a column and the next one you pick sorts inside it.',
+      'A table keeps the page size you picked when you sort, search or change namespace.',
+      'The Nodes table opens with 10 rows and its card fits one page of them. Change the row count under Settings → Display → Nodes.',
+      'Node CPU and memory charts show the node’s own usage and match the Nodes table. They used to count only the pods on the node.',
+      'Lists no longer keep objects that were deleted while a live watch was restarting, and the cluster list shows the live node count.',
+      'Switching cluster tabs responds at once, and the page slides in from the side of the tab you picked.',
+      'Settings is grouped into sections and can be searched. Edit Cluster asks before it discards unsaved changes.',
+      'Workspaces: connect, reconnect or disconnect a cluster from its row, or a whole group at once.',
+      'The quick actions button and its menu wear Molly’s colour ring.'
+    ]
+  },
   '0.1.42': {
     title: 'A smoother Nodes page, provider groups, and Sparks in your theme',
     items: [
