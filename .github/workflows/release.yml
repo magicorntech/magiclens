@@ -69,7 +69,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The renderer build needs close to 2 GB of heap, which is Node's default limit on the
+      # 7 GB macOS runner: it ran out there. The limit is set here so it does not depend on the runner.
       - name: Build renderer/main bundles
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run build
 
       # macOS: do not hand CSC_LINK to electron-builder. electron-builder 25 creates a
