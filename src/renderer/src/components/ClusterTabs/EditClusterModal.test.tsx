@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { StyleProvider, createCache } from '@ant-design/cssinjs'
 import { Modal, message } from 'antd'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PersistedClusterEntry } from '@shared/types/cluster'
@@ -72,13 +73,20 @@ function cluster(overrides: Partial<ClusterEntry> = {}): ClusterEntry {
   }
 }
 
+// Ant Design's style tags go to an element outside the document. In the document they add about
+// 150 KB of rules that jsdom matches again on every style lookup after a change, which made this
+// file take a minute on CI. Without them a role query also finds what only those rules would hide.
+const styleSink = document.createElement('div')
+
 function open(overrides: Partial<ClusterEntry> = {}): void {
   const entry = cluster(overrides)
   useClusterStore.setState({ clusters: [entry] })
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <EditClusterModal cluster={entry} onClose={onClose} />
-    </QueryClientProvider>
+    <StyleProvider cache={createCache()} container={styleSink}>
+      <QueryClientProvider client={new QueryClient()}>
+        <EditClusterModal cluster={entry} onClose={onClose} />
+      </QueryClientProvider>
+    </StyleProvider>
   )
 }
 
